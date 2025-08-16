@@ -10,6 +10,9 @@ analyzer:
     - "**/*.g.dart"
     - "**/*.freezed.dart"
     - "**/*.mapper.dart"
+    - "**/*.config.dart"
+    - "**/*.gen.dart"
+    - "lib/generated_plugin_registrant.dart"
     - example/
 
 # Auto-generated list containing all linter rules in Dart 3.8.1
