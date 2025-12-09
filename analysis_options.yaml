@@ -7,11 +7,19 @@ analyzer:
     invalid_annotation_target: ignore
     dangling_library_doc_comments: ignore
   exclude:
-    - "**/*.g.dart"
-    - "**/*.freezed.dart"
-    - "**/*.mapper.dart"
     - "**/*.config.dart"
-    - "**/*.gen.dart"
+    - "**/*.freezed.dart"
+    - "**/*.g.dart"
+    - "**/*.graphql.dart"
+    - "**/*.mapper.dart"
+    - "**/*.part.dart"
+    - "**/*_event.dart"
+    - "**/*_state.dart"
+    - "**/generated/*"
+    - "**/.dart_tool/*"
+    - "**/l10n/*"
+    - "**/config/*"
+    - "**/di/*"
     - "lib/generated_plugin_registrant.dart"
     - example/
 
