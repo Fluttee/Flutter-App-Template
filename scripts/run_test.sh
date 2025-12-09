@@ -36,7 +36,7 @@ run_tests() {
 
 run_report() {
     if [[ -f "coverage/lcov.info" ]]; then
-        lcov -r coverage/lcov.info '*/__test*__/*' '**/*.freezed.dart' '**/*.g.dart' '**/*.graphql.dart' '**/*.part.dart' '**/*.config.dart' '**/*_event.dart' '**/*_state.dart' '**/generated/*' '**/.dart_tool/*' '**/l10n/*' '**/config/*' '**/di/*' -o coverage/lcov_cleaned.info --ignore-errors unused
+        lcov -r coverage/lcov.info '*/__test*__/*' '**/*.freezed.dart' '**/*.g.dart' '**/*.graphql.dart' '**/*.mapper.dart' '**/*.part.dart' '**/*.config.dart' '**/*_event.dart' '**/*_state.dart' '**/generated/*' '**/.dart_tool/*' '**/l10n/*' '**/config/*' '**/di/*' -o coverage/lcov_cleaned.info --ignore-errors unused
         genhtml coverage/lcov_cleaned.info -o coverage/html
         open coverage/html/index.html # Sort by Directory
         # open coverage/html/index-sort-f.html # Sort by Function Coverage
