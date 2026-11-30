@@ -107,6 +107,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final l10n = context.l10n;
     // Runs again when a screen or a dialog above Home closes.
     _onTop = ModalRoute.isCurrentOf(context) ?? false;
+    if (!_onTop) {
+      // The wait starts again once Home is back on top.
+      _messagesTimer?.cancel();
+      _messagesTimer = null;
+    }
     _showMessagesWhenOnTop();
     // On start and when the language changes.
     if (services.features.isOn(Feature.reminders)) {

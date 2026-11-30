@@ -189,7 +189,6 @@ Future<AppServices> createAppServices() async {
   final inAppMessages = firebase && (ios || android)
       ? FirebaseInAppMessages()
       : const NoInAppMessages();
-  unawaited(inAppMessages.start(on: features.isOn(Feature.inAppMessages)));
   // Nothing that can throw from here on: Try again would leave these
   // running (startApp disposes them on a later throw).
   removeAdsWhilePro(ads, purchases);

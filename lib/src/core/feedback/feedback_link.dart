@@ -35,11 +35,13 @@ String feedbackLinkOf(
 
   if (uri.scheme == 'mailto') {
     // A body set in FEEDBACK_URL wins.
-    return uri.query.contains('body=') ? url : add('body', '\n\n---\n$details');
+    return uri.queryParametersAll.containsKey('body')
+        ? url
+        : add('body', '\n\n---\n$details');
   }
   if ((uri.scheme == 'https' || uri.scheme == 'http') &&
       _formField.hasMatch(formField) &&
-      !uri.query.contains('$formField=')) {
+      !uri.queryParametersAll.containsKey(formField)) {
     return add(formField, details);
   }
   return url;

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/features/feature.dart';
@@ -26,6 +28,15 @@ Future<Widget> startApp() async {
     services.auth.dispose();
     rethrow;
   }
+  // Also off while the user does not share usage data: it sends a device
+  // id. A change in Settings applies on the next start.
+  unawaited(
+    services.inAppMessages.start(
+      on:
+          services.features.isOn(Feature.inAppMessages) &&
+          settings.shareUsageData,
+    ),
+  );
   if (services.features.isOn(Feature.push)) {
     services.pushRegistration.start();
   }

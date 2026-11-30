@@ -33,11 +33,11 @@ DeviceInfo deviceInfoOf(BaseDeviceInfo info) => switch (info) {
     model: info.modelName,
   ),
   MacOsDeviceInfo() => DeviceInfo(
-    os: 'macOS ${info.osRelease}',
+    os: 'macOS ${info.majorVersion}.${info.minorVersion}.${info.patchVersion}',
     model: info.modelName,
   ),
   WindowsDeviceInfo() => DeviceInfo(
-    os: '${info.productName} ${info.displayVersion}',
+    os: '${info.productName} ${info.displayVersion}'.trim(),
   ),
   LinuxDeviceInfo() => DeviceInfo(os: info.prettyName),
   WebBrowserInfo() => DeviceInfo(

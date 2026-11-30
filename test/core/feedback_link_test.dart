@@ -31,6 +31,11 @@ void main() {
   test('a body in FEEDBACK_URL stays as is', () {
     const url = 'mailto:email@example.com?body=Hi';
     expect(feedbackLinkOf(url, details: details), url);
+    // Another key that ends in body is not a body.
+    expect(
+      feedbackLinkOf('mailto:email@example.com?xbody=1', details: details),
+      contains('&body='),
+    );
   });
 
   test('a form gets the details in its field', () {
