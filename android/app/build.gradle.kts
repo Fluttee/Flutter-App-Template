@@ -42,10 +42,13 @@ if (file("google-services.json").exists()) {
 
 android {
     namespace = "dev.chungxon.flutter_app_template"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23 needs 37 (Flutter's default is 36).
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // flutter_local_notifications schedules with java.time on old Androids.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -97,6 +100,7 @@ flutter {
 }
 
 dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     // play-services-ads brings WorkManager 2.7 with Room 2.2, whose R8
     // rules keep the generated WorkDatabase_Impl but not its constructor:
     // R8 in full mode (AGP 9) drops it and a release build crashes at
