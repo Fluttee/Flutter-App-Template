@@ -8,8 +8,8 @@
 # Android gets <org>.<dart_name> (com.example.habit_log), iOS and macOS
 # <org>.<dartName> (com.example.habitLog): Apple ids cannot hold "_".
 # Platform files are changed by package_rename (pinned below); the Dart
-# name, l10n, web and landing titles and Supabase project id by this script. See
-# docs/NEW_APP.md for the steps after it.
+# name, the l10n, iOS Vietnamese, web and landing titles and the Supabase
+# project id by this script. See docs/NEW_APP.md for the steps after it.
 set -euo pipefail
 
 rename_version=1.10.1
@@ -99,7 +99,7 @@ export NEW_DART="$dart_name" NEW_TITLE="$title"
 replace "name: $old_dart" 's/^name: \Q'"$old_dart"'\E$/name: $ENV{NEW_DART}/' pubspec.yaml
 replace "package:$old_dart/" 's{package:\Q'"$old_dart"'\E/}{package:$ENV{NEW_DART}/}g' \
   lib test integration_test test_driver
-replace "$old_title" 's/\Q'"$old_title"'\E/$ENV{NEW_TITLE}/g' lib/l10n
+replace "$old_title" 's/\Q'"$old_title"'\E/$ENV{NEW_TITLE}/g' lib/l10n ios/Runner/vi.lproj
 replace "\"$old_dart\"" 's/^project_id = "\Q'"$old_dart"'\E"/project_id = "$ENV{NEW_DART}"/' supabase/config.toml
 replace "$old_dart" 's/\Q'"$old_dart"'\E/$ENV{NEW_TITLE}/g' web/index.html web/manifest.json
 export NEW_ANDROID="$android_id"

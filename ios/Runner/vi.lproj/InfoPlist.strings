@@ -1,0 +1,3 @@
+/* Vietnamese values for Info.plist keys. */
+"CFBundleDisplayName" = "Flutter App Template";
+"NSUserTrackingUsageDescription" = "Dùng để hiện quảng cáo phù hợp hơn với bạn.";
