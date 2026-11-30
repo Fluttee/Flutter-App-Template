@@ -1,1 +1,8 @@
 #include "Generated.xcconfig"
+// Xcode reads .env as build settings, so it holds KEY=value lines only:
+// no comments (.env.example).
+#include? "../../.env"
+
+// The AdMob app ID (Info.plist GADApplicationIdentifier): ADMOB_IOS_APP_ID
+// from .env, Google's sample one when it is missing or empty.
+GAD_APP_ID = $(ADMOB_IOS_APP_ID:default=ca-app-pub-3940256099942544~1458002511)

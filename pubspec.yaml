@@ -55,6 +55,9 @@ dependencies:
   firebase_crashlytics: ^6.1.0
   firebase_performance: ^0.12.2
   firebase_remote_config: ^7.1.0
+  google_mobile_ads: ^9.2.0
+  purchases_flutter: ^12.0.0
+  clock: ^1.1.2
 
 dev_dependencies:
   flutter_test:

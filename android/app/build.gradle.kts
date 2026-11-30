@@ -1,7 +1,35 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// The AdMob app ID (lib/src/core/ads/ad_mob_ids.dart reads the same .env
+// key for the ad units). Google's sample one until .env has the real one:
+// a release build then shows test ads, and says so here.
+val googleSampleAdMobPublisher = "ca-app-pub-3940256099942544"
+val sampleAdMobAppId = "$googleSampleAdMobPublisher~3347511713"
+val dotEnv = Properties().apply {
+    val file = rootProject.file("../.env")
+    if (file.isFile) {
+        file.inputStream().use { load(it) }
+    }
+}
+val adMobAppId = dotEnv.getProperty("ADMOB_ANDROID_APP_ID")
+    ?.trim()
+    ?.takeIf {
+        Regex("^ca-app-pub-\\d{16}~\\d{10}$").matches(it) &&
+            !it.startsWith(googleSampleAdMobPublisher)
+    }
+if (adMobAppId == null &&
+    gradle.startParameter.taskNames.any { it.contains("Release") }
+) {
+    logger.warn(
+        "warning: .env has no real ADMOB_ANDROID_APP_ID, so this release " +
+            "build shows Google's test ads.",
+    )
 }
 
 // Firebase reads its config from google-services.json (README). A build
@@ -42,9 +70,14 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["adMobAppId"] = adMobAppId ?: sampleAdMobAppId
     }
 
     buildTypes {
+        // A developer's phone never shows (or clicks) a real ad.
+        debug {
+            manifestPlaceholders["adMobAppId"] = sampleAdMobAppId
+        }
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
@@ -61,4 +94,13 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // play-services-ads brings WorkManager 2.7 with Room 2.2, whose R8
+    // rules keep the generated WorkDatabase_Impl but not its constructor:
+    // R8 in full mode (AGP 9) drops it and a release build crashes at
+    // launch. A newer WorkManager brings a Room that keeps it. An app
+    // without ads removes this line.
+    implementation("androidx.work:work-runtime:2.11.2")
 }

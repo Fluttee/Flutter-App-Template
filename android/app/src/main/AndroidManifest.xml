@@ -31,6 +31,15 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Google AdMob (google_ads.dart): the app ID from build.gradle.kts.
+             The SDK stops the app without it. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${adMobAppId}" />
+        <!-- Hides the native ad validator popup that test ads show. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.NATIVE_AD_DEBUGGER_ENABLED"
+            android:value="false" />
         <!-- Firebase collects nothing until the app applies the user's
              "Share usage data" choice (release builds only). Analytics never
              reads the advertising ID or sends ad signals. Analytics also
