@@ -1,5 +1,12 @@
 #include "Generated.xcconfig"
+// Xcode reads .env as build settings, so it holds KEY=value lines only:
+// no comments (.env.example).
+#include? "../../.env"
 
 // Google's sample AdMob app ID (Info.plist GADApplicationIdentifier): a
 // debug build never shows a real ad, whatever .env holds.
 GAD_APP_ID = ca-app-pub-3940256099942544~1458002511
+
+// Google sign-in's URL scheme (Info.plist CFBundleURLTypes), a stand-in
+// until .env has GOOGLE_IOS_REVERSED_CLIENT_ID.
+GOOGLE_URL_SCHEME = $(GOOGLE_IOS_REVERSED_CLIENT_ID:default=com.googleusercontent.apps.unset)

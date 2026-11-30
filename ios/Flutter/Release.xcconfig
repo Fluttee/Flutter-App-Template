@@ -6,3 +6,7 @@
 // The AdMob app ID (Info.plist GADApplicationIdentifier): ADMOB_IOS_APP_ID
 // from .env, Google's sample one when it is missing or empty.
 GAD_APP_ID = $(ADMOB_IOS_APP_ID:default=ca-app-pub-3940256099942544~1458002511)
+
+// Google sign-in's URL scheme (Info.plist CFBundleURLTypes), a stand-in
+// until .env has GOOGLE_IOS_REVERSED_CLIENT_ID.
+GOOGLE_URL_SCHEME = $(GOOGLE_IOS_REVERSED_CLIENT_ID:default=com.googleusercontent.apps.unset)
