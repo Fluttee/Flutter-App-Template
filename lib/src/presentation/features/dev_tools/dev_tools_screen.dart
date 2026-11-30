@@ -63,6 +63,18 @@ class DevToolsScreen extends StatelessWidget {
             ),
             const AdNativeSlot(),
           ],
+          if (features.isOn(Feature.review)) ...[
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.star_outline),
+              title: const Text('Ask for a rating'),
+              subtitle: const Text(
+                'Skips the counts. The store may show nothing: Play only '
+                'for apps installed from Play, iOS in debug always shows.',
+              ),
+              onTap: () => unawaited(services.review.requestReview()),
+            ),
+          ],
           const Divider(),
           ListTile(
             leading: const Icon(Icons.restart_alt),

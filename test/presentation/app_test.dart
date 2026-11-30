@@ -83,6 +83,11 @@ void main() {
   testWidgets('Dev tools lists the features and why they are off', (
     tester,
   ) async {
+    // Tall enough for every feature row: the list builds only what shows.
+    tester.view
+      ..physicalSize = const Size(800, 3000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await pumpTestApp(
       tester,
       location: AppRoutes.devTools,

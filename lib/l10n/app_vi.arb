@@ -97,5 +97,6 @@
   "shareSend": "Chia sẻ",
   "shareText": "Tải {app}: {link}",
   "shareCopyFailed": "Không sao chép được liên kết.",
-  "shareFailed": "Không mở được chia sẻ."
+  "shareFailed": "Không mở được chia sẻ.",
+  "settingsRate": "Đánh giá ứng dụng"
 }

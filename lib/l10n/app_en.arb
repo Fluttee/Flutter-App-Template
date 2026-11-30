@@ -102,5 +102,6 @@
   "shareText": "Get {app}: {link}",
   "@shareText": {"description": "The message the Share button sends.", "placeholders": {"app": {"type": "String", "example": "My App"}, "link": {"type": "String", "example": "https://example.com/app"}}},
   "shareCopyFailed": "Couldn't copy the link.",
-  "shareFailed": "Couldn't open sharing."
+  "shareFailed": "Couldn't open sharing.",
+  "settingsRate": "Rate app"
 }

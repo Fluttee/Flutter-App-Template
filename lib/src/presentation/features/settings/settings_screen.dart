@@ -116,6 +116,13 @@ class SettingsScreen extends StatelessWidget {
                   title: Text(l10n.settingsShare),
                   onTap: () => showShareAppSheet(context, page),
                 ),
+            if (services.features.isOn(Feature.review) &&
+                services.review.canOpenStorePage)
+              ListTile(
+                leading: const Icon(Icons.star_outline),
+                title: Text(l10n.settingsRate),
+                onTap: () => unawaited(services.review.openStorePage()),
+              ),
             if (env.privacyUrl.isNotEmpty)
               ListTile(
                 leading: const Icon(Icons.privacy_tip_outlined),

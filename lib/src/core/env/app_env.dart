@@ -18,6 +18,7 @@ class AppEnv {
     this.googleWebClientId = '',
     this.googleIosReversedClientId = '',
     this.shareUrl = '',
+    this.appStoreId = '',
   });
 
   /// Reads the keys listed in `.env.example`. Missing keys are empty.
@@ -40,6 +41,7 @@ class AppEnv {
       googleWebClientId: read('GOOGLE_WEB_CLIENT_ID'),
       googleIosReversedClientId: read('GOOGLE_IOS_REVERSED_CLIENT_ID'),
       shareUrl: read('SHARE_URL'),
+      appStoreId: read('APP_STORE_ID'),
     );
   }
 
@@ -83,6 +85,10 @@ class AppEnv {
   /// Share app (`https://example.com/app`).
   final String shareUrl;
 
+  /// The App Store's number for the app (App Store Connect, App
+  /// Information, Apple ID), like `1234567890`. Opens its store page on iOS.
+  final String appStoreId;
+
   bool get hasSupabase => supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty;
 
   /// The iOS client id, from [googleIosReversedClientId]. Empty when that
@@ -120,5 +126,7 @@ class AppEnv {
     // allows those in debug builds only.
     Feature.account => true,
     Feature.shareApp => sharePageOf(shareUrl) != null,
+    // The prompt needs nothing; the Rate app row on iOS needs appStoreId.
+    Feature.review => true,
   };
 }

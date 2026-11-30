@@ -76,6 +76,7 @@ dependencies:
   image_picker: ^1.2.4
   share_plus: ^13.3.1
   pretty_qr_code: ^3.6.0
+  in_app_review: ^2.0.12
 
 dev_dependencies:
   flutter_test:

@@ -5,6 +5,8 @@ import 'account/profile_service.dart';
 import 'ads/ad_service.dart';
 import 'purchases/purchase_service.dart';
 import 'remote/remote_values.dart';
+import 'review/review_prompter.dart';
+import 'review/review_service.dart';
 import 'settings/settings_store.dart';
 import 'usage/analytics.dart';
 import 'usage/crash_reporter.dart';
@@ -28,6 +30,7 @@ class AppServices {
     this.purchases = const NoPurchases(),
     this.auth = const NoAuth(),
     this.profiles = const NoProfiles(),
+    this.review = const NoReview(),
   });
 
   final AppEnv env;
@@ -45,6 +48,10 @@ class AppServices {
   final PurchaseService purchases;
   final AuthService auth;
   final ProfileService profiles;
+  final ReviewService review;
+
+  /// Call its `moment()` after a good moment to ask for a rating in time.
+  ReviewPrompter get reviewPrompter => ReviewPrompter(review, settingsStore);
 
   /// What the "Share usage data" switch turns on and off.
   List<UsageCollector> get usageCollectors => [

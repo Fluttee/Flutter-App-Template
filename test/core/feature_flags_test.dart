@@ -67,6 +67,7 @@ void main() {
         Feature.remoteConfig,
         Feature.ads,
         Feature.account,
+        Feature.review,
       });
     });
 

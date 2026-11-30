@@ -30,7 +30,12 @@ enum Feature {
 
   /// The Share app row in Settings: a QR of the download page, Copy link
   /// and Share. Needs `SHARE_URL`.
-  shareApp;
+  shareApp,
+
+  /// The store's rating prompt after a few good moments
+  /// (`ReviewPrompter`), and a Rate app row in Settings, which on iOS needs
+  /// `APP_STORE_ID`. Android and iOS only.
+  review(mobileOnly: true);
 
   const Feature({
     this.needsFirebase = false,

@@ -20,6 +20,7 @@ import '../data/firebase/firebase_remote_values.dart';
 import '../data/firebase/firebase_starter.dart';
 import '../data/platform/app_version_reader.dart';
 import '../data/purchases/revenuecat_purchases.dart';
+import '../data/review/in_app_review_service.dart';
 import '../data/settings/shared_preferences_settings_store.dart';
 import '../domain/account/auth_service.dart';
 import '../domain/account/profile_service.dart';
@@ -27,6 +28,7 @@ import '../domain/ads/ad_service.dart';
 import '../domain/app_services.dart';
 import '../domain/purchases/purchase_service.dart';
 import '../domain/remote/remote_values.dart';
+import '../domain/review/review_service.dart';
 import '../domain/settings/settings_store.dart';
 import '../domain/usage/analytics.dart';
 import '../domain/usage/crash_reporter.dart';
@@ -124,6 +126,11 @@ Future<AppServices> createAppServices() async {
           MemoryProfiles(const Profile(name: 'Alex')),
         )
       : (MemoryAuth(methods: methods), MemoryProfiles());
+  final review = !features.isOn(Feature.review)
+      ? const NoReview()
+      : sampleDataBuild
+      ? MemoryReview()
+      : InAppReviewService(appStoreId: env.appStoreId, ios: ios);
   // Nothing that can throw from here on: Try again would leave these
   // running (startApp disposes them on a later throw).
   removeAdsWhilePro(ads, purchases);
@@ -145,6 +152,7 @@ Future<AppServices> createAppServices() async {
     purchases: purchases,
     auth: auth,
     profiles: profiles,
+    review: review,
   );
 }
 

@@ -6,6 +6,7 @@ import 'package:flutter_app_template/src/domain/account/profile_service.dart';
 import 'package:flutter_app_template/src/domain/ads/ad_service.dart';
 import 'package:flutter_app_template/src/domain/app_services.dart';
 import 'package:flutter_app_template/src/domain/purchases/purchase_service.dart';
+import 'package:flutter_app_template/src/domain/review/review_service.dart';
 import 'package:flutter_app_template/src/domain/settings/settings_store.dart';
 import 'package:flutter_app_template/src/domain/usage/analytics.dart';
 import 'package:flutter_app_template/src/presentation/ads/ad_views.dart';
@@ -27,6 +28,7 @@ AppServices testServices({
   PurchaseService purchases = const NoPurchases(),
   AuthService auth = const NoAuth(),
   ProfileService profiles = const NoProfiles(),
+  ReviewService review = const NoReview(),
 }) => AppServices(
   env: env,
   features:
@@ -42,6 +44,7 @@ AppServices testServices({
   purchases: purchases,
   auth: auth,
   profiles: profiles,
+  review: review,
 );
 
 /// Pumps the started app (no splash) at [location].

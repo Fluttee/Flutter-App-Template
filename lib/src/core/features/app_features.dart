@@ -13,6 +13,7 @@ const appFeatures = <Feature>{
   Feature.purchases,
   Feature.account,
   Feature.shareApp,
+  Feature.review,
 };
 
 /// The least time between two interstitial ads.
