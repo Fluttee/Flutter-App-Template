@@ -68,6 +68,7 @@ void main() {
         Feature.ads,
         Feature.account,
         Feature.review,
+        Feature.update,
       });
     });
 

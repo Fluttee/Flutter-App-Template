@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/features/feature.dart';
 import '../../../core/share/share_link.dart';
 import '../../../domain/account/auth_service.dart';
+import '../../../domain/update/update_service.dart';
 import '../../app_scope.dart';
 import '../../l10n.dart';
 import '../../open_link.dart';
@@ -141,6 +142,12 @@ class SettingsScreen extends StatelessWidget {
                 title: Text(l10n.settingsDevTools),
                 onTap: () => context.push(AppRoutes.devTools),
               ),
+            if (services.features.isOn(Feature.update))
+              ListTile(
+                leading: const Icon(Icons.system_update_outlined),
+                title: Text(l10n.settingsUpdate),
+                onTap: () => _checkForUpdate(context),
+              ),
             if (services.appVersion.isNotEmpty)
               ListTile(
                 leading: const Icon(Icons.info_outline),
@@ -151,6 +158,26 @@ class SettingsScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Checks, then starts the update when there is one, else says why not.
+Future<void> _checkForUpdate(BuildContext context) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final l10n = context.l10n;
+  final update = AppScope.read(context).services.update;
+  void show(String text) => messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+  switch (await update.check()) {
+    case UpdateCheck.available:
+      if (await update.update() == UpdateStart.failed) {
+        show(l10n.updateFailed);
+      }
+    case UpdateCheck.upToDate:
+      show(l10n.updateLatest);
+    case UpdateCheck.failed:
+      show(l10n.updateCheckFailed);
   }
 }
 

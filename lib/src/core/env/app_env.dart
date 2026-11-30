@@ -128,5 +128,7 @@ class AppEnv {
     Feature.shareApp => sharePageOf(shareUrl) != null,
     // The prompt needs nothing; the Rate app row on iOS needs appStoreId.
     Feature.review => true,
+    // The stores find the app by its package name or bundle id.
+    Feature.update => true,
   };
 }

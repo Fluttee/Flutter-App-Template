@@ -103,5 +103,14 @@
   "@shareText": {"description": "The message the Share button sends.", "placeholders": {"app": {"type": "String", "example": "My App"}, "link": {"type": "String", "example": "https://example.com/app"}}},
   "shareCopyFailed": "Couldn't copy the link.",
   "shareFailed": "Couldn't open sharing.",
-  "settingsRate": "Rate app"
+  "settingsRate": "Rate app",
+  "settingsUpdate": "Check for updates",
+  "updateLatest": "You're on the latest version.",
+  "updateCheckFailed": "Couldn't check for updates.",
+  "updateReady": "Update downloaded.",
+  "updateRestart": "Restart",
+  "updateRequiredTitle": "Update needed",
+  "updateRequiredBody": "This version no longer works. Update to keep using the app.",
+  "updateAction": "Update",
+  "updateFailed": "Couldn't open the update. Try again."
 }

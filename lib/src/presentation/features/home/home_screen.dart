@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/features/feature.dart';
 import '../../ads/ad_banner_slot.dart';
 import '../../app_scope.dart';
 import '../../l10n.dart';
@@ -18,13 +19,50 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  StreamSubscription<void>? _updateDownloads;
+
   @override
   void initState() {
     super.initState();
+    final services = AppScope.read(context).services;
     // Consent and the tracking prompt once this screen shows, not over the
     // splash. Nothing happens when ads are off or already started.
-    final ads = AppScope.read(context).services.ads;
-    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(ads.start()));
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(services.ads.start()),
+    );
+    if (services.features.isOn(Feature.update)) {
+      _updateDownloads = services.update.downloaded.listen(
+        (_) => _offerRestart(),
+      );
+      // Play only: once a day, an update downloads while the app runs.
+      unawaited(services.dailyUpdateCheck.run());
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_updateDownloads?.cancel());
+    super.dispose();
+  }
+
+  void _offerRestart() {
+    if (!mounted) {
+      return;
+    }
+    final l10n = context.l10n;
+    final update = AppScope.read(context).services.update;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(l10n.updateReady),
+        // Stays until the user picks: the update waits for a restart.
+        duration: const Duration(days: 1),
+        showCloseIcon: true,
+        action: SnackBarAction(
+          label: l10n.updateRestart,
+          onPressed: () => unawaited(update.install()),
+        ),
+      ),
+    );
   }
 
   @override

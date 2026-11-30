@@ -35,7 +35,13 @@ enum Feature {
   /// The store's rating prompt after a few good moments
   /// (`ReviewPrompter`), and a Rate app row in Settings, which on iOS needs
   /// `APP_STORE_ID`. Android and iOS only.
-  review(mobileOnly: true);
+  review(mobileOnly: true),
+
+  /// Check for updates in Settings, a daily check with a download in the
+  /// background on Android, and a blocking Update screen for builds below
+  /// the Remote Config minimum (`min_build_android`, `min_build_ios`).
+  /// Android and iOS only.
+  update(mobileOnly: true);
 
   const Feature({
     this.needsFirebase = false,

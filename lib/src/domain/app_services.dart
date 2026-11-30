@@ -8,6 +8,8 @@ import 'remote/remote_values.dart';
 import 'review/review_prompter.dart';
 import 'review/review_service.dart';
 import 'settings/settings_store.dart';
+import 'update/daily_update_check.dart';
+import 'update/update_service.dart';
 import 'usage/analytics.dart';
 import 'usage/crash_reporter.dart';
 import 'usage/performance_tracer.dart';
@@ -31,6 +33,8 @@ class AppServices {
     this.auth = const NoAuth(),
     this.profiles = const NoProfiles(),
     this.review = const NoReview(),
+    this.update = const NoUpdates(),
+    this.updateRequired = false,
   });
 
   final AppEnv env;
@@ -52,6 +56,15 @@ class AppServices {
 
   /// Call its `moment()` after a good moment to ask for a rating in time.
   ReviewPrompter get reviewPrompter => ReviewPrompter(review, settingsStore);
+
+  final UpdateService update;
+
+  DailyUpdateCheck get dailyUpdateCheck =>
+      DailyUpdateCheck(update, settingsStore);
+
+  /// This build is below the Remote Config minimum: the app shows only the
+  /// Update screen.
+  final bool updateRequired;
 
   /// What the "Share usage data" switch turns on and off.
   List<UsageCollector> get usageCollectors => [

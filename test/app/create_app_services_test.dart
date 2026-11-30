@@ -54,7 +54,13 @@ void main() {
           revenueCatKey: '',
           accounts: false,
         ),
-        {Feature.feedback, Feature.ads, Feature.shareApp, Feature.review},
+        {
+          Feature.feedback,
+          Feature.ads,
+          Feature.shareApp,
+          Feature.review,
+          Feature.update,
+        },
       );
       expect(
         configuredFeatures(

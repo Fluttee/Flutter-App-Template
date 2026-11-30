@@ -6,6 +6,7 @@ import '../core/env/build_flags.dart';
 import '../core/features/app_features.dart';
 import '../core/features/feature.dart';
 import '../core/features/feature_flags.dart';
+import '../core/update/minimum_build.dart';
 import '../data/account/apple_id_token_source.dart';
 import '../data/account/google_id_token_source.dart';
 import '../data/account/supabase_auth_service.dart';
@@ -22,6 +23,7 @@ import '../data/platform/app_version_reader.dart';
 import '../data/purchases/revenuecat_purchases.dart';
 import '../data/review/in_app_review_service.dart';
 import '../data/settings/shared_preferences_settings_store.dart';
+import '../data/update/store_update_services.dart';
 import '../domain/account/auth_service.dart';
 import '../domain/account/profile_service.dart';
 import '../domain/ads/ad_service.dart';
@@ -30,6 +32,7 @@ import '../domain/purchases/purchase_service.dart';
 import '../domain/remote/remote_values.dart';
 import '../domain/review/review_service.dart';
 import '../domain/settings/settings_store.dart';
+import '../domain/update/update_service.dart';
 import '../domain/usage/analytics.dart';
 import '../domain/usage/crash_reporter.dart';
 import '../domain/usage/performance_tracer.dart';
@@ -72,7 +75,7 @@ Future<AppServices> createAppServices() async {
     ),
     remoteOff: remoteOffFeatures(remoteValues),
   );
-  final appVersion = await readAppVersion();
+  final version = await readAppVersion();
   final settingsStore = sampleDataBuild
       ? MemorySettingsStore()
       : SharedPreferencesSettingsStore();
@@ -131,6 +134,18 @@ Future<AppServices> createAppServices() async {
       : sampleDataBuild
       ? MemoryReview()
       : InAppReviewService(appStoreId: env.appStoreId, ios: ios);
+  final updatesOn = features.isOn(Feature.update);
+  final update = !updatesOn || sampleDataBuild
+      ? const NoUpdates()
+      : ios
+      ? AppStoreUpdateService(appStoreId: env.appStoreId)
+      : PlayUpdateService(packageName: version.packageName);
+  final updateRequired =
+      updatesOn &&
+      isBelowMinimumBuild(
+        version.build,
+        remoteValues.intOf(minimumBuildKey(ios: ios)),
+      );
   // Nothing that can throw from here on: Try again would leave these
   // running (startApp disposes them on a later throw).
   removeAdsWhilePro(ads, purchases);
@@ -138,7 +153,7 @@ Future<AppServices> createAppServices() async {
     env: env,
     features: features,
     settingsStore: settingsStore,
-    appVersion: appVersion,
+    appVersion: version.label,
     // Real whenever Firebase started, even with usage data off: the
     // switch must still turn off what an earlier run turned on, since
     // Firebase keeps that choice on the device.
@@ -153,6 +168,8 @@ Future<AppServices> createAppServices() async {
     auth: auth,
     profiles: profiles,
     review: review,
+    update: update,
+    updateRequired: updateRequired,
   );
 }
 

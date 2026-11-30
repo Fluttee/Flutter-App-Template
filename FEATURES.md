@@ -32,6 +32,7 @@ true.
 | Accounts (sign-in, profile, delete) | `Feature.account` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`; for Google `GOOGLE_WEB_CLIENT_ID` and `GOOGLE_IOS_REVERSED_CLIENT_ID`. Empty: an in-memory fake in debug builds, off in release builds | supabase_flutter, google_sign_in, sign_in_with_apple, flutter_secure_storage (Keychain session on iOS and macOS), crypto (nonces), image_picker (photo) | iOS: `Runner.entitlements` (Sign in with Apple) and `CODE_SIGN_ENTITLEMENTS` in the project, `CFBundleURLTypes` with `$(GOOGLE_URL_SCHEME)` in `Info.plist`, `GOOGLE_URL_SCHEME` in `ios/Flutter/*.xcconfig`. Backend: `supabase/` and `tools/schema/` | The packages, `lib/src/domain/account/`, `lib/src/data/account/`, `features/account/`, the routes `signIn` and `account`, the Settings row, `assets/images/google_g.png`, the native parts listed, `supabase/` and `tools/schema/`. Without Google, drop google_sign_in and the URL scheme; without Apple, sign_in_with_apple and the entitlement. Store forms: Play Data safety (email, name, photos, user ids), the account deletion URL; App Store privacy labels (contact info, user content) |
 | Share app | `Feature.shareApp` | `SHARE_URL`: the download page, which sends each platform to its store. It gets `utm_source=app_qr` from the QR and `app_share` from a copied or shared link | share_plus, pretty_qr_code | none | The packages, `lib/src/core/share/`, `features/share/`, the Settings row |
 | Rating prompt and Rate app | `Feature.review` | `APP_STORE_ID` for the Rate app row on iOS (Android finds the Play page itself) | in_app_review | none | The package, `lib/src/domain/review/`, `lib/src/data/review/`, the Settings and Dev tools rows, the `reviewPrompter.moment()` calls |
+| Updates (check, background download, forced update) | `Feature.update` | none: the stores find the app by its package name or bundle id. Remote Config `min_build_android`, `min_build_ios` | in_app_update_flutter (Play app-update library on Android, Swift Package on iOS 13+), url_launcher (core) for the Play page fallback | none | The package, `lib/src/core/update/`, `lib/src/domain/update/`, `lib/src/data/update/`, `features/update/`, the Settings row, the daily check in Home, the gate in `App`'s builder |
 
 Without any Firebase feature, also remove firebase_core, the Google
 services Gradle plugin, the "Firebase Config" phase and
@@ -46,9 +47,9 @@ launch.
 | Key | Type | Effect |
 |---|---|---|
 | `off_<feature>` (Dev tools lists each one) | bool | true switches that feature off. It can never switch on a feature that is off in code or missing its config |
+| `min_build_android`, `min_build_ios` | int | A build number below it shows only the Update screen. Positive values only. Raise the iOS one only once a build with a higher version name is live: the App Store compares version names. `off_update` lifts the gate |
 
 Remote values may only tune or switch off what the reviewed build shows,
 never turn on something hidden (skill `app-store-remote-config-review`).
 
-Phases 4 and 5 (`docs/BOILERPLATE_PLAN.md`) add Supabase, update, review,
-reminders and push here.
+Phase 5 (`docs/BOILERPLATE_PLAN.md`) adds reminders and push here.

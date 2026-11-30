@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../domain/app_services.dart';
 import 'ads/ad_views.dart';
 import 'app_scope.dart';
+import 'features/update/update_required_screen.dart';
 import 'keyboard_dismiss.dart';
 import 'l10n.dart';
 import 'router/app_router.dart';
@@ -90,7 +91,10 @@ class _AppState extends State<App> {
           locale: settings.locale,
           localeListResolutionCallback: (locales, _) => resolveLocale(locales),
           routerConfig: _router,
-          builder: (context, child) => withKeyboardDismiss(child!),
+          // Below the minimum build, nothing else of the app shows.
+          builder: (context, child) => widget.services.updateRequired
+              ? const UpdateRequiredScreen()
+              : withKeyboardDismiss(child!),
         ),
       ),
     );

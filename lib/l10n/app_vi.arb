@@ -98,5 +98,14 @@
   "shareText": "Tải {app}: {link}",
   "shareCopyFailed": "Không sao chép được liên kết.",
   "shareFailed": "Không mở được chia sẻ.",
-  "settingsRate": "Đánh giá ứng dụng"
+  "settingsRate": "Đánh giá ứng dụng",
+  "settingsUpdate": "Kiểm tra cập nhật",
+  "updateLatest": "Bạn đang dùng bản mới nhất.",
+  "updateCheckFailed": "Không kiểm tra được bản cập nhật.",
+  "updateReady": "Đã tải bản cập nhật.",
+  "updateRestart": "Khởi động lại",
+  "updateRequiredTitle": "Cần cập nhật",
+  "updateRequiredBody": "Bản này không còn dùng được. Hãy cập nhật để tiếp tục.",
+  "updateAction": "Cập nhật",
+  "updateFailed": "Không mở được bản cập nhật. Hãy thử lại."
 }
