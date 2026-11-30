@@ -40,6 +40,27 @@ is on. Remote Config is not covered by that switch: its fetch sends a
 Firebase installation id and the app version on every build. Say so in
 the privacy policy, or drop `Feature.remoteConfig`.
 
+## Ads
+
+AdMob runs on Android and iOS with Google's sample ids until `.env` has
+the real ones (`ADMOB_*`). Debug and profile builds always show test ads.
+Home asks for consent (Google's form, set up in AdMob under Privacy &
+messaging), then on iOS for tracking, then starts the ads and shows a
+banner. `AdNativeSlot` goes in a list; `showInterstitial` and
+`showRewarded` are on `AppScope.of(context).services.ads`.
+
+`.env` holds `KEY=value` lines only, with no comments: the iOS release
+build reads it as Xcode build settings for the AdMob app id.
+
+## Purchases
+
+Pro runs through RevenueCat when the platform's public SDK key is in
+`.env`. Settings shows a Pro row that opens the paywall, and ads stop
+while Pro. Set up the products, an offering and the entitlement
+(`REVENUECAT_ENTITLEMENT`, default `pro`) in RevenueCat first; the
+paywall lists the current offering's packages with the store's prices.
+Pro is saved on the device with its expiry, so it holds offline.
+
 ## Docs
 
 - `AGENTS.md`: layers, commands, how to add a service or a feature switch

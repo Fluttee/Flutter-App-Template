@@ -77,9 +77,13 @@ Each phase builds, passes its tests and lands in small commits.
 
 ### Phase 3: ads and purchases
 
-- [ ] AdMob banner, interstitial, rewarded, native; UMP consent; ATT on iOS
-- [ ] Test ad ids by default, real ids from `.env` into manifest and xcconfig placeholders
-- [ ] RevenueCat paywall and entitlement, ads off while entitled
+- [x] AdMob banner, interstitial, rewarded, native; UMP consent; ATT on iOS
+- [x] Test ad ids by default, real ids from `.env` into manifest and xcconfig placeholders
+- [x] RevenueCat paywall and entitlement, ads off while entitled
+- [ ] Check on a device with a real AdMob app and RevenueCat project: the
+      consent form, the ATT prompt, test ads, a sandbox purchase and restore
+- [ ] Vietnamese ATT prompt and display name: `vi.lproj/InfoPlist.strings`,
+      added to the Runner target in Xcode
 
 ### Phase 4: Supabase
 
