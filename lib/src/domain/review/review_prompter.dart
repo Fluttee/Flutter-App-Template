@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../settings/settings_store.dart';
 import 'review_service.dart';
 
@@ -31,10 +33,20 @@ class ReviewPrompter {
   static const momentsKey = 'review.moments';
   static const askedKey = 'review.asked';
 
+  /// The running [moment], app wide: two at once would both read the old
+  /// counts.
+  static Future<void> _last = Future.value();
+
   /// Counts a good moment, and asks for a rating once the counts allow it.
   /// True when it asked (the store may still show nothing).
-  Future<bool> moment() async {
-    final now = _now();
+  Future<bool> moment() {
+    final run = _last.then((_) => _moment());
+    _last = run.then((_) {}, onError: (_) {});
+    return run;
+  }
+
+  Future<bool> _moment() async {
+    final now = _now().toUtc();
     final first = _dateOf(await _store.read(firstMomentKey));
     if (first == null) {
       await _store.write(firstMomentKey, now.toIso8601String());
@@ -51,9 +63,13 @@ class ReviewPrompter {
       await _store.write(momentsKey, '$moments');
       return false;
     }
+    if (!await _review.requestReview()) {
+      // Not asked: try again at the next moment.
+      await _store.write(momentsKey, '$moments');
+      return false;
+    }
     await _store.write(momentsKey, '0');
     await _store.write(askedKey, now.toIso8601String());
-    await _review.requestReview();
     return true;
   }
 }

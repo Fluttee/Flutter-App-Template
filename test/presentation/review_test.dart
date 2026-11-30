@@ -47,6 +47,23 @@ void main() {
       // A long time, but no new moments yet.
       expect(await prompter().moment(), isFalse);
     });
+
+    test('asks again at the next moment when it could not ask', () async {
+      for (var i = 0; i < 3; i++) {
+        await prompter().moment();
+      }
+      now = now.add(const Duration(days: 3));
+      review.canAsk = false;
+      expect(await prompter().moment(), isFalse);
+      review.canAsk = true;
+      expect(await prompter().moment(), isTrue);
+      expect(review.requests, 2);
+    });
+
+    test('moments at once count each one', () async {
+      await Future.wait([for (var i = 0; i < 3; i++) prompter().moment()]);
+      expect(await store.read(ReviewPrompter.momentsKey), '3');
+    });
   });
 
   testWidgets('Rate app opens the store page', (tester) async {

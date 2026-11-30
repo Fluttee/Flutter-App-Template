@@ -16,15 +16,18 @@ class InAppReviewService implements ReviewService {
   final _review = InAppReview.instance;
 
   @override
-  Future<void> requestReview() async {
+  Future<bool> requestReview() async {
     try {
-      // False on Android without Play, for example an emulator image
-      // without the Play Store.
-      if (await _review.isAvailable()) {
-        await _review.requestReview();
+      // On Android isAvailable() runs a whole review flow request of its
+      // own, so ask straight away: it throws without Play.
+      if (ios && !await _review.isAvailable()) {
+        return false;
       }
+      await _review.requestReview();
+      return true;
     } on Object catch (error) {
       debugPrint('Review prompt failed: $error');
+      return false;
     }
   }
 
