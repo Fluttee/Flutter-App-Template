@@ -40,6 +40,20 @@ if (file("google-services.json").exists()) {
     apply(plugin = "com.google.firebase.crashlytics")
 }
 
+// The upload key, from android/key.properties (git-ignored, README
+// Release). Without it a release build is signed with the debug key, so
+// `flutter run --release` works, and tool/release.sh refuses to build.
+val keyFile = rootProject.file("key.properties")
+val keyProperties = Properties().apply {
+    if (keyFile.isFile) {
+        keyFile.inputStream().use { load(it) }
+    }
+}
+
+fun signingKey(name: String): String =
+    keyProperties.getProperty(name)?.takeIf { it.isNotBlank() }
+        ?: error("android/key.properties has no $name (README, Release).")
+
 android {
     namespace = "dev.chungxon.flutter_app_template"
     // flutter_local_notifications 23 needs 37 (Flutter's default is 36).
@@ -76,15 +90,26 @@ android {
         manifestPlaceholders["adMobAppId"] = adMobAppId ?: sampleAdMobAppId
     }
 
+    signingConfigs {
+        if (keyFile.isFile) {
+            create("release") {
+                keyAlias = signingKey("keyAlias")
+                keyPassword = signingKey("keyPassword")
+                // Relative to android/app, or absolute (no ~).
+                storeFile = file(signingKey("storeFile"))
+                storePassword = signingKey("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         // A developer's phone never shows (or clicks) a real ad.
         debug {
             manifestPlaceholders["adMobAppId"] = sampleAdMobAppId
         }
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
+                ?: signingConfigs.getByName("debug")
         }
     }
 }

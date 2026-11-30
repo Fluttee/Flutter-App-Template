@@ -117,5 +117,7 @@ Each phase builds, passes its tests and lands in small commits.
 
 - [x] New app flow: GitHub template, then `tool/new_app.sh` (package_rename
       for the platforms; Apple ids in camelCase, since it does not check `_`)
-- [ ] Release scripts, store screenshot tool, landing site
+- [x] Release script (`tool/release.sh`), Android upload key from
+      `android/key.properties`
+- [ ] Store screenshot tool, landing site
 - [ ] Desktop (later)

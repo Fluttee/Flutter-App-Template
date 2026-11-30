@@ -138,6 +138,46 @@ asks to notify once, on its second start; Settings has a Notifications row.
 
 `deno test -A` in `supabase/functions/send-push` tests the function.
 
+## Release
+
+Once per app:
+
+1. Android upload key, kept out of git (Play App Signing holds the app key,
+   so a lost upload key can be reset in Play Console):
+
+   ```sh
+   keytool -genkey -v -keystore ~/keys/<app>-upload.jks -keyalg RSA \
+     -keysize 2048 -validity 10000 -alias upload
+   ```
+
+   Then `android/key.properties` (git-ignored):
+
+   ```properties
+   storePassword=<password>
+   keyPassword=<password>
+   keyAlias=upload
+   storeFile=/Users/<you>/keys/<app>-upload.jks
+   ```
+
+2. iOS: in Xcode, Runner, Signing & Capabilities, pick the team with
+   automatic signing, and sign in to that team's Apple ID in Xcode's
+   settings. Create the app in App Store Connect with the bundle id.
+3. Export compliance: when the app only uses the system's HTTPS, set
+   `ITSAppUsesNonExemptEncryption` to false in `ios/Runner/Info.plist`, or
+   App Store Connect asks on every build.
+
+Each release, raise the build number after `+` in `pubspec.yaml`, commit,
+then:
+
+```sh
+tool/release.sh android          # upload the .aab in Play Console
+tool/release.sh ios --upload     # to TestFlight
+```
+
+Both run `dart analyze` and `flutter test` first. Run the iOS upload in
+your own terminal: an agent's sandbox cannot reach the Keychain that
+holds the Xcode sign-in.
+
 ## Docs
 
 - `docs/NEW_APP.md`: start a new app from this template (rename, then trim)
