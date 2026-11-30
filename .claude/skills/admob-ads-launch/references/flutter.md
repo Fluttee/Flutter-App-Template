@@ -99,6 +99,9 @@ Checked 2026-11-10, Flutter 3.47.7. The simulator Debug build was verified. The 
 - Values have no quotes, because Xcode keeps the quotes as part of the value.
 - To fall back to Google's sample app ID when the key is missing or empty, use `GAD_APP_ID = $(ADMOB_IOS_APP_ID:default=ca-app-pub-3940256099942544~1458002511)`.
 - `Debug.xcconfig` sets the sample ID with no include, so a debug build never shows a real ad, whatever `.env` holds.
+- When `.env` must keep its `#` comments (shared with other config), put only the app ID in a separate optional file, `ios/Flutter/<name>.xcconfig` with one line `ADMOB_IOS_APP_ID=...`, and `#include? "<name>.xcconfig"` it from `Release.xcconfig` (checked 2026-11-30: a `#` line in an included file fails with "isn't a valid build setting assignment").
+- **Profile builds use `Release.xcconfig`** in Flutter's iOS template (the Runner's Profile `baseConfigurationReference`, read in `project.pbxproj` 2026-11-30). With a real app ID there, a profile build runs the real app ID while Dart's `kReleaseMode` is false and picks sample units. Give Profile the sample ID with a conditional line under the default one, no new file or `project.pbxproj` edit: `GAD_APP_ID[config=Profile] = ca-app-pub-3940256099942544~1458002511`. Checked 2026-11-30, Xcode 27.1, with a real-looking ID in the included file: `xcodebuild -project ios/Runner.xcodeproj -target Runner -configuration <Debug|Release|Profile> -showBuildSettings | rg GAD_APP_ID` gave the sample ID for Debug and Profile and the real one for Release.
+- **Android, reading `.env` in Gradle with `java.util.Properties`:** it keeps quotes, while `flutter_dotenv` strips them. A quoted `KEY="ca-app-pub-..."` then fails the app ID check in Gradle only, and the manifest and Dart disagree. Strip surrounding quotes in Gradle (`removeSurrounding("\"")`).
 
 ## Banner (anchored, under a screen's content)
 
@@ -113,6 +116,29 @@ Checked 2026-11-10 in code and widget tests, the keyboard part changed 2026-11-1
 - **No fill:** a banner that did not fill is asked for again when the app resumes, at most once a minute.
 - **In `Scaffold.bottomNavigationBar` (checked 2026-11-11 in a widget test):** the bar gets the screen's full height as its max, so a `Center` around the `AdWidget` stretches the bar over the whole screen. Wrap it in `Column(mainAxisSize: MainAxisSize.min)`, with a `SafeArea(top: false)` so it sits above the system bar. Show nothing (`SizedBox.shrink`) until one fills.
 - **One kind of ad per screen from remote config:** a per-screen value such as `"banner"`, `"native"` or `"off"` (unknown values fall back to the build's) keeps a screen from showing both. Picking among placements already in the reviewed build is tuning; a global `enabled` stays off-only (`app-store-remote-config-review`).
+
+## Interstitial (paced)
+
+- **On leaving a screen** (checked 2026-11-30 in widget tests): trigger from `PopScope.onPopInvokedWithResult` when `didPop`, after a minimum visit (for example 20 s) and at least one touch (`Listener.onPointerDown`). Capture the controller and the root navigator before the screen is gone, and show any follow-up dialog on the root navigator.
+  - A back button that falls back to `go(<route>)` when nothing can pop (a deep link opened the screen) fires no pop. Have it dispatch a `Notification` subclass before the `go`, and listen for it in the exit scope with `NotificationListener`. Then start the ad in a post-frame callback: the `go` removes the page in the next frame, and a dialog pushed above that page (the offer after the ad) is removed with it.
+  - Not from `dispose()`: a redirect (sign-out, expired session) also disposes the screen, and the ad would cover the sign-in page. A pop refused as too short is also checked again there a transition later, past the minimum.
+  - Checked 2026-11-30 in widget tests, Flutter 3.50.1, go_router: the fallback Back shows the ad and the offer; a programmatic `go` away shows none.
+- **No first-day ads:** record the first time ads ran, and skip interstitials for the first 24 hours.
+- **Preload only when one may show now** (first day, cooldown and ad-free time all past): a loaded ad expires within the hour, and an ad-free time is longer. So with these rules, do not reload on dismiss (a cooldown follows). Preload when ads start and when a screen with an exit ad opens, which leaves the minimum visit for the load. If the show finds none loaded, preload then for the next exit. Checked 2026-11-30 in widget tests by counting preloads on a fake adapter.
+- **Server settings read offline:** a `FutureProvider` that catches the error and returns the defaults caches them for the whole process, so a server switch-off never arrives in that session. Return null instead, run on the defaults, and read again (`ref.invalidate`, then `.future`) when the app resumes or the SDK becomes ready. Checked 2026-11-30, Riverpod 3, widget test.
+- **Save the pacing one write at a time:** a store that writes several keys (SharedPreferences) can interleave two quick saves, such as the interstitial's show time and then the offer time. Chain them: `_saving = _saving.then((_) => store.save(pacing))`, with a store whose `save` never throws.
+- **One full-screen ad at a time:** keep a `fullScreenShowing` flag in the adapter, checked before `show()` and again after every `await` (a rewarded load can take 30 s, and an interstitial may open meanwhile).
+
+## Rewarded: turn interstitials off for a while
+
+Checked 2026-11-30 in widget tests and on an Android release build with sample units.
+
+- The reward only turns interstitials off (banners and native ads stay), for a server-set time (for example 2 hours). Save the end time on the device.
+- Ignore a saved end more than the longest grant (for example 24 hours) ahead: the clock was moved back.
+- Offer it in two places: a settings row (`Turn off full-screen ads`, then an "off until <time>" row while it runs), and a dialog after an interstitial closes, at most once per local calendar day. Preload the rewarded ad in the interstitial's show callback when the offer will follow, so it is ready when the user taps.
+- Show a non-dismissable progress dialog while it loads, built as a `DialogRoute` and removed with `navigator.removeRoute`, so it goes even if the result comes before its first frame and even if another route is on top.
+- Result text: earned (with the end time), closed early ("watch to the end"), unavailable (offline or no fill). Grant only in `onUserEarnedReward`.
+- The first-day rule, the cooldown and the ad-free time make the interstitial and the offer hard to see on a test phone. Add a dev tools action that clears them (see `flutter-dev-tools-page`). The pacing model's `copyWith` usually cannot set a field to null, so build a new pacing value. Verified 2026-11-30 on Android with a profile build: the action, then a 20 s visit with a touch, then Back showed the test interstitial and then the offer.
 
 ## Native ads in a scrolling list (`NativeTemplateStyle`)
 
@@ -171,4 +197,6 @@ Cases worth covering:
 - Without IDs: no `updateRequestConfiguration` call.
 - The plugin sends its own `_init` call on the Mobile Ads channel: record only `MobileAds#` methods.
 - `addTearDown(service.dispose)` in each test.
+- `flutter test` runs with `defaultTargetPlatform == android`, so a provider that picks the real ads adapter on Android and iOS creates it in every widget test. Override it in the shared test harness with the no-op, and give ads tests a fake that starts at once and fills with plain boxes.
+- A test that needs a touch before leaving a screen: `startGesture` then `cancel()`. A tap can land on a link and navigate away (seen 2026-11-30).
 - Time-based rules (an ad an hour old, a retry at most once a minute): read the time through `clock.now()` from `package:clock`, not `DateTime.now()`. Inside `testWidgets`, `clock` follows the fake time, so `tester.pump(const Duration(hours: 1))` moves it with no `withClock` (verified 2026-11-10).

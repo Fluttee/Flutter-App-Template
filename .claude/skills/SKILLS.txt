@@ -27,6 +27,7 @@ ios-simulator-axe
 flutter-firebase-usage-data-opt-in
 flutter-crashlytics-privacy
 flutterfire-ios-spm-versions
+flutter-firebase-in-app-messaging
 app-store-remote-config-review
 
 # Ads and purchases
