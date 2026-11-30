@@ -192,6 +192,12 @@ screens, run once per store size, and commit the images with the test.
 The status bar area stays empty: the shot holds the Flutter view only.
 Android is not checked yet.
 
+## Icons and splash
+
+`tool/branding.sh` makes the launcher icons and the native splash screens
+from `assets/branding` (Flutter's icon for now). See
+`assets/branding/README.md`.
+
 ## Landing site
 
 `landing/` holds the home page, the download page for `SHARE_URL`, and the

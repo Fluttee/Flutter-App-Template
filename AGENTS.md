@@ -13,6 +13,7 @@ flutter test
 flutter run                     # reads .env
 flutter run --dart-define=SAMPLE_DATA=true   # ignores .env, everything in memory
 tool/sync_skills.sh             # refresh .claude/skills from 1AppFlow
+tool/branding.sh                # icons and native splash from assets/branding
 tool/new_app.sh habit_log com.example "Habit Log"   # once, in a new app (docs/NEW_APP.md)
 ```
 

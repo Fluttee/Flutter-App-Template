@@ -62,7 +62,8 @@ Each phase builds, passes its tests and lands in small commits.
 - [x] Tap outside a text field hides the keyboard
 - [x] Test helpers, widget and unit tests
 - [x] `docs/STATE_MANAGEMENT.md` with the Bloc and Riverpod examples
-- [ ] Native splash and launcher icons (flutter_native_splash, flutter_launcher_icons)
+- [x] Native splash and launcher icons (flutter_native_splash, flutter_launcher_icons,
+      `tool/branding.sh`); Flutter's icon until an app has its own
 
 ### Phase 2: Firebase
 

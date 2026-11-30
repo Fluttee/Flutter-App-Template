@@ -36,4 +36,4 @@ Review `git diff`, then commit.
 3. Set up each service you kept: README sections Firebase, Ads, Purchases, Accounts and Push. Firebase apps must use the new ids.
 4. Rewrite `README.md`, the title of `AGENTS.md`, the descriptions in `pubspec.yaml` and `web/index.html`, and the macOS copyright (`PRODUCT_COPYRIGHT` in `macos/Runner/Configs/AppInfo.xcconfig`).
 5. Before the first real screen, pick state management (`docs/STATE_MANAGEMENT.md`).
-6. App icon and splash: not in the template yet (`docs/BOILERPLATE_PLAN.md`, Phase 1).
+6. App icon and splash: `assets/branding/README.md`, then `tool/branding.sh`.
