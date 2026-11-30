@@ -4,6 +4,14 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Firebase reads its config from google-services.json (README). A build
+// without it still works, with Firebase off: no crash reports, analytics or
+// Remote Config.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+}
+
 android {
     namespace = "dev.chungxon.flutter_app_template"
     compileSdk = flutter.compileSdkVersion
