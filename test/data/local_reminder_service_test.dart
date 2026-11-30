@@ -31,6 +31,9 @@ void main() {
   });
 
   test('the fallback zones exist', () {
-    expect(tz.getLocation('Etc/GMT-7').currentTimeZone.offset, const Duration(hours: 7));
+    expect(
+      tz.getLocation('Etc/GMT-7').currentTimeZone.offset,
+      const Duration(hours: 7),
+    );
   });
 }

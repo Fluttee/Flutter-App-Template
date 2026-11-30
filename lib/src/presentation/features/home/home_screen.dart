@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/features/feature.dart';
+import '../../../domain/push/push_service.dart';
 import '../../../domain/reminders/reminder_service.dart';
 import '../../ads/ad_banner_slot.dart';
 import '../../app_scope.dart';
@@ -20,8 +21,15 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
+/// The screens a push may open with its `route`. Anything else opens Home.
+const pushRoutes = {AppRoutes.settings};
+
 class _HomeScreenState extends State<HomeScreen> {
   StreamSubscription<void>? _updateDownloads;
+  StreamSubscription<PushMessage>? _pushTaps;
+
+  /// The name the push channel was last given.
+  String? _pushChannel;
 
   /// The words the reminder was last scheduled with.
   ReminderText? _reminderText;
@@ -30,11 +38,24 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     final services = AppScope.read(context).services;
-    // Consent and the tracking prompt once this screen shows, not over the
-    // splash. Nothing happens when ads are off or already started.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => unawaited(services.ads.start()),
-    );
+    final pushOn = services.features.isOn(Feature.push);
+    if (pushOn) {
+      _pushTaps = services.push.opened.listen(_openPush);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (pushOn) {
+        if (await services.push.initialMessage() case final message?) {
+          _openPush(message);
+        }
+      }
+      // Consent and the tracking prompt once this screen shows, not over
+      // the splash. Nothing happens when ads are off or already started.
+      await services.ads.start();
+      // After those prompts, never with them.
+      if (pushOn) {
+        await services.pushPrompt.onStart().catchError((Object _) => false);
+      }
+    });
     if (services.features.isOn(Feature.update)) {
       _updateDownloads = services.update.downloaded.listen(
         (_) => _offerRestart(),
@@ -48,21 +69,39 @@ class _HomeScreenState extends State<HomeScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final services = AppScope.read(context).services;
-    if (!services.features.isOn(Feature.reminders)) {
-      return;
-    }
+    final l10n = context.l10n;
     // On start and when the language changes.
-    final text = reminderTextOf(context.l10n);
-    if (text != _reminderText) {
-      _reminderText = text;
-      unawaited(services.dailyReminder.restore(text));
+    if (services.features.isOn(Feature.reminders)) {
+      final text = reminderTextOf(l10n);
+      if (text != _reminderText) {
+        _reminderText = text;
+        unawaited(services.dailyReminder.restore(text));
+      }
+    }
+    if (services.features.isOn(Feature.push) &&
+        l10n.pushChannel != _pushChannel) {
+      _pushChannel = l10n.pushChannel;
+      unawaited(services.push.setChannelName(l10n.pushChannel));
     }
   }
 
   @override
   void dispose() {
     unawaited(_updateDownloads?.cancel());
+    unawaited(_pushTaps?.cancel());
     super.dispose();
+  }
+
+  void _openPush(PushMessage message) {
+    final route = message.route;
+    if (!mounted || route == null || !pushRoutes.contains(route)) {
+      return;
+    }
+    // Already open: a second copy would need two Backs.
+    final router = GoRouter.of(context);
+    if (router.state.matchedLocation != route) {
+      unawaited(router.push(route));
+    }
   }
 
   void _offerRestart() {

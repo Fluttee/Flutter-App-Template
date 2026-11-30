@@ -114,5 +114,10 @@
   "reminderSettings": "Cài đặt",
   "reminderFailed": "Không đặt được lời nhắc.",
   "reminderChannel": "Lời nhắc",
-  "reminderBody": "Đến giờ nhắc hằng ngày của bạn."
+  "reminderBody": "Đến giờ nhắc hằng ngày của bạn.",
+  "settingsPush": "Thông báo",
+  "pushOn": "Đang bật",
+  "pushOff": "Đang tắt. Chạm để bật.",
+  "pushNotAllowed": "Thông báo của ứng dụng đang tắt.",
+  "pushChannel": "Tin tức"
 }

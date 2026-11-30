@@ -120,5 +120,11 @@
   "reminderFailed": "Couldn't set the reminder.",
   "reminderChannel": "Reminders",
   "@reminderChannel": {"description": "The notification channel's name in Android's settings."},
-  "reminderBody": "Here's your daily reminder."
+  "reminderBody": "Here's your daily reminder.",
+  "settingsPush": "Notifications",
+  "pushOn": "On",
+  "pushOff": "Off. Tap to allow.",
+  "pushNotAllowed": "Notifications are off for this app.",
+  "pushChannel": "News",
+  "@pushChannel": {"description": "The Android channel's name for pushes, in the system settings."}
 }

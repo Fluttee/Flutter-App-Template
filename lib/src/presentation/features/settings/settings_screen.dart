@@ -13,6 +13,7 @@ import '../../l10n.dart';
 import '../../open_link.dart';
 import '../../router/app_router.dart';
 import '../../stream_listenable.dart';
+import '../push/push_tile.dart';
 import '../reminders/reminder_tile.dart';
 import '../share/share_app_sheet.dart';
 
@@ -91,6 +92,7 @@ class SettingsScreen extends StatelessWidget {
               },
             ),
             if (services.features.isOn(Feature.reminders)) const ReminderTile(),
+            if (services.features.isOn(Feature.push)) const PushTile(),
             if (settings.usageDataAvailable)
               SwitchListTile(
                 secondary: const Icon(Icons.insights_outlined),
