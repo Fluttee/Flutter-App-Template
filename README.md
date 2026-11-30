@@ -1,4 +1,4 @@
-# app_example
+# flutter_app_template
 
 A template for Flutter app.
 
