@@ -1,0 +1,170 @@
+---
+name: flutter-riverpod-3-gotchas
+description: Traps of Riverpod 3's automatic retry of failed providers in a Flutter app. A FutureProvider whose read throws is retried for about 38 seconds, `ref.read(provider.future)` waits through all of it, and the UI shows loading with an error underneath. Use when a write path (delete, upload, send) awaits a settings provider, when a test hangs or times out after a provider read fails, when a screen shows "Loading…" forever after an error, or when moving from Riverpod 2 to 3. Also covers a ticking clock provider (countdowns, day rollover) on hidden tabs and in widget tests, per-user data that survives a sign-out, awaiting a stream in a widget test, using a widget's ref after an await once the screen is gone, a fake repository's fail-once flag missed by a provider that builds twice, and a mocktail trap when a method gains a named parameter with a default, and a widget test that pumps a `ProviderScope` again with new overrides that are not read. Also: a paused clock provider read by resume-time work (sync on return) still says yesterday, and running a one-time side effect (mark as read) when a provider first has data, and an autoDispose notifier override that returns one fake instance throwing "already associated with another provider". Also: why `asData` is null during some reloads while `.value` keeps the old value.
+---
+
+# Riverpod 3 gotchas
+
+Riverpod 3 retries a provider whose build throws. That is good for a screen that reads from the network. It is a trap for a write path that awaits a provider to read a setting, and for UI code written for Riverpod 2.
+
+Checked on riverpod 3.4.3 and flutter_riverpod 3.4.3 (2026-11-07), against the source and in tests.
+
+## Retry rules (verified in the source)
+
+- `ProviderContainer.defaultRetry`: at most 10 retries, delays of 200 ms doubling up to 6.4 s. That is about 38 s in all before the provider settles on an error.
+- No retry when the error is an `Error` (`TypeError`, `StateError`, ...) or a `ProviderException`. An `Exception` (I/O, platform channel, keychain) is retried.
+- While retrying, the state is `AsyncLoading` that carries the error: `isLoading` and `hasError` are both true.
+- Per provider: `FutureProvider(..., retry: (count, error) => null)` turns it off. Per container: `ProviderContainer(retry: ...)` or `ProviderScope(retry: ...)`.
+
+## 1. A write path must not await `provider.future` for a setting
+
+Seen: a delete use case read an on/off setting with `await ref.read(settingProvider.future)`. When the storage read threw an `Exception`, the delete waited about 38 s, and a test timed out at 30 s.
+
+Fix, one of:
+
+- Read the source directly in the closure the use case gets: `() => ref.read(storageProvider).getSetting()`, and treat a failure as the safe default (usually off). The provider stays for the settings screen, which invalidates it after a save.
+- Or give that provider `retry: (_, _) => null`, if nothing else needs it retried.
+
+Also check any `await ref.read(x.future)` in code that runs on a user action or in the background: upload, send, sync, dispose.
+
+## 2. UI: check `hasError` before `isLoading`
+
+A screen written as `if (isLoading) spinner else if (hasError) message` shows the spinner for the whole retry window, and again on each retry. Check the error first:
+
+```dart
+final value = async.asData?.value;
+if (value != null) {
+  // show it
+} else if (async.hasError) {
+  // "Not available right now", also while it is tried again
+} else {
+  // loading
+}
+```
+
+A widget test that overrides the provider with a failing future sees this at once: it expects the error text and finds the loading text.
+
+### `asData` while a provider reloads
+
+Checked in the source of riverpod 3.4.3 (2026-11-26, `element.dart` `asyncTransition`, `async_value.dart` `copyWithPrevious`), not in a test:
+
+- `ref.invalidate(p)` and `ref.refresh(p)` (`asReload: false`, the default) keep the old value as an `AsyncData` with `isLoading` true. `asData?.value` still has it, so a row shown from it (for example re-read on app resume) does not blink.
+- A rebuild because a watched provider changed, or `ref.invalidate(p, asReload: true)`, gives an `AsyncLoading` that carries the old value. `asData` is null there, while `.value` still has it. Use `.value` when the widget must keep showing the old value through that kind of reload.
+
+## 3. Tests
+
+- A test that hangs right after a provider read fails: look for an awaited `.future` (rule 1) before raising the timeout.
+- Not verified: a retry timer left pending when a widget test ends may fail it with "A Timer is still pending". Override providers that touch platform channels (secure storage, preferences) in widget tests, so they do not throw and retry in the first place.
+
+## 5. A ticking clock provider (countdown, "resets in", day rollover)
+
+Checked on riverpod 3.5.0 (2026-11-10): `flutter_riverpod` pauses a widget's subscriptions while the widget is not visible (`consumer.dart`, `sub.pause()`), for example a tab kept alive by an indexed stack.
+
+- The same holds under a route pushed over the screen (its `TickerMode` turns off): a `ConsumerWidget` there does not rebuild for a provider change until the route on top is popped. Checked on flutter_riverpod 3.5.0 (2026-11-20) in a widget test: a change made while covered reached the widget only after `pop`. Work started from a rebuild (a delayed "done" step) therefore starts on return. A dialog likely leaves the route below visible and its `TickerMode` on (not verified): there, check `ModalRoute.of(context)?.isCurrent`.
+- Build the stream with `Stream.periodic`, which stops its timer while paused. Do not add from a `Timer.periodic` inside `Stream.multi` or a `StreamController`: the timer keeps running and the paused stream buffers every tick (read from the source, not measured in a run).
+
+```dart
+final clockProvider = StreamProvider<DateTime>((ref) async* {
+  yield DateTime.now();
+  yield* Stream.periodic(const Duration(seconds: 1), (_) => DateTime.now());
+});
+```
+
+- Day rollover: derive the day with `select`, so data providers reload once a day, not every second: `ref.watch(clockProvider.select((n) => n.value?.<day>))`, and `ref.watch` that day provider in the data provider. Without it a stream that emits once keeps showing yesterday until a restart.
+- The same applies when the server returns "today" in the payload (a day N of M, a "tested today" count). A tab in a stateful shell keeps its autoDispose provider alive all night, so the screen shows the server's day from the last load, while screens that use the clock provider show the new day. Watch the day provider there too, and invalidate the provider in pull to refresh. Seen 2026-11-28 on flutter_riverpod 3.5.0, on an Android phone left open overnight.
+- Widget tests: a periodic timer means `pumpAndSettle` never settles. Override the clock in every test that builds the screen: `clockProvider.overrideWith((ref) => Stream.value(fixedNow))`, or a `StreamController` to step the time.
+- Do not read this provider's value in work that runs on resume (sync, upload, a report for "today"). Checked on flutter_riverpod 3.5.0 (2026-11-13), in a widget test that failed before the fix: after a night in the background the paused stream still holds yesterday, so `ref.read(clockProvider).value` and the derived day are stale until a widget listens again. Give that work the real time through an overridable provider, and override it with the fixed time in tests:
+
+```dart
+final nowProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+// in the sync: final now = ref.read(nowProvider)();
+```
+
+  Also reload a day-keyed provider in that work when its day is older than the real one: `ref.invalidate(planProvider)`, then read it again.
+- A load error with its own Try again button: set `retry: (_, _) => null` on that provider, or the error card shows while retries run in the background (section "Retry rules"). Test it by pumping a minute after the error and checking the repository was not called again.
+
+## 6. Per-user data must reload when the user changes
+
+Checked on flutter_riverpod 3.5.0 (2026-11-10), in a test that failed before the fix: a plain `StreamProvider` or `FutureProvider` is not auto-dispose, so under the app's root `ProviderScope` it keeps its value across sign-out and sign-in. If its repository provider does not watch auth, the next account sees the previous account's list until something re-listens.
+
+- In each provider that loads the signed-in user's data, watch only the user id: `ref.watch(currentUserProvider.select((u) => u.value?.id))`. A token refresh then does not reload anything.
+- Make per-item providers (`.family`, keyed by id) `autoDispose`, so they do not pile up and they load fresh each time the detail screen opens.
+- Test it with a `ProviderContainer`: listen to the provider, sign out on the fake auth, `pumpEventQueue()`, and check that the repository was listened to again.
+
+## 7. Awaiting a stream inside `testWidgets` can hang
+
+Seen 2026-11-10 with flutter_test on Flutter 3.47.7: `await repo.watchAll().first` in a `testWidgets` body (a fake repository whose stream is built with `Stream.multi`) never finished, and the test hit the 10 minute timeout. The test body runs in fake async, so that delivery waits for a pump that never comes.
+
+- Wrap the read: `await tester.runAsync(() => repo.watchAll().first)` (it returns a nullable value).
+- Or check the screen instead of the repository.
+- Run new widget tests with `flutter test --timeout 60s`, so a hang fails in a minute, not ten.
+
+## 8. `ref` after an `await` in a `ConsumerState` throws once the screen is gone
+
+Checked in the source of flutter_riverpod 3.5.0 (2026-11-10, `consumer.dart`, `_assertNotDisposed`): `ref.read`, `ref.watch`, `ref.refresh` and `ref.invalidate` on a widget's `ref` throw a `StateError` when `context.mounted` is false. Not reproduced in a run.
+
+- Typical case: a button calls a write, the user leaves the screen while it runs, then `ref.invalidate(listProvider)` after the `await` throws. A `try` that only catches the repository's exception does not catch it.
+- Fix: take the container before the `await` and use it after: `final container = ProviderScope.containerOf(context, listen: false);` then `container.invalidate(listProvider);`. It stays valid after the screen is gone, so the list still reloads.
+- Anything that needs `context` (snack bar, navigation) still goes after `if (!mounted) return;`.
+- A confirm dialog before the write: set the busy flag before `showDialog`, not after it closes. Otherwise two quick taps open two dialogs and the second write fails on the server.
+
+## 9. A "fail the next call" flag in a fake repository can miss
+
+Seen 2026-11-10 on flutter_riverpod 3.5.0, Flutter 3.47.7: a screen's `FutureProvider` (watching the user id with `select`) ran twice when the screen first opened, a mount and then a rebuild. A fake with `failNext` threw on the first run, the rebuild succeeded, and the test never saw the error card. Why it rebuilt was not confirmed.
+
+- Make the failure stay until the test clears it, keyed by method: `fake.failing['loadItems'] = Failure.unknown;` then `fake.failing.clear();` before tapping Try again.
+- A single `failNext` shared by all methods also hits whichever call runs first (a side provider on the same screen), not the one under test.
+- The same rebuild drops state. Seen 2026-11-13 on flutter_riverpod 3.5.0: a `Notifier` holding a status ("last send failed") and a `Provider` holding an object with a "sent once" flag both watched the user id, and both were built again right after the first screen's work set them, so the banner never showed and the flag was lost. Do not watch the user id in a provider that only holds state the app sets. Key such a flag by the user id read at use time instead: `(ref.read(userIdProvider), day)`.
+- Per-user state set by async work (a list the first sync finds) without leaking to the next account: store `(userId, value)` in a `Notifier` that watches nothing, and expose it through a `Provider` that watches both and returns the value only when the ids match. Read the user id when the work finishes, not when it starts: on the first screen's first sync it was still null. Checked 2026-11-28 on flutter_riverpod 3.5.0 in a widget test: watching the user id in the `Notifier`, or reading the id at the start, both lost the value.
+
+## 10. Pumping a `ProviderScope` again keeps the first overrides
+
+Checked on flutter_riverpod 3.4.3 (2026-11-11), in a widget test that failed before the fix.
+
+- A test helper that calls `tester.pumpWidget(ProviderScope(overrides: [...], child: ...))` twice in one test, with different `overrideWith` factories, gets the same scope element both times. The providers already built keep the first state, so the second pump tests the first setup and an `expect(findsNothing)` passes for the wrong reason.
+- Fix: `ProviderScope(key: UniqueKey(), overrides: [...])` in the helper, so each pump makes a new container.
+
+## 11. A one-time side effect when a provider first has data
+
+For example "mark as read" when a detail screen opens. Checked on flutter_riverpod 3.5.0 (2026-11-13), in widget tests.
+
+- Do not schedule it from `build()` with `addPostFrameCallback` behind an "already sent" flag. It adds a callback on every rebuild (each keystroke in a text field on that screen).
+- Listen once in `initState`:
+
+```dart
+ref.listenManual(detailProvider(id), (_, next) {
+  if (next.value case final item?) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _markRead(item);
+    });
+  }
+}, fireImmediately: true);
+```
+
+- `fireImmediately` covers a provider that already has data (still cached from a list), where no change would come.
+- The post-frame step is there because `_markRead` invalidates other providers. Not verified that invalidating inside the listener itself would fail.
+
+## 12. A cached list goes stale when a push says it changed
+
+A keep-alive `FutureProvider` list (no realtime) keeps the value it read at start. When the server changes that data and sends a push, the screen still shows the old state, and a detail page that picks its item from the list says the item does not exist. Seen on a phone and fixed on flutter_riverpod 3.5.0 (2026-11-24), checked with widget tests and on the phone.
+
+- In the provider that receives pushes, invalidate the lists the push is about: on a push while the app is open (by the push's kind), and on every tapped push before navigating (a tap payload often has only an id and a route, and the push may have come while the app was in the background).
+- Share the list of providers between widgets and providers with one helper: `void _reload(void Function(ProviderOrFamily) invalidate)`, called with `ref.invalidate` from a `WidgetRef` or a `Ref` (`ProviderOrFamily` comes from `package:flutter_riverpod/misc.dart`). An autoDispose family in that list only reloads where a screen still watches it.
+- Invalidate before `router.push`: the new page's autoDispose provider then awaits `.future` of the rebuilt list, not the cached one.
+- Test: load the list, add an item to the fake repository, then send the push or the tap, and check the new item shows. Check the test fails without the fix.
+
+## 13. An autoDispose notifier override that hands back one instance
+
+A widget test overrides an autoDispose `NotifierProvider` with a fake it keeps in a variable: `myViewModelProvider.overrideWith(() => fake)`. A sheet or dialog then calls `ref.read(myViewModelProvider.notifier)` in `initState` (to load data), and nothing watches the provider yet. The provider is disposed after that read, built again on the next watch, and the factory returns the same `fake`: Riverpod throws "Notifier instance already associated with another provider". Seen with flutter_riverpod 3.5.0 (2026-11-25), in widget tests.
+
+- In the test, keep the provider alive as the app does: make the test's home a `Consumer` that watches the provider (the screen that opens the sheet watches it in the app).
+- Or return a new fake from the factory each time, and reach it through `container.read(provider.notifier)` (not tried yet).
+
+## 4. Related mocktail trap: a new named parameter with a default
+
+Not Riverpod, but it bites in the same change. When a repository method gains `{bool flag = false}`, mocktail records each call with the default filled in. So:
+
+- An old stub `when(() => repo.delete(any()))` still matches calls that pass `flag: false`, but not `flag: true`. Calls with `true` then return null and fail in odd ways.
+- Stub with `flag: any(named: 'flag')` where the value does not matter, and verify with the exact value where it does: `verify(() => repo.delete('id', flag: true))`.
+
+Checked with mocktail 1.x (2026-11-07).

@@ -1,0 +1,100 @@
+# Boilerplate plan
+
+Goal: start a new Flutter app fast with most features already wired, then
+switch off what the app does not use. Built from the shared parts of three
+shipped apps (an offline Bloc app, two online Riverpod apps on Supabase).
+
+## Decisions (2026-11-30)
+
+| Topic | Decision |
+|---|---|
+| State management | Not fixed. Core is plain Dart. Pick Bloc or Riverpod per app with the `flutter-state-management-choice` skill before the first screen. |
+| Turning features off | At run time only: Noop services. No removal script. `FEATURES.md` lists what to remove by hand before the first store submission. |
+| Platforms | Android, iOS, web. Desktop later. |
+| Feedback | A mail or Google Form link (`FEEDBACK_URL`). A built-in backend only when an app needs it. |
+| Push | The app always registers the FCM token. Sending through a Supabase Edge Function only when Supabase is on. |
+| Local storage | Key-value (shared_preferences) in the base. A database (Hive CE, sqflite, drift) per app. |
+| Languages | English (template, fallback) and Vietnamese. |
+| State examples | Docs plus one small example for Bloc and one for Riverpod. |
+
+## Architecture
+
+```text
+lib/
+  main.dart
+  l10n/                    ARB files, generated code in l10n/generated/
+  src/
+    core/                  Plain Dart shared by every layer: env, feature flags
+    domain/                Interfaces and Noop versions. No Flutter, no vendor SDK
+    data/                  Vendor adapters (shared_preferences, Firebase, Supabase...)
+    app/                   Wiring: the only place that imports data/
+    presentation/          Widgets, screens, router, theme, l10n helpers
+```
+
+- Each service: `XService` interface and `NoX` in `domain/`, the real one in
+  `data/`, chosen in `app/app_services.dart`.
+- The `import_rules` analyzer plugin enforces the layers. Run `dart analyze`:
+  `flutter analyze` skips plugins.
+- A feature is on when all three agree:
+  1. its default in `lib/src/core/features/app_features.dart`,
+  2. its keys are set in `.env`,
+  3. Remote Config has not switched it off (it can only switch off).
+
+## Phases
+
+Each phase builds, passes its tests and lands in small commits.
+
+### Phase 0: skeleton and rules
+
+- [x] Project skills from 1AppFlow in `.claude/skills/` and `tool/sync_skills.sh`
+- [x] This plan
+- [ ] Layers, `import_rules`, `AGENTS.md`, `FEATURES.md`
+- [ ] `.env` loading, `SAMPLE_DATA` build, feature flags
+- [ ] `AppServices` wiring
+
+### Phase 1: core app
+
+- [ ] Flutter splash, start-up error screen with Try again
+- [ ] Theme (light, dark, system), language (system, en, vi), saved in settings
+- [ ] gen-l10n with material_ui delegates
+- [ ] go_router: Home, Settings, Dev tools (debug and profile only)
+- [ ] Settings: theme, language, feedback link, privacy and terms links, version
+- [ ] Tap outside a text field hides the keyboard
+- [ ] Test helpers, widget and unit tests
+- [ ] `docs/STATE_MANAGEMENT.md` with the Bloc and Riverpod examples
+- [ ] Native splash and launcher icons (flutter_native_splash, flutter_launcher_icons)
+
+### Phase 2: Firebase
+
+- [ ] Firebase start only when its config files exist (Gradle plugin applied only then)
+- [ ] Analytics, Crashlytics, Performance behind one "Share usage data" switch
+- [ ] Remote Config: off-only switches per feature, last fetched values used at start
+
+### Phase 3: ads and purchases
+
+- [ ] AdMob banner, interstitial, rewarded, native; UMP consent; ATT on iOS
+- [ ] Test ad ids by default, real ids from `.env` into manifest and xcconfig placeholders
+- [ ] RevenueCat paywall and entitlement, ads off while entitled
+
+### Phase 4: Supabase
+
+- [ ] Auth: email code, Google, Apple; session kept in the keychain
+- [ ] Profile and avatar, account deletion (Edge Function)
+- [ ] `supabase/` migrations, Edge Functions, RLS test harness
+- [ ] Fake repositories when Supabase keys are empty
+
+### Phase 5: growth and notifications
+
+- [ ] In-app update and force update
+- [ ] Store review prompt
+- [ ] Share app sheet
+- [ ] Local reminders (flutter_local_notifications)
+- [ ] FCM push: token always, `send-push` Edge Function when Supabase is on
+- [ ] Later, when an app needs them: onboarding, app links, quick actions
+
+### Phase 6: tooling
+
+- [ ] New app flow: GitHub template, then rename with an existing package
+      (check `package_rename` handles Apple ids without underscores)
+- [ ] Release scripts, store screenshot tool, landing site
+- [ ] Desktop (later)

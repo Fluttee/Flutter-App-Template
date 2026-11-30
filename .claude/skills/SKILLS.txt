@@ -1,0 +1,67 @@
+# Skills copied from 1AppFlow (skills/<name>). Run tool/sync_skills.sh to refresh.
+# Skills made for this project only live next to these and are not listed here.
+
+# Architecture and Flutter basics
+flutter-state-management-choice
+flutter-layer-import-rules
+flutter-sdk-upgrade-breakages
+flutter-riverpod-3-gotchas
+flutter-gen-l10n
+flutter-splash-screen
+flutter-startup-error-retry
+flutter-defer-first-frame-work
+flutter-dev-tools-page
+flutter-try-without-account-demo
+flutter-dismiss-keyboard-tap-outside
+flutter-font-and-icon-packages
+flutter-android-navigation-bar
+flutter-adaptive-list-detail
+flutter-network-image-cache
+flutter-notify-from-dispose
+flutter-snackbar-actions
+flutter-widget-test-gotchas
+flutter-vm-drive
+ios-simulator-axe
+
+# Firebase and remote config
+flutter-firebase-usage-data-opt-in
+flutter-crashlytics-privacy
+flutterfire-ios-spm-versions
+app-store-remote-config-review
+
+# Ads and purchases
+admob-ads-launch
+revenuecat-iap-launch
+
+# Supabase
+flutter-supabase-apple-sign-in
+flutter-supabase-google-sign-in
+supabase-auth-emails
+supabase-dart-query-gotchas
+supabase-free-plan-capacity
+supabase-rls-hardening
+
+# Growth and notifications
+flutter-in-app-update
+flutter-in-app-feedback
+flutter-share-app-sheet
+flutter-in-app-links
+flutter-app-links-page-host
+flutter-app-icon-shortcuts
+flutter-permission-rationale-screen
+flutter-android-notification-setup
+android-delayed-notifications
+
+# Design
+app-design-workflow
+mobile-ui-anti-slop
+app-icon-update
+
+# Release and store
+android-16kb-page-size
+android-play-implied-hardware-features
+ios-export-compliance
+flutter-ios-testflight-upload
+store-listing-aso
+landing-page-seo
+web-strict-csp-static-site

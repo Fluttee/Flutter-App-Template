@@ -1,0 +1,157 @@
+---
+name: flutter-vm-drive
+description: Drive a running Flutter debug app on a simulator, emulator or desktop by script through the Dart VM service, with nothing added to the app and no UI test target. Tap by visible text, tooltip or key, drag without a fling, jump a list, type into a field, read the visible texts, evaluate any Dart expression, take screenshots and record screen videos. Use when the user asks to click through the app, reproduce a flow, check a screen on a device, take captures for store screenshots or docs, record app footage for social videos, or when computer use and tools like AXe or idb are not available.
+---
+
+# Drive a Flutter app through the VM service
+
+A debug or profile build started with `flutter run` exposes the Dart VM service. Its `evaluate` call runs any Dart expression inside the app, so pointer events, scroll positions and text fields can be driven from a small script. Nothing is added to the app. The script needs only the `websocket-client` Python package.
+
+Checked with Flutter 3.47 on an iOS 26 simulator, an Android emulator and macOS desktop (2026-10 to 2026-11).
+
+## 1. Start the app with a known VM service address
+
+```bash
+flutter run -d <device id> --vmservice-out-file=<work dir>/vm.txt
+```
+
+- The file holds the URL of the Dart development service (DDS). Use the URL from this file or the one `flutter run` / `flutter attach` prints. The app's own VM service (found in the device log) refuses expression evaluation with "No compilation service available".
+- The address changes on every `flutter run`. Re-read the file after a restart.
+- Hot reload: `kill -USR1 <flutter run pid>`. Hot restart: `kill -USR2 <pid>`. A hot restart is a quick way to leave a screen whose exit would show something unwanted (for example an interstitial ad).
+
+## 2. Drive it
+
+[scripts/flutter_vm_drive.py](scripts/flutter_vm_drive.py) (needs `pip install websocket-client`):
+
+```bash
+export VM_WS_FILE=<work dir>/vm.txt SIM_UDID=<udid or booted>
+python3 flutter_vm_drive.py texts                  # what is on screen
+python3 flutter_vm_drive.py tap "<button text>"    # first match
+python3 flutter_vm_drive.py tap "<text>" 1         # second match
+python3 flutter_vm_drive.py tapkey "<ValueKey string>"
+python3 flutter_vm_drive.py type "<text>"          # first text field
+python3 flutter_vm_drive.py drag 200 600 -300      # scroll a list up by 300
+python3 flutter_vm_drive.py jump 1200 0            # first scrollable to 1200 px
+python3 flutter_vm_drive.py shot <file>.png
+python3 flutter_vm_drive.py eval "<dart expression>"
+```
+
+- Coordinates are logical pixels (a 6.3-inch iPhone is 402x874 at 3x).
+- Tap targets are found by text in the element tree, in tree order, one hit per position. The same text often appears at two places (a title and a button, or an offstage page). When the first match does nothing, try `tap "<text>" 1` or `texts` to see what is there.
+- Expressions run in the root library (`main.dart`). Names it does not import are out of scope. `PointerDownEvent`, `PointerMoveEvent` and `PointerUpEvent` are in scope through `WidgetsBinding`, `PointerScrollEvent` is not.
+- `valueAsString` is cut at 128 characters. The script fetches the whole string, but keep returned values short.
+
+### Reach app objects that main.dart does not import
+
+Objects created in `main()` (a router, a service) are not names in scope. Walk the element tree and read the field with `dynamic`, catching widgets that do not have it (verified 2026-11-18, go_router):
+
+```bash
+# Open a deep screen through the router instead of tapping through the app (deferred, see Gotchas)
+python3 flutter_vm_drive.py eval '(() { dynamic r; void v(Element e) { if (r != null) return; try { final c = (e.widget as dynamic).routerConfig; if (c != null) r = c; } catch (_) {} e.visitChildren(v); } WidgetsBinding.instance.rootElement!.visitChildren(v); if (r == null) return "none"; Future.delayed(Duration.zero, () => r.push("<route path>")); return "pushed"; })()'
+```
+
+The same pattern reaches a service passed to widgets (for example `.<serviceField>.policy.update(...)` to turn ads off for captures). Use the app's own switch, and never turn a paid tier on to change what the screen shows.
+
+A Bloc or Cubit is reached the same way: the provider's element has the bloc type in its widget type name, and `(e as dynamic).value` returns the instance, so its public methods can be called (verified 2026-11-25, flutter_bloc, Flutter 3.50):
+
+```dart
+(() { dynamic c; void v(Element e) { if (c == null && e.widget.runtimeType.toString().contains("<Name>Cubit") && ModalRoute.of(e)?.isCurrent == true) { try { c = (e as dynamic).value; } catch (_) {} } e.visitChildren(v); } WidgetsBinding.instance.rootElement!.visitChildren(v); return "${c.runtimeType}"; })()
+```
+
+### Call a method without expression evaluation
+
+When `evaluate` is not available (an app already running, started without `flutter run`, so only its own VM service from the device log is reachable), `invoke` still works: it calls a method on a live object and compiles nothing. Plain HTTP GET calls to the VM service URL are enough (verified 2026-11-27, Android 13 debug APK started from the launcher):
+
+```bash
+adb forward tcp:<port> tcp:<port>          # the port from "Dart VM service is listening on ..." in logcat
+B="http://127.0.0.1:<port>/<token>=/"
+curl -s "${B}getVM"                                                    # isolates: take the "main" one
+curl -s "${B}getIsolate?isolateId=<isolate>"                           # libraries: find the package's library id
+curl -s "${B}getObject?isolateId=<isolate>&objectId=<library id>"      # classes: the class id
+curl -s "${B}getInstances?isolateId=<isolate>&objectId=<class id>&limit=1"   # a live instance
+curl -s "${B}invoke?isolateId=<isolate>&targetId=<instance id>&selector=<method>&argumentIds=%5B%5D"
+curl -s "${B}getObject?isolateId=<isolate>&objectId=<returned Future id>"    # field _resultOrListeners holds the value once _state is 8
+```
+
+- A method that returns a `Future` (a platform channel call) returns the `_Future` object. Read it again after a moment: `_resultOrListeners` is the result.
+- `getInstances` finds an instance only if one is alive (a service the app holds, a `const` object it uses).
+- Good for asking a native plugin about device state that adb cannot show, such as a clipboard flag.
+
+## 3. Gotchas (verified)
+
+- **Fling:** a drag that lifts while moving flings the list. The script holds still about 300 ms before the pointer up.
+- **iPad and some lists ignore synthetic drags.** Use `jump` (it calls `position.jumpTo` on a `ScrollableState`).
+- **The end of a lazy list:** a `ListView` only estimates `maxScrollExtent` until its last children are built, so one `jumpTo(maxScrollExtent)` can stop short of the end. Repeat the jump until the pixels equal the extent (verified 2026-11-18, Flutter 3.47, iOS simulator).
+- **Stuck button:** a tap whose pointer up never arrives (the command was interrupted) leaves that button's recognizer waiting. Later taps on it do nothing until the page is rebuilt.
+- **Taps that await:** the script sends taps from a `Timer` so the evaluate call returns before the handler runs.
+- **Defer every call that changes the UI, not only taps.** An evaluate can run in the middle of a frame (during build or the semantics pass). A direct `router.go(...)`, `position.animateTo(...)` or `Scrollable.ensureVisible(...)` then throws debug assertions such as `owner!._debugCurrentBuildTarget != null` or `!owner!._debugDoingSemantics`. After the router assertion, later `push` calls did nothing until `flutter run` was started again. Wrap the call: `Future.delayed(Duration.zero, () => <call>)` and return at once (verified 2026-11-25, Flutter 3.50, go_router, iOS simulator; it happened on some calls only). Reading the tree and calling a repository is safe without it.
+- **A `TabBar` label tap did not switch tabs** once while the same synthetic tap worked on buttons (cause not confirmed, 2026-11-25). Switching through the controller works: find the `TabBar` element, then `((e.widget as TabBar).controller ?? DefaultTabController.of(e)).animateTo(i)`, deferred as above.
+- **A Material 3 `NavigationBar` ignored synthetic taps** on its destinations (verified 2026-11-26, Flutter 3.50, iOS simulator). Call its callback instead: find the `NavigationBar` element, then `Future.delayed(Duration.zero, () => (e.widget as NavigationBar).onDestinationSelected?.call(i))`.
+- **A key inside a lazy list is not found until its row is built.** Jump the page's scrollable first (find it under the page widget type, then `position.jumpTo(...)`), then look up the key again (verified 2026-11-26).
+- **Native UI cannot be closed from Dart:** consent forms, ATT, interstitial ads, share sheets, system permission dialogs. Ask the user to tap them. An in-app Safari view closes with url_launcher `closeInAppWebView()`.
+- **Rotation on the iOS simulator:** send Cmd+Left or Cmd+Right to Simulator (`osascript`, key codes 123 and 124). `SystemChrome.setPreferredOrientations` is ignored on iPad.
+- **A `PageView` keeps the next and previous pages built beside the screen,** with the same keys and texts. Find targets only where the centre is on screen (`0 < dx < width`), or a tap lands off screen (verified 2026-11-25).
+- **Apps that save progress replay it on the next take:** a reopened session can show the answer picked in the last take. Reset that saved state through the app's own repository (reached as above) before each take.
+- **Hot restart with SIGUSR2** sent to `flutter run` once ended `flutter run` and left the iOS simulator hanging (`simctl terminate` timed out) until `xcrun simctl shutdown` and a boot of the same simulator (seen once 2026-11-25, Xcode 27.1, Flutter 3.50; cause not confirmed). Prefer hot reload (SIGUSR1) during captures.
+- **Hot restart on Android lost the `shared_preferences` plugin:** `main` threw `No instance with no name has been registered` (shared_preferences_android, from `Supabase.initialize`), and the app then read no saved session and showed onboarding as if signed out (seen 2026-11-27, Flutter 3.50, Android 13 phone). The session was still on disk: stop `flutter run`, `adb shell am force-stop <package>`, and run again. Prefer hot reload, or a full run, for apps that read prefs at start.
+- **A screenshot right after `flutter run` installs can show the old process.** The previous app process kept drawing until the new one started, so the first capture showed old code (seen 2026-11-27, Android). Wait for the `vmservice-out-file` to be written before judging a capture.
+- Do not install AXe, idb or similar to tap the simulator when this works.
+- **Only the first error has details in the log.** Flutter prints the full report (widget, ancestors, stack) for the first error, then each later one as one line `Another exception was thrown: <message>`. A hot reload (SIGUSR1) resets this, so reload, then repeat the step to get the full report again (verified 2026-11-29, Flutter 3.50.1).
+- **Redirect `flutter run` output straight to a file** (`> run.log 2>&1`). Piped through `rg` or `grep` the lines are block-buffered and the log looked empty for minutes.
+
+### macOS desktop through the VM service (the user keeps the mouse)
+
+The plain `tap` above did nothing in a macOS desktop window. A tap that worked sends a full mouse sequence to the window's view (verified 2026-11-29, macOS 26, Flutter 3.50.1, desktop debug build):
+
+```dart
+(() { final p = Offset(<x>, <y>); final id = 9000 + DateTime.now().millisecondsSinceEpoch % 100000;
+  Future.delayed(Duration.zero, () { final g = GestureBinding.instance; const k = PointerDeviceKind.mouse;
+    g.handlePointerEvent(PointerAddedEvent(viewId: 1, device: 77, position: p, kind: k));
+    g.handlePointerEvent(PointerHoverEvent(viewId: 1, device: 77, position: p, kind: k));
+    g.handlePointerEvent(PointerDownEvent(viewId: 1, device: 77, pointer: id, position: p, kind: k, buttons: kPrimaryButton));
+    g.handlePointerEvent(PointerUpEvent(viewId: 1, device: 77, pointer: id, position: p, kind: k));
+    g.handlePointerEvent(PointerRemovedEvent(viewId: 1, device: 77, position: p, kind: k)); });
+  return 'ok'; })()
+```
+
+- **`viewId`:** the window's view was 1, not the default 0. Events for view 0 hit nothing. List the ids with `WidgetsBinding.instance.platformDispatcher.views.map((v) => v.viewId).toList()`.
+- **Same `pointer` for down and up, a new one for each tap.** A reused id can leave a recognizer waiting (see Stuck button).
+- **Scope:** `PointerDeviceKind`, `kPrimaryButton` and `GestureBinding` may not be visible from `main.dart`. Evaluate in a Flutter library that imports them, for example the library id of `package:flutter/src/material/ink_well.dart` from `getIsolate`, as the evaluate `targetId`.
+- **Capture by window id,** with no coordinates to convert: get the id from `CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID)` (`kCGWindowNumber`, filter on `kCGWindowOwnerName`) in a small Swift script, then `screencapture -x -o -l <id> <file>.png`. Re-read the id after each restart.
+
+### macOS desktop without the VM service
+
+A macOS Flutter window can be clicked from outside with a tiny Swift script that posts `CGEvent` mouse events (`leftMouseDown` / `leftMouseUp` at a screen point, and `scrollWheelEvent2` for scrolling). It needs `import ApplicationServices` for `AXIsProcessTrusted()`, and the terminal app needs Accessibility permission. AppleScript `tell application "System Events" to click at {x, y}` did nothing in a Flutter window (verified 2026-11-29, macOS 26, Flutter 3.50.1).
+
+- Bring the app forward first (`osascript -e 'tell application "<App>" to activate'`), then click and capture with `screencapture -x -R<x>,<y>,<w>,<h> <file>.png`.
+- Captures are at Retina scale. When you resize them for reading, convert back: `screen = window origin + image px * (window width / image width)`.
+
+## 4. Screenshots
+
+- iOS simulator: `xcrun simctl io <udid> screenshot <file>.png`. The capture has no Dynamic Island and no rounded corners.
+- Clean status bar for captures: `xcrun simctl status_bar <udid> override --time 09:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3`. Clear it after with `xcrun simctl status_bar <udid> clear`.
+- Android: `adb exec-out screencap -p > <file>.png` (set `ANDROID=1` for `shot`).
+- For store images with captions, see the store-listing-aso skill.
+- Hide the DEBUG banner without a code change: evaluate `WidgetsApp.debugAllowBannerOverride = false`, then hot reload so the app rebuilds. A hot restart resets it, set it again after one (verified 2026-11-21, Flutter 3.47, iOS simulator).
+
+## 5. Screen recordings (verified 2026-11-21, Xcode 26, iOS simulator)
+
+- Record: `xcrun simctl io <udid> recordVideo --codec=h264 --force <file>.mp4`. Start driving only after it prints "Recording started" on stderr, and stop it with SIGINT (Ctrl+C), not SIGKILL, or the file is not finalized.
+- **Only changed frames are written.** The file is variable frame rate and a static screen adds no frames: a 5 s recording of a still screen came out as one frame of 0.07 s, and a still tail after the last change is cut. Record while something moves, and build a still ending in the editor by holding one frame. Force a constant rate when editing (`ffmpeg -vf fps=30`).
+- **Cut between still scenes, not mid-scroll.** A crossfade while the footage still moves looks broken. Record one slow scroll per clip (still, scroll, stop). Find the scroll from the frame timestamps (`ffprobe -show_entries frame=pts_time`): a gap over about 0.25 s between frames is a still screen. Cut from about 0.5 s before the scroll starts to the last frame, then clone that last frame (`ffmpeg -vf "fps=30,tpad=stop_mode=clone:stop_duration=0.6"`) so the scene rests before the next fade.
+- **Do not cut these recordings with `-ss` before `-i`.** A seek that lands in a still gap drops the still frame before it, so the part opens on the next change and ffmpeg repeats that first frame to fill the start: a frozen frame, then a jump (a fading text overlay shows half faded, then pops in). Read from the start and cut after the constant rate: `-vf "fps=30,trim=start=<s>,setpts=PTS-STARTPTS"` (verified 2026-11-21, ffmpeg 8.0.1).
+- **Smooth scroll for video:** `drag` and `jump` look abrupt on video. Call `position.animateTo(<px>, duration: ..., curve: Curves.easeInOut)` on the `ScrollableState`, then wait the same duration before the next step.
+- **Pick the scrollable of the page on top.** Pages below a pushed route stay mounted, so the first `ScrollableState` in the tree can belong to them. Filter with `ModalRoute.of(element)?.isCurrent == true` and `position.axis == Axis.vertical`.
+- **Wait for async content** before recording: poll `position.hasContentDimensions && position.maxScrollExtent > <some px>` instead of a fixed sleep.
+- An image viewer that only dims the background (no zoom) looks like nothing happened on video. Scroll slowly over the image and zoom in the editor instead.
+- **Close a dropdown menu or other popup:** it is a `PopupRoute` on top. Find an element whose `ModalRoute.of(e)` is a `PopupRoute` and `isCurrent`, then `Navigator.of(e).pop()`. Its list is the current route's scrollable while it is open.
+- **For a 9:16 social video,** scale the phone recording to the frame width and crop the height. This drops the status bar and the home bar, so no status bar override is needed and there are no side bars. Padding the narrower phone screen to 9:16 looks like a broken frame.
+- **Scroll a widget into view smoothly:** `Scrollable.ensureVisible(element, alignment: 1.0, duration: ..., curve: Curves.easeInOut)` picks the right scrollable by itself (verified 2026-11-25).
+- **Recordings include the Dynamic Island** as a black pill at the top, unlike `simctl io screenshot` (verified 2026-11-25, Xcode 27.1). The 9:16 crop drops it with the status bar.
+- **A layout the app draws sideways** (a `RotatedBox` inside a portrait app, such as a landscape exam screen) records sideways. Turn it upright in the editor (`transpose=2` for counter-clockwise), crop off the Dynamic Island stripe and keep the part that matters, scale it to the frame width and lay it on a blurred, dimmed copy of itself: `transpose=2,crop=iw*<k>:ih:iw*<left>:0,split[bg][fg];[bg]scale=-2:1920,crop=1080:1920,gblur=sigma=30,colorchannelmixer=rr=0.45:gg=0.45:bb=0.45[back];[fg]scale=1080:-2[front];[back][front]overlay=0:(H-h)*0.3` (verified 2026-11-25, ffmpeg 8.0.1). At full width such a screen is only about 500 px tall in a 1080x1920 frame: keep about half of its width so the text is readable.
+- An evaluate sent in the first seconds after `flutter run` finishes can fail inside Flutter's error reporting. Wait until the first screen is up, then retry.
+
+## Do not
+
+- Create a new simulator or emulator to run this. Use one that is already booted or a connected device.
+- Leave the status bar override or a hot-reloaded capture config in place when done.
