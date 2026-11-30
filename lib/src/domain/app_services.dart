@@ -3,6 +3,7 @@ import '../core/features/feature_flags.dart';
 import 'account/auth_service.dart';
 import 'account/profile_service.dart';
 import 'ads/ad_service.dart';
+import 'feedback/device_info_reader.dart';
 import 'links/app_link_service.dart';
 import 'messages/in_app_message_service.dart';
 import 'purchases/purchase_service.dart';
@@ -48,6 +49,7 @@ class AppServices {
     this.shortcuts = const NoShortcuts(),
     this.appLinks = const NoAppLinks(),
     this.inAppMessages = const NoInAppMessages(),
+    this.deviceInfo = const NoDeviceInfo(),
   });
 
   final AppEnv env;
@@ -105,6 +107,9 @@ class AppServices {
 
   /// The popups on Home.
   HomeMessages get homeMessages => HomeMessages(inAppMessages, settingsStore);
+
+  /// The device and OS a feedback carries.
+  final DeviceInfoReader deviceInfo;
 
   /// Asks to notify once, on the second start.
   PushPrompt get pushPrompt => PushPrompt(push, settingsStore);

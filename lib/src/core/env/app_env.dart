@@ -7,6 +7,7 @@ import '../share/share_link.dart';
 class AppEnv {
   const AppEnv({
     this.feedbackUrl = '',
+    this.feedbackDetailsField = '',
     this.privacyUrl = '',
     this.termsUrl = '',
     this.adMob = const {},
@@ -28,6 +29,7 @@ class AppEnv {
     final entitlement = read('REVENUECAT_ENTITLEMENT');
     return AppEnv(
       feedbackUrl: read('FEEDBACK_URL'),
+      feedbackDetailsField: read('FEEDBACK_DETAILS_FIELD'),
       privacyUrl: read('PRIVACY_URL'),
       termsUrl: read('TERMS_URL'),
       adMob: {
@@ -54,6 +56,10 @@ class AppEnv {
 
   /// A `mailto:` link or a form link (Google Form) for Send feedback.
   final String feedbackUrl;
+
+  /// A form's field for the app and device details, like `entry.123` in a
+  /// prefilled Google Form link. A mail gets them in its body.
+  final String feedbackDetailsField;
 
   /// The privacy policy page. Empty hides its row in Settings.
   final String privacyUrl;

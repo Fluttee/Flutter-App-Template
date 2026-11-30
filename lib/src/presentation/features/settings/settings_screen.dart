@@ -17,6 +17,7 @@ import '../../stream_listenable.dart';
 import '../push/push_tile.dart';
 import '../reminders/reminder_tile.dart';
 import '../share/share_app_sheet.dart';
+import 'send_feedback.dart';
 
 /// Account, Pro, theme, language, usage data, ad privacy, links and the app's
 /// version. A link row shows only when its `.env` value is set.
@@ -113,7 +114,7 @@ class SettingsScreen extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.feedback_outlined),
                 title: Text(l10n.settingsFeedback),
-                onTap: () => openLink(context, env.feedbackUrl),
+                onTap: () => unawaited(sendFeedback(context)),
               ),
             if (services.features.isOn(Feature.shareApp))
               if (sharePageOf(env.shareUrl) case final page?)

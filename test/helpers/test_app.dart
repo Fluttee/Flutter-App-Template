@@ -5,6 +5,7 @@ import 'package:flutter_app_template/src/domain/account/auth_service.dart';
 import 'package:flutter_app_template/src/domain/account/profile_service.dart';
 import 'package:flutter_app_template/src/domain/ads/ad_service.dart';
 import 'package:flutter_app_template/src/domain/app_services.dart';
+import 'package:flutter_app_template/src/domain/feedback/device_info_reader.dart';
 import 'package:flutter_app_template/src/domain/links/app_link_service.dart';
 import 'package:flutter_app_template/src/domain/messages/in_app_message_service.dart';
 import 'package:flutter_app_template/src/domain/purchases/purchase_service.dart';
@@ -42,6 +43,7 @@ AppServices testServices({
   ShortcutService shortcuts = const NoShortcuts(),
   AppLinkService appLinks = const NoAppLinks(),
   InAppMessageService inAppMessages = const NoInAppMessages(),
+  DeviceInfoReader deviceInfo = const NoDeviceInfo(),
 }) => AppServices(
   env: env,
   features:
@@ -65,6 +67,7 @@ AppServices testServices({
   shortcuts: shortcuts,
   appLinks: appLinks,
   inAppMessages: inAppMessages,
+  deviceInfo: deviceInfo,
 );
 
 /// Pumps the started app (no splash) at [location].

@@ -16,6 +16,7 @@ import '../data/account/supabase_profile_service.dart';
 import '../data/account/supabase_starter.dart';
 import '../data/ads/google_ads.dart';
 import '../data/env/dotenv_reader.dart';
+import '../data/feedback/plugin_device_info.dart';
 import '../data/firebase/firebase_analytics_service.dart';
 import '../data/firebase/firebase_crash_reporter.dart';
 import '../data/firebase/firebase_performance_tracer.dart';
@@ -36,6 +37,7 @@ import '../domain/account/auth_service.dart';
 import '../domain/account/profile_service.dart';
 import '../domain/ads/ad_service.dart';
 import '../domain/app_services.dart';
+import '../domain/feedback/device_info_reader.dart';
 import '../domain/links/app_link_service.dart';
 import '../domain/messages/in_app_message_service.dart';
 import '../domain/purchases/purchase_service.dart';
@@ -219,6 +221,9 @@ Future<AppServices> createAppServices() async {
     shortcuts: shortcuts,
     appLinks: appLinks,
     inAppMessages: inAppMessages,
+    deviceInfo: features.isOn(Feature.feedback)
+        ? PluginDeviceInfo()
+        : const NoDeviceInfo(),
   );
 }
 
