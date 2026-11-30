@@ -1,9 +1,12 @@
 import 'package:flutter_app_template/src/core/env/app_env.dart';
 import 'package:flutter_app_template/src/core/features/feature.dart';
 import 'package:flutter_app_template/src/core/features/feature_flags.dart';
+import 'package:flutter_app_template/src/domain/ads/ad_service.dart';
 import 'package:flutter_app_template/src/domain/app_services.dart';
+import 'package:flutter_app_template/src/domain/purchases/purchase_service.dart';
 import 'package:flutter_app_template/src/domain/settings/settings_store.dart';
 import 'package:flutter_app_template/src/domain/usage/analytics.dart';
+import 'package:flutter_app_template/src/presentation/ads/ad_views.dart';
 import 'package:flutter_app_template/src/presentation/app.dart';
 import 'package:flutter_app_template/src/presentation/router/app_router.dart';
 import 'package:flutter_app_template/src/presentation/settings/settings_controller.dart';
@@ -18,6 +21,8 @@ AppServices testServices({
   SettingsStore? settingsStore,
   String appVersion = '1.0.0 (1)',
   Analytics analytics = const NoAnalytics(),
+  AdService ads = const NoAds(),
+  PurchaseService purchases = const NoPurchases(),
 }) => AppServices(
   env: env,
   features:
@@ -29,12 +34,15 @@ AppServices testServices({
   settingsStore: settingsStore ?? MemorySettingsStore(),
   appVersion: appVersion,
   analytics: analytics,
+  ads: ads,
+  purchases: purchases,
 );
 
 /// Pumps the started app (no splash) at [location].
 Future<SettingsController> pumpTestApp(
   WidgetTester tester, {
   AppServices? services,
+  AdViews adViews = const NoAdViews(),
   String location = AppRoutes.home,
 }) async {
   final appServices = services ?? testServices();
@@ -49,6 +57,7 @@ Future<SettingsController> pumpTestApp(
       key: UniqueKey(),
       services: appServices,
       settings: settings,
+      adViews: adViews,
       initialLocation: location,
     ),
   );

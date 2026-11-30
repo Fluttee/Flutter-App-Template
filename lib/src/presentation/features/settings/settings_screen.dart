@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,8 +10,8 @@ import '../../l10n.dart';
 import '../../open_link.dart';
 import '../../router/app_router.dart';
 
-/// Theme, language, usage data, links and the app's version. A link row
-/// shows only when its `.env` value is set.
+/// Pro, theme, language, usage data, ad privacy, links and the app's
+/// version. A link row shows only when its `.env` value is set.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -20,12 +22,25 @@ class SettingsScreen extends StatelessWidget {
     final services = scope.services;
     final settings = scope.settings;
     final env = services.env;
+    final ads = services.ads;
+    final purchases = services.purchases;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListenableBuilder(
-        listenable: settings,
+        listenable: Listenable.merge([
+          settings,
+          _StreamListenable(ads.changes),
+          _StreamListenable(purchases.proChanges),
+        ]),
         builder: (context, _) => ListView(
           children: [
+            if (services.features.isOn(Feature.purchases))
+              ListTile(
+                leading: const Icon(Icons.workspace_premium_outlined),
+                title: Text(l10n.settingsPro),
+                subtitle: purchases.isPro ? Text(l10n.settingsProOn) : null,
+                onTap: () => context.push(AppRoutes.pro),
+              ),
             ListTile(
               leading: const Icon(Icons.brightness_6_outlined),
               title: Text(l10n.settingsTheme),
@@ -72,6 +87,12 @@ class SettingsScreen extends StatelessWidget {
                 subtitle: Text(l10n.settingsUsageDataHint),
                 value: settings.shareUsageData,
                 onChanged: (share) => settings.setShareUsageData(share: share),
+              ),
+            if (ads.privacyOptionsRequired)
+              ListTile(
+                leading: const Icon(Icons.shield_outlined),
+                title: Text(l10n.settingsAdPrivacy),
+                onTap: () => unawaited(ads.showPrivacyOptions()),
               ),
             const Divider(),
             if (services.features.isOn(Feature.feedback))
@@ -147,3 +168,27 @@ Future<({T value})?> _pick<T>(
     ],
   ),
 );
+
+/// Tells listeners each time [stream] fires. Listens only while it has a
+/// listener.
+class _StreamListenable extends ChangeNotifier {
+  _StreamListenable(this.stream);
+
+  final Stream<Object?> stream;
+  StreamSubscription<Object?>? _subscription;
+
+  @override
+  void addListener(VoidCallback listener) {
+    super.addListener(listener);
+    _subscription ??= stream.listen((_) => notifyListeners());
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    super.removeListener(listener);
+    if (!hasListeners) {
+      unawaited(_subscription?.cancel());
+      _subscription = null;
+    }
+  }
+}

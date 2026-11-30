@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/app_services.dart';
+import 'ads/ad_views.dart';
 import 'app_scope.dart';
 import 'keyboard_dismiss.dart';
 import 'l10n.dart';
@@ -16,12 +17,14 @@ class App extends StatefulWidget {
   const App({
     required this.services,
     required this.settings,
+    this.adViews = const NoAdViews(),
     this.initialLocation = AppRoutes.home,
     super.key,
   });
 
   final AppServices services;
   final SettingsController settings;
+  final AdViews adViews;
 
   /// The first page, for tests.
   final String initialLocation;
@@ -73,6 +76,7 @@ class _AppState extends State<App> {
     return AppScope(
       services: widget.services,
       settings: settings,
+      adViews: widget.adViews,
       child: ListenableBuilder(
         listenable: settings,
         builder: (context, _) => MaterialApp.router(
