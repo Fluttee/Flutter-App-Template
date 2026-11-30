@@ -95,10 +95,9 @@ Each phase builds, passes its tests and lands in small commits.
 - [ ] Check on a device with a real Supabase project: the code email,
       Google on Android and iOS, Apple on iOS, a photo upload, Delete
       account after the 10 minutes (asks to sign in again)
-- [ ] Delete account with Sign in with Apple: revoke the Apple token
-      (guideline 5.1.1(v), TN3194) with a fresh authorization code, as the
-      `flutter-supabase-apple-sign-in` skill says. Not done yet: the
-      function deletes the account but leaves the app in the Apple ID
+- [x] Delete account with Sign in with Apple: a fresh code from Apple's
+      sheet, the function revokes the token (guideline 5.1.1(v), TN3194).
+      Not tried against Apple with a real Apple ID yet
 - [x] Android Auto Backup leaves out the session file
       (`res/xml/data_extraction_rules.xml`, `backup_rules.xml`): a new phone
       starts signed out, settings are restored

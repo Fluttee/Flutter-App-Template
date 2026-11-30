@@ -100,6 +100,20 @@ Delete account asks for a sign-in from the last 10 minutes: the app asks
 the user to sign in again, then deletes. The function removes the photos,
 then the user; the profile goes with it.
 
+An Apple user on iOS first sees Apple's sheet: its fresh code lets the
+function revoke the user's Apple tokens (App Store guideline 5.1.1(v)) and
+counts as signing in again. Set these function secrets once:
+
+```sh
+supabase secrets set APPLE_TEAM_ID=<team id> APPLE_KEY_ID=<key id> \
+  APPLE_BUNDLE_ID=<bundle id> APPLE_PRIVATE_KEY="$(cat AuthKey_<key id>.p8)"
+```
+
+The key is a Sign in with Apple key (Apple Developer, Keys) for the App ID;
+never put it in `.env`. Without the secrets the account is still deleted
+and the Apple ID keeps the app in its list. Keep manual identity linking
+off (the default): the function trusts the Apple IDs linked to the user.
+
 ## Push
 
 With Firebase set up, the app gets an FCM token on every start, so the
