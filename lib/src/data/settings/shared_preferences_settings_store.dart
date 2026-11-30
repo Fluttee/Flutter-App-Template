@@ -3,7 +3,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../domain/settings/settings_store.dart';
 
 /// [SettingsStore] on shared_preferences, through its async API (no cache to
-/// keep in sync).
+/// keep in sync). Keep it on that API: on Android it writes DataStore, which
+/// Auto Backup restores, while the legacy file holds the Supabase session and
+/// is left out (res/xml/data_extraction_rules.xml).
 class SharedPreferencesSettingsStore implements SettingsStore {
   SharedPreferencesSettingsStore([SharedPreferencesAsync? preferences])
     : _preferences = preferences ?? SharedPreferencesAsync();

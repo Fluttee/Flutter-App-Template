@@ -83,8 +83,8 @@ Each phase builds, passes its tests and lands in small commits.
 - [x] RevenueCat paywall and entitlement, ads off while entitled
 - [ ] Check on a device with a real AdMob app and RevenueCat project: the
       consent form, the ATT prompt, test ads, a sandbox purchase and restore
-- [ ] Vietnamese ATT prompt and display name: `vi.lproj/InfoPlist.strings`,
-      added to the Runner target in Xcode
+- [x] Vietnamese ATT prompt and display name: `vi.lproj/InfoPlist.strings`
+      in the Runner target (the ATT text itself not seen on a device yet)
 
 ### Phase 4: Supabase
 
@@ -99,9 +99,9 @@ Each phase builds, passes its tests and lands in small commits.
       (guideline 5.1.1(v), TN3194) with a fresh authorization code, as the
       `flutter-supabase-apple-sign-in` skill says. Not done yet: the
       function deletes the account but leaves the app in the Apple ID
-- [ ] Android keeps the session in app data, which Auto Backup can restore
-      onto a new phone. Decide per app: exclude it in
-      `data_extraction_rules.xml`, or accept it
+- [x] Android Auto Backup leaves out the session file
+      (`res/xml/data_extraction_rules.xml`, `backup_rules.xml`): a new phone
+      starts signed out, settings are restored
 
 ### Phase 5: growth and notifications
 

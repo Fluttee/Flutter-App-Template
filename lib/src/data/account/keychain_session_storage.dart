@@ -95,7 +95,8 @@ class KeychainSessionStorage extends LocalStorage {
 }
 
 /// The Keychain on iOS and macOS; the SDK's default (null) elsewhere:
-/// app data on Android, local storage on the web.
+/// app data on Android (left out of Auto Backup by res/xml), local storage
+/// on the web.
 LocalStorage? platformSessionStorage(String url) {
   if (kIsWeb ||
       (defaultTargetPlatform != TargetPlatform.iOS &&
