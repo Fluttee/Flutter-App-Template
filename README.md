@@ -1,16 +1,26 @@
-# flutter_app_template
+# Flutter App Template
 
-A template for Flutter app.
+A starting point for new Flutter apps (Android, iOS, web) with the common
+parts already wired: config from `.env`, feature switches, splash and
+start-up error screen, theme and language settings, gen-l10n (English,
+Vietnamese), go_router, layer rules and tests. More features land phase by
+phase: see `docs/BOILERPLATE_PLAN.md`.
 
-## Getting Started
+## Start
 
-This project is a starting point for a Flutter application.
+```sh
+flutter pub get
+flutter run
+```
 
-A few resources to get you started if this is your first Flutter project:
+Fill in `.env` with the public values you use (`.env.example` documents
+the keys; `.env` is tracked and bundled). An empty value turns off the feature that needs it. Build with
+`--dart-define=SAMPLE_DATA=true` to ignore `.env` and keep everything in
+memory (store screenshots, demos).
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+## Docs
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- `AGENTS.md`: layers, commands, how to add a service or a feature switch
+- `FEATURES.md`: each feature's config, packages and what to remove
+- `docs/STATE_MANAGEMENT.md`: plugging in Bloc or Riverpod
+- `docs/BOILERPLATE_PLAN.md`: plan and progress

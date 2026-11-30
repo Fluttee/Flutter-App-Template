@@ -32,7 +32,7 @@ lib/
 ```
 
 - Each service: `XService` interface and `NoX` in `domain/`, the real one in
-  `data/`, chosen in `app/app_services.dart`.
+  `data/`, chosen in `app/create_app_services.dart`.
 - The `import_rules` analyzer plugin enforces the layers. Run `dart analyze`:
   `flutter analyze` skips plugins.
 - A feature is on when all three agree:
@@ -48,24 +48,26 @@ Each phase builds, passes its tests and lands in small commits.
 
 - [x] Project skills from 1AppFlow in `.claude/skills/` and `tool/sync_skills.sh`
 - [x] This plan
-- [ ] Layers, `import_rules`, `AGENTS.md`, `FEATURES.md`
-- [ ] `.env` loading, `SAMPLE_DATA` build, feature flags
-- [ ] `AppServices` wiring
+- [x] Layers, `import_rules`, `AGENTS.md`, `FEATURES.md`
+- [x] `.env` loading, `SAMPLE_DATA` build, feature flags
+- [x] `AppServices` wiring
 
 ### Phase 1: core app
 
-- [ ] Flutter splash, start-up error screen with Try again
-- [ ] Theme (light, dark, system), language (system, en, vi), saved in settings
-- [ ] gen-l10n with material_ui delegates
-- [ ] go_router: Home, Settings, Dev tools (debug and profile only)
-- [ ] Settings: theme, language, feedback link, privacy and terms links, version
-- [ ] Tap outside a text field hides the keyboard
-- [ ] Test helpers, widget and unit tests
-- [ ] `docs/STATE_MANAGEMENT.md` with the Bloc and Riverpod examples
+- [x] Flutter splash, start-up error screen with Try again
+- [x] Theme (light, dark, system), language (system, en, vi), saved in settings
+- [x] gen-l10n with material_ui delegates
+- [x] go_router: Home, Settings, Dev tools (debug and profile only)
+- [x] Settings: theme, language, feedback link, privacy and terms links, version
+- [x] Tap outside a text field hides the keyboard
+- [x] Test helpers, widget and unit tests
+- [x] `docs/STATE_MANAGEMENT.md` with the Bloc and Riverpod examples
 - [ ] Native splash and launcher icons (flutter_native_splash, flutter_launcher_icons)
 
 ### Phase 2: Firebase
 
+- [ ] `INTERNET` permission in the main Android manifest (the template has it
+      in debug and profile only)
 - [ ] Firebase start only when its config files exist (Gradle plugin applied only then)
 - [ ] Analytics, Crashlytics, Performance behind one "Share usage data" switch
 - [ ] Remote Config: off-only switches per feature, last fetched values used at start
