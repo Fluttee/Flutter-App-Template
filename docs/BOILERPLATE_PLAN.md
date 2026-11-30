@@ -117,7 +117,11 @@ Each phase builds, passes its tests and lands in small commits.
 - [x] Feedback with the app version, OS and device model
 - [x] No connection bar (connectivity_plus)
 - [x] Welcome pages on the first start
-- [ ] Check on devices: a real app link with the domain's files, an IAM
+- [x] Checked on an Android 13 phone (2026-11-30, debug): the welcome
+      pages, an app link cold (waits for the pages) and warm (domain
+      approved by hand), the feedback mail with the device lines, the No
+      connection bar going on and off
+- [ ] Still to check: an app link verified by the domain's files, an IAM
       campaign, the Vietnamese shortcut titles on iOS
 
 ### Phase 6: tooling
