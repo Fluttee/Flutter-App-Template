@@ -33,7 +33,8 @@ export interface PushMessage {
 }
 
 export interface Fcm {
-  /** Never throws: an error is a `failed`. */
+  /** An error for this message is a `failed`. Throws only when FCM cannot
+   *  be used at all (a bad service account). */
   send(token: string, message: PushMessage): Promise<SendResult>
 }
 
@@ -47,10 +48,12 @@ export interface SendPushDeps {
 }
 
 /** Users one call may reach. */
-export const MAX_USERS = 100
+/** Users one call may reach; with 10 devices each, the token read stays
+ *  under the REST API's 1000 rows. */
+export const MAX_USERS = 50
 
-/** A token the app has not registered for this long is skipped: the app
- *  registers again on every start, so its device is likely gone. */
+/** A token the app has not registered for this long is deleted, unsent:
+ *  the app registers again on every start, so its device is likely gone. */
 export const STALE_MS = 60 * 24 * 60 * 60 * 1000
 
 /** Messages in flight at once. */
@@ -122,7 +125,10 @@ export function parseRequest(body: unknown): SendPushRequest | null {
       return null
     }
     for (const [key, value] of Object.entries(data)) {
-      if (typeof value !== 'string' || reserved(key)) return null
+      // `route` has its own field, checked below.
+      if (typeof value !== 'string' || reserved(key) || key === 'route') {
+        return null
+      }
       fields[key] = value
     }
   }
@@ -175,26 +181,30 @@ export function createSendPush(deps: SendPushDeps) {
     const request = parseRequest(await req.json().catch(() => null))
     if (!request) return json({ error: 'bad_request' }, 400)
 
-    const devices = (await tokens.forUsers(request.userIds))
-      .filter((device) => now() - device.updatedAt <= STALE_MS)
+    const devices = await tokens.forUsers(request.userIds)
     let sent = 0
     let failed = 0
     let removed = 0
-    await eachLimited(devices, PARALLEL, async ({ token }) => {
+    const remove = async (token: string) => {
+      try {
+        await tokens.remove(token)
+        removed++
+      } catch (error) {
+        console.error('send-push: token not removed:', String(error))
+      }
+    }
+    await eachLimited(devices, PARALLEL, async ({ token, updatedAt }) => {
+      if (now() - updatedAt > STALE_MS) {
+        await remove(token)
+        return
+      }
       const result = await fcm.send(token, request.message)
       if (result === 'sent') {
         sent++
         return
       }
       failed++
-      if (result === 'unregistered') {
-        try {
-          await tokens.remove(token)
-          removed++
-        } catch (error) {
-          console.error('send-push: token not removed:', String(error))
-        }
-      }
+      if (result === 'unregistered') await remove(token)
     })
     return json({ sent, failed, removed })
   }

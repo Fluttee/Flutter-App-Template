@@ -185,9 +185,12 @@ export function createFcm(config: FcmConfig): Fcm & {
     let refreshed = false
     let retried = false
     for (;;) {
+      // Throws on a bad key or project: every send would fail the same way,
+      // so the caller hears of it.
+      const bearer = await accessToken()
       let res: Response
       try {
-        res = await post(token, message, await accessToken())
+        res = await post(token, message, bearer)
       } catch (error) {
         console.error('send-push: FCM call failed:', String(error))
         return 'failed'
@@ -198,7 +201,16 @@ export function createFcm(config: FcmConfig): Fcm & {
       }
       const body = await res.json().catch(() => null)
       const code = fcmErrorCode(body)
-      if (res.status === 404 || code === 'UNREGISTERED') return 'unregistered'
+      // Only with the code: a bare 404 is a wrong project id, and would
+      // wipe every token.
+      if (code === 'UNREGISTERED') return 'unregistered'
+      // A token FCM never issued: it will never work.
+      if (
+        res.status === 400 && code === 'INVALID_ARGUMENT' &&
+        /registration token/i.test(String(body?.error?.message ?? ''))
+      ) {
+        return 'unregistered'
+      }
       // The token belongs to another Firebase project.
       if (res.status === 403 && code === 'SENDER_ID_MISMATCH') {
         return 'unregistered'

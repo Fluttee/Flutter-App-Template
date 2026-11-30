@@ -1,4 +1,4 @@
-import { assertEquals } from '@std/assert'
+import { assertEquals, assertRejects } from '@std/assert'
 import {
   createSendPush,
   type Fcm,
@@ -81,10 +81,10 @@ Deno.test('sends to every fresh device and prunes the gone ones', async () => {
     post({ user_ids: [A, A.toUpperCase(), B], title: 'Hi', body: 'There' }),
   )
   assertEquals(res.status, 200)
-  assertEquals(await res.json(), { sent: 1, failed: 2, removed: 1 })
+  assertEquals(await res.json(), { sent: 1, failed: 2, removed: 2 })
   assertEquals(asked, [[A, B]])
   assertEquals(sent.sort(), ['t1', 't2', 't3'])
-  assertEquals(removed, ['t2'])
+  assertEquals(removed.sort(), ['old', 't2'])
 })
 
 Deno.test('takes data and a route, as strings', () => {
@@ -114,6 +114,7 @@ Deno.test('turns down what FCM or the app would not take', () => {
     { ...ok, data: { from: 'x' } },
     { ...ok, data: { 'google.x': 'x' } },
     { ...ok, data: { 'gcm.x': 'x' } },
+    { ...ok, data: { route: 'https://evil.example.com' } },
     { ...ok, route: 'https://evil.example.com' },
     { ...ok, route: '/../x' },
     { ...ok, body: 'x'.repeat(4000) },
@@ -122,6 +123,21 @@ Deno.test('turns down what FCM or the app would not take', () => {
     assertEquals(parseRequest(body), null, JSON.stringify(body))
   }
   assertEquals(parseRequest(ok)?.userIds, [A])
+})
+
+Deno.test('a broken service account is an error, not a 200', async () => {
+  const handle = createSendPush({
+    secret: SECRET,
+    tokens: {
+      forUsers: () => Promise.resolve([device('t1')]),
+      remove: () => Promise.resolve(),
+    },
+    fcm: { send: () => Promise.reject(new Error('invalid_grant')) },
+    now: () => NOW,
+  })
+  await assertRejects(() =>
+    handle(post({ user_ids: [A], title: 'Hi', body: 'There' }))
+  )
 })
 
 Deno.test('a bad body is a 400 and sends nothing', async () => {

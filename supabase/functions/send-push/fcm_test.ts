@@ -1,4 +1,4 @@
-import { assert, assertEquals } from '@std/assert'
+import { assert, assertEquals, assertRejects } from '@std/assert'
 import { createFcm, parseServiceAccount, type ServiceAccount } from './fcm.ts'
 import { createTokens } from './supabase.ts'
 
@@ -68,10 +68,8 @@ function fakeGoogle(sends: Response[]) {
   return { calls, doFetch, tokens: () => tokens }
 }
 
-const fcmError = (status: number, errorCode: string) =>
-  Response.json({ error: { status: 'X', details: [{ errorCode }] } }, {
-    status,
-  })
+const fcmError = (status: number, errorCode: string, message = '') =>
+  Response.json({ error: { message, details: [{ errorCode }] } }, { status })
 
 Deno.test('signs a JWT Google can check', async () => {
   const { account, publicKey } = await testAccount()
@@ -125,13 +123,27 @@ Deno.test('tells a gone token from a failure', async () => {
   const google = fakeGoogle([
     fcmError(404, 'UNREGISTERED'),
     fcmError(403, 'SENDER_ID_MISMATCH'),
-    fcmError(400, 'INVALID_ARGUMENT'),
+    fcmError(
+      400,
+      'INVALID_ARGUMENT',
+      'The registration token is not a valid FCM registration token',
+    ),
+    fcmError(400, 'INVALID_ARGUMENT', 'Invalid JSON payload'),
     fcmError(403, 'THIRD_PARTY_AUTH_ERROR'),
+    // A wrong project id: the tokens are fine.
+    new Response('Not Found', { status: 404 }),
   ])
   const fcm = createFcm({ account, fetch: google.doFetch, now: () => NOW })
   const results = []
-  for (let i = 0; i < 4; i++) results.push(await fcm.send(`t${i}`, MESSAGE))
-  assertEquals(results, ['unregistered', 'unregistered', 'failed', 'failed'])
+  for (let i = 0; i < 6; i++) results.push(await fcm.send(`t${i}`, MESSAGE))
+  assertEquals(results, [
+    'unregistered',
+    'unregistered',
+    'unregistered',
+    'failed',
+    'failed',
+    'failed',
+  ])
 })
 
 Deno.test('a refused token is renewed once, a busy FCM tried twice', async () => {
@@ -161,13 +173,21 @@ Deno.test('a refused token is renewed once, a busy FCM tried twice', async () =>
   assertEquals(waits, [2000, 500])
 })
 
-Deno.test('a network error is a failure, not a throw', async () => {
+Deno.test('a send that fails is a failure, a bad account a throw', async () => {
   const { account } = await testAccount()
-  const fcm = createFcm({
+  const offline = createFcm({
     account,
-    fetch: () => Promise.reject(new TypeError('offline')),
+    fetch: (input) =>
+      String(input).includes('oauth2')
+        ? Promise.resolve(Response.json({ access_token: 'a' }))
+        : Promise.reject(new TypeError('offline')),
   })
-  assertEquals(await fcm.send('t1', MESSAGE), 'failed')
+  assertEquals(await offline.send('t1', MESSAGE), 'failed')
+  const refused = createFcm({
+    account,
+    fetch: () => Promise.resolve(new Response(null, { status: 400 })),
+  })
+  await assertRejects(() => refused.send('t1', MESSAGE))
 })
 
 Deno.test('reads a service account file', () => {
