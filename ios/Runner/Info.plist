@@ -50,6 +50,10 @@
 	<false/>
 	<key>FirebaseMessagingAutoInitEnabled</key>
 	<false/>
+	<!-- In-app messages (Feature.inAppMessages): none fetched until the app
+	     starts them (firebase_in_app_messages.dart). -->
+	<key>FirebaseInAppMessagingAutomaticDataCollectionEnabled</key>
+	<false/>
 	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
 	<false/>
 	<key>firebase_performance_collection_enabled</key>

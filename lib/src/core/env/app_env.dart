@@ -143,6 +143,8 @@ class AppEnv {
     // The items are in the app (Info.plist and app_shortcuts.dart).
     Feature.shortcuts => true,
     Feature.appLinks => _bareHost.hasMatch(appLinkHost),
+    // Firebase's own files; the campaigns are in its console.
+    Feature.inAppMessages => true,
   };
 
   static final _bareHost = RegExp(r'^[a-z0-9-]+(\.[a-z0-9-]+)+$');

@@ -111,6 +111,11 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="push" />
+        <!-- In-app messages (Feature.inAppMessages): none fetched until the
+             app starts them (firebase_in_app_messages.dart). -->
+        <meta-data
+            android:name="firebase_inapp_messaging_auto_data_collection_enabled"
+            android:value="false" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

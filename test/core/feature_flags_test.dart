@@ -72,6 +72,7 @@ void main() {
         Feature.reminders,
         Feature.push,
         Feature.shortcuts,
+        Feature.inAppMessages,
       });
     });
 

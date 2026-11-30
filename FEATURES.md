@@ -1,4 +1,5 @@
 # Features
+| In-app messages | `Feature.inAppMessages`. Campaigns in Firebase Console (Messaging, In-App) on the custom trigger `home_open`: shown on Home from the second start, once Home is on top, after the start prompts. Other triggers are suppressed | none: Firebase's config files | firebase_in_app_messaging | `firebase_inapp_messaging_auto_data_collection_enabled` in `AndroidManifest.xml`, `FirebaseInAppMessagingAutomaticDataCollectionEnabled` in `Info.plist` (nothing fetched until the app starts it) | The package, `lib/src/domain/messages/`, `lib/src/data/messages/`, the popup part of Home, the native keys. Store forms: Play Data safety (device ids), App Store privacy labels (device ID) |
 
 What each feature needs and what to remove when an app does not use it.
 

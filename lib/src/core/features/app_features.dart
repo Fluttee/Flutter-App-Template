@@ -19,6 +19,7 @@ const appFeatures = <Feature>{
   Feature.push,
   Feature.shortcuts,
   Feature.appLinks,
+  Feature.inAppMessages,
 };
 
 /// The least time between two interstitial ads.

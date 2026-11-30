@@ -59,7 +59,12 @@ enum Feature {
   /// Links on the app's own domain that open a screen
   /// (`https://<host>/open?screen=settings`): Android App Links, iOS
   /// universal links. Needs `APP_LINK_HOST`. Android and iOS only.
-  appLinks(mobileOnly: true);
+  appLinks(mobileOnly: true),
+
+  /// Popups set in Firebase Console (In-App Messaging) on the `home_open`
+  /// trigger, shown on Home from the second start. Needs Firebase. Android
+  /// and iOS only.
+  inAppMessages(needsFirebase: true, mobileOnly: true);
 
   const Feature({
     this.needsFirebase = false,

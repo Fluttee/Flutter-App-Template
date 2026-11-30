@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../core/ads/ad_mob_ids.dart';
@@ -20,6 +22,7 @@ import '../data/firebase/firebase_performance_tracer.dart';
 import '../data/firebase/firebase_remote_values.dart';
 import '../data/firebase/firebase_starter.dart';
 import '../data/links/plugin_app_links.dart';
+import '../data/messages/firebase_in_app_messages.dart';
 import '../data/platform/app_version_reader.dart';
 import '../data/purchases/revenuecat_purchases.dart';
 import '../data/push/firebase_push_service.dart';
@@ -34,6 +37,7 @@ import '../domain/account/profile_service.dart';
 import '../domain/ads/ad_service.dart';
 import '../domain/app_services.dart';
 import '../domain/links/app_link_service.dart';
+import '../domain/messages/in_app_message_service.dart';
 import '../domain/purchases/purchase_service.dart';
 import '../domain/push/push_service.dart';
 import '../domain/reminders/reminder_service.dart';
@@ -176,6 +180,12 @@ Future<AppServices> createAppServices() async {
   final appLinks = features.isOn(Feature.appLinks)
       ? PluginAppLinks()
       : const NoAppLinks();
+  // Real whenever Firebase started, so the feature off also stops what an
+  // earlier run turned on. Each start begins suppressed: Home shows them.
+  final inAppMessages = firebase && (ios || android)
+      ? FirebaseInAppMessages()
+      : const NoInAppMessages();
+  unawaited(inAppMessages.start(on: features.isOn(Feature.inAppMessages)));
   // Nothing that can throw from here on: Try again would leave these
   // running (startApp disposes them on a later throw).
   removeAdsWhilePro(ads, purchases);
@@ -208,6 +218,7 @@ Future<AppServices> createAppServices() async {
         : const NoPushTokens(),
     shortcuts: shortcuts,
     appLinks: appLinks,
+    inAppMessages: inAppMessages,
   );
 }
 

@@ -6,6 +6,7 @@ import 'package:flutter_app_template/src/domain/account/profile_service.dart';
 import 'package:flutter_app_template/src/domain/ads/ad_service.dart';
 import 'package:flutter_app_template/src/domain/app_services.dart';
 import 'package:flutter_app_template/src/domain/links/app_link_service.dart';
+import 'package:flutter_app_template/src/domain/messages/in_app_message_service.dart';
 import 'package:flutter_app_template/src/domain/purchases/purchase_service.dart';
 import 'package:flutter_app_template/src/domain/push/push_service.dart';
 import 'package:flutter_app_template/src/domain/reminders/reminder_service.dart';
@@ -40,6 +41,7 @@ AppServices testServices({
   PushService push = const NoPush(),
   ShortcutService shortcuts = const NoShortcuts(),
   AppLinkService appLinks = const NoAppLinks(),
+  InAppMessageService inAppMessages = const NoInAppMessages(),
 }) => AppServices(
   env: env,
   features:
@@ -62,6 +64,7 @@ AppServices testServices({
   push: push,
   shortcuts: shortcuts,
   appLinks: appLinks,
+  inAppMessages: inAppMessages,
 );
 
 /// Pumps the started app (no splash) at [location].

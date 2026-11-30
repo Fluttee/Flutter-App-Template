@@ -20,6 +20,9 @@ import 'app_shortcuts.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
+  /// How long Home stays on top before its popups show.
+  static const messagesDelay = Duration(seconds: 1);
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -29,6 +32,13 @@ class _HomeScreenState extends State<HomeScreen> {
   StreamSubscription<PushMessage>? _pushTaps;
   StreamSubscription<String>? _shortcutPicks;
   StreamSubscription<Uri>? _linkOpens;
+
+  /// This start shows Home's popups, not yet shown.
+  bool _messagesDue = false;
+
+  /// Home is the top route: no screen or dialog above it.
+  bool _onTop = false;
+  Timer? _messagesTimer;
 
   /// The app icon shortcuts last set, by their titles.
   String? _shortcutTitles;
@@ -71,6 +81,15 @@ class _HomeScreenState extends State<HomeScreen> {
       if (pushOn) {
         await services.pushPrompt.onStart().catchError((Object _) => false);
       }
+      // Last: a popup must not cover those prompts.
+      if (services.features.isOn(Feature.inAppMessages) &&
+          await services.homeMessages.onStart().catchError(
+            (Object _) => false,
+          ) &&
+          mounted) {
+        _messagesDue = true;
+        _showMessagesWhenOnTop();
+      }
     });
     if (services.features.isOn(Feature.update)) {
       _updateDownloads = services.update.downloaded.listen(
@@ -86,6 +105,9 @@ class _HomeScreenState extends State<HomeScreen> {
     super.didChangeDependencies();
     final services = AppScope.read(context).services;
     final l10n = context.l10n;
+    // Runs again when a screen or a dialog above Home closes.
+    _onTop = ModalRoute.isCurrentOf(context) ?? false;
+    _showMessagesWhenOnTop();
     // On start and when the language changes.
     if (services.features.isOn(Feature.reminders)) {
       final text = reminderTextOf(l10n);
@@ -115,7 +137,24 @@ class _HomeScreenState extends State<HomeScreen> {
     unawaited(_pushTaps?.cancel());
     unawaited(_shortcutPicks?.cancel());
     unawaited(_linkOpens?.cancel());
+    _messagesTimer?.cancel();
     super.dispose();
+  }
+
+  /// Home's popups, once Home has been on top for [HomeScreen.messagesDelay]: never
+  /// over a screen a push or a link opened, nor over a dialog.
+  void _showMessagesWhenOnTop() {
+    if (!_messagesDue || !_onTop || _messagesTimer != null) {
+      return;
+    }
+    _messagesTimer = Timer(HomeScreen.messagesDelay, () {
+      _messagesTimer = null;
+      if (!mounted || !_onTop) {
+        return;
+      }
+      _messagesDue = false;
+      unawaited(AppScope.read(context).services.homeMessages.show());
+    });
   }
 
   void _openPush(PushMessage message) => _open(message.route);
