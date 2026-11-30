@@ -13,10 +13,13 @@ class SplashScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final brightness = View.of(context).platformDispatcher.platformBrightness;
-    final colors = appTheme(brightness).colorScheme;
-    return ColoredBox(
-      color: colors.surface,
-      child: const Center(child: SplashLogo()),
+    final theme = appTheme(brightness);
+    return SystemBarsRegion(
+      theme: theme,
+      child: ColoredBox(
+        color: theme.colorScheme.surface,
+        child: const Center(child: SplashLogo()),
+      ),
     );
   }
 }

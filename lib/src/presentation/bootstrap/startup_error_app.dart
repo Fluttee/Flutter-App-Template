@@ -27,6 +27,8 @@ class StartupErrorApp extends StatelessWidget {
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       localeListResolutionCallback: (locales, _) => resolveLocale(locales),
+      // Its own app: the system bars need the main app's style.
+      builder: (context, child) => SystemBarsRegion(child: child!),
       home: Builder(
         builder: (context) {
           final theme = Theme.of(context);

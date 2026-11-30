@@ -101,16 +101,18 @@ class _AppState extends State<App> {
           localeListResolutionCallback: (locales, _) => resolveLocale(locales),
           routerConfig: _router,
           // Below the minimum build, nothing else of the app shows.
-          builder: (context, child) => widget.services.updateRequired
-              ? const UpdateRequiredScreen()
-              : withKeyboardDismiss(
-                  widget.services.features.isOn(Feature.connectionBar)
-                      ? ConnectionBar(
-                          connection: widget.services.connection,
-                          child: child!,
-                        )
-                      : child!,
-                ),
+          builder: (context, child) => SystemBarsRegion(
+            child: widget.services.updateRequired
+                ? const UpdateRequiredScreen()
+                : withKeyboardDismiss(
+                    widget.services.features.isOn(Feature.connectionBar)
+                        ? ConnectionBar(
+                            connection: widget.services.connection,
+                            child: child!,
+                          )
+                        : child!,
+                  ),
+          ),
         ),
       ),
     );
