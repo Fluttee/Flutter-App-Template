@@ -68,7 +68,11 @@ enum Feature {
 
   /// A "No connection" bar above every screen while the device has no
   /// network.
-  connectionBar;
+  connectionBar,
+
+  /// Welcome pages on the first start, before Home. Skip or Get started
+  /// marks them seen.
+  onboarding;
 
   const Feature({
     this.needsFirebase = false,

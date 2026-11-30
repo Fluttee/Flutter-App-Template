@@ -119,6 +119,15 @@
   "pushOn": "Đang bật",
   "pushOff": "Đang tắt. Chạm để bật.",
   "pushNotAllowed": "Thông báo của ứng dụng đang tắt.",
+  "welcomeTitle": "Chào mừng",
+  "welcomeBody": "Xem nhanh trước khi bắt đầu.",
+  "welcomeRemindTitle": "Không bỏ lỡ",
+  "welcomeRemindBody": "Bật nhắc nhở hằng ngày trong Cài đặt.",
+  "welcomePrivacyTitle": "Bạn quyết định",
+  "welcomePrivacyBody": "Chọn những gì chia sẻ trong Cài đặt.",
+  "welcomeSkip": "Bỏ qua",
+  "welcomeNext": "Tiếp",
+  "welcomeStart": "Bắt đầu",
   "offline": "Không có kết nối",
   "pushChannel": "Tin tức"
 }

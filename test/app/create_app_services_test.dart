@@ -42,7 +42,12 @@ void main() {
           revenueCatKey: '',
           accounts: false,
         ),
-        {Feature.feedback, Feature.shareApp, Feature.connectionBar},
+        {
+          Feature.feedback,
+          Feature.shareApp,
+          Feature.connectionBar,
+          Feature.onboarding,
+        },
       );
     });
 
@@ -65,6 +70,7 @@ void main() {
           Feature.shortcuts,
           Feature.appLinks,
           Feature.connectionBar,
+          Feature.onboarding,
         },
       );
       expect(

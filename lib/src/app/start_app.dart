@@ -44,5 +44,8 @@ Future<Widget> startApp() async {
     services: services,
     settings: settings,
     adViews: adViewsFor(services.ads),
+    onboardingDue:
+        services.features.isOn(Feature.onboarding) &&
+        await services.onboarding.isDue(),
   );
 }

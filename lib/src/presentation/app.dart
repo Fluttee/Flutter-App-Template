@@ -22,6 +22,7 @@ class App extends StatefulWidget {
     required this.settings,
     this.adViews = const NoAdViews(),
     this.initialLocation = AppRoutes.home,
+    this.onboardingDue = false,
     super.key,
   });
 
@@ -32,13 +33,18 @@ class App extends StatefulWidget {
   /// The first page, for tests.
   final String initialLocation;
 
+  /// Shows the welcome pages before anything else.
+  final bool onboardingDue;
+
   @override
   State<App> createState() => _AppState();
 }
 
 class _AppState extends State<App> {
+  late final _onboarding = ValueNotifier(widget.onboardingDue);
   late final GoRouter _router = createAppRouter(
     initialLocation: widget.initialLocation,
+    onboarding: _onboarding,
   );
   String? _lastScreen;
 
@@ -53,6 +59,7 @@ class _AppState extends State<App> {
   void dispose() {
     _router.routerDelegate.removeListener(_logScreen);
     _router.dispose();
+    _onboarding.dispose();
     super.dispose();
   }
 

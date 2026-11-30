@@ -74,6 +74,7 @@ void main() {
         Feature.shortcuts,
         Feature.inAppMessages,
         Feature.connectionBar,
+        Feature.onboarding,
       });
     });
 

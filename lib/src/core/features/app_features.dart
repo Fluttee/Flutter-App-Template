@@ -21,6 +21,7 @@ const appFeatures = <Feature>{
   Feature.appLinks,
   Feature.inAppMessages,
   Feature.connectionBar,
+  Feature.onboarding,
 };
 
 /// The least time between two interstitial ads.

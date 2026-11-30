@@ -79,6 +79,7 @@ Future<SettingsController> pumpTestApp(
   AppServices? services,
   AdViews adViews = const NoAdViews(),
   String location = AppRoutes.home,
+  bool onboardingDue = false,
 }) async {
   final appServices = services ?? testServices();
   final settings = await SettingsController.load(
@@ -94,6 +95,7 @@ Future<SettingsController> pumpTestApp(
       settings: settings,
       adViews: adViews,
       initialLocation: location,
+      onboardingDue: onboardingDue,
     ),
   );
   await tester.pumpAndSettle();
