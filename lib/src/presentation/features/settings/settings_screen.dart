@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/env/build_flags.dart';
 import '../../../core/features/feature.dart';
 import '../../../core/share/share_link.dart';
 import '../../../domain/account/auth_service.dart';
@@ -140,7 +141,8 @@ class SettingsScreen extends StatelessWidget {
                 title: Text(l10n.settingsTerms),
                 onTap: () => openLink(context, env.termsUrl),
               ),
-            if (!kReleaseMode)
+            // Not in the sample data build: it makes the store screenshots.
+            if (!kReleaseMode && !sampleDataBuild)
               ListTile(
                 leading: const Icon(Icons.build_outlined),
                 title: Text(l10n.settingsDevTools),

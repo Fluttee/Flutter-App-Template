@@ -178,6 +178,20 @@ Both run `dart analyze` and `flutter test` first. Run the iOS upload in
 your own terminal: an agent's sandbox cannot reach the Keychain that
 holds the Xcode sign-in.
 
+## Store screenshots
+
+```sh
+flutter devices                  # pick a simulator or phone
+tool/screenshots.sh <device id>
+```
+
+It runs `integration_test/screenshots_test.dart` on the sample data build
+and saves each screen in `_shots`, in every app language, as
+`screenshots/<platform>/<language>/<name>.png`. Edit `_shots` for the app's
+screens, run once per store size, and commit the images with the test.
+The status bar area stays empty: the shot holds the Flutter view only.
+Android is not checked yet.
+
 ## Docs
 
 - `docs/NEW_APP.md`: start a new app from this template (rename, then trim)

@@ -119,5 +119,6 @@ Each phase builds, passes its tests and lands in small commits.
       for the platforms; Apple ids in camelCase, since it does not check `_`)
 - [x] Release script (`tool/release.sh`), Android upload key from
       `android/key.properties`
-- [ ] Store screenshot tool, landing site
+- [x] Store screenshot tool (`tool/screenshots.sh`); Android not run yet
+- [ ] Landing site
 - [ ] Desktop (later)
