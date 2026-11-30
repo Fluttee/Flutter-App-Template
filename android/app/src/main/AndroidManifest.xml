@@ -80,6 +80,19 @@
         <meta-data
             android:name="firebase_performance_collection_enabled"
             android:value="false" />
+        <!-- Push (Feature.push, firebase_push_service.dart): no FCM token
+             until the feature starts it. Pushes that arrive while the app
+             is in the background show this icon on the channel the app
+             creates at start. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="push" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

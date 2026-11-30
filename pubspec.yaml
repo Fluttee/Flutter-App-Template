@@ -57,6 +57,7 @@ dependencies:
   firebase_crashlytics: ^6.1.0
   firebase_performance: ^0.12.2
   firebase_remote_config: ^7.1.0
+  firebase_messaging: ^17.1.0
 
   # Ads and purchases (Phase 3).
   google_mobile_ads: ^9.2.0
