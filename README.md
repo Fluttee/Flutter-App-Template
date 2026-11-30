@@ -61,6 +61,45 @@ while Pro. Set up the products, an offering and the entitlement
 paywall lists the current offering's packages with the store's prices.
 Pro is saved on the device with its expiry, so it holds offline.
 
+## Accounts
+
+Sign-in, profile (name and photo) and Delete account run on Supabase when
+`SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are in `.env`. Without them,
+debug builds sign in on an in-memory fake (any code but `000000`) and
+release builds have accounts off. Settings shows Sign in, then Account.
+
+1. Create a Supabase project and put its URL and publishable key in `.env`.
+2. Apply the schema: `supabase link --project-ref <ref>`, then
+   `supabase db push` (`supabase/migrations`: profiles, the `avatars`
+   bucket, `set_avatar`).
+3. Deploy the function: `supabase functions deploy delete-account`.
+4. Email code: the templates in `supabase/templates` carry the code, and
+   `supabase config push` sends them with `otp_length = 6`. On the free
+   plan, set up a custom SMTP first: the default sender keeps the stock
+   templates, which have a link but no code.
+5. Google, in Google Cloud (Auth Platform, Clients):
+
+   | Client | Used for | Where it goes |
+   |---|---|---|
+   | Web | the id token's audience on every platform | `GOOGLE_WEB_CLIENT_ID`; Supabase, Auth, Google: Client ID and secret |
+   | iOS | the sign-in sheet on iOS | `GOOGLE_IOS_REVERSED_CLIENT_ID` (iOS URL scheme); its id in Supabase's Authorized Client IDs |
+   | Android | lets the app ask; package name and SHA-1 of each signing key (debug, upload, Play app signing) | nowhere in the app |
+
+   Google is shown on Android and iOS only, and only with these set.
+6. Apple (iOS): turn on Sign in with Apple for the App ID (the
+   entitlement is in `ios/Runner/Runner.entitlements`), and in Supabase,
+   Auth, Apple, add the bundle id to Client IDs. Apple is shown on iOS
+   only, and always with Google there (App Store guideline 4.8).
+
+Checks: `tools/schema/check.sh` loads the migrations into a throwaway
+Postgres and runs the RLS tests in `tools/schema/rls_tests.sql` (needs
+`initdb`, `pg_ctl` and `psql`, or `PG_BIN`). `deno test` in
+`supabase/functions/delete-account` tests the function.
+
+Delete account asks for a sign-in from the last 10 minutes: the app asks
+the user to sign in again, then deletes. The function removes the photos,
+then the user; the profile goes with it.
+
 ## Docs
 
 - `AGENTS.md`: layers, commands, how to add a service or a feature switch

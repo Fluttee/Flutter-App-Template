@@ -87,10 +87,20 @@ Each phase builds, passes its tests and lands in small commits.
 
 ### Phase 4: Supabase
 
-- [ ] Auth: email code, Google, Apple; session kept in the keychain
-- [ ] Profile and avatar, account deletion (Edge Function)
-- [ ] `supabase/` migrations, Edge Functions, RLS test harness
-- [ ] Fake repositories when Supabase keys are empty
+- [x] Auth: email code, Google, Apple; session kept in the keychain
+- [x] Profile and avatar, account deletion (Edge Function)
+- [x] `supabase/` migrations, Edge Functions, RLS test harness
+- [x] Fake repositories when Supabase keys are empty
+- [ ] Check on a device with a real Supabase project: the code email,
+      Google on Android and iOS, Apple on iOS, a photo upload, Delete
+      account after the 10 minutes (asks to sign in again)
+- [ ] Delete account with Sign in with Apple: revoke the Apple token
+      (guideline 5.1.1(v), TN3194) with a fresh authorization code, as the
+      `flutter-supabase-apple-sign-in` skill says. Not done yet: the
+      function deletes the account but leaves the app in the Apple ID
+- [ ] Android keeps the session in app data, which Auto Backup can restore
+      onto a new phone. Decide per app: exclude it in
+      `data_extraction_rules.xml`, or accept it
 
 ### Phase 5: growth and notifications
 
