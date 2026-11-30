@@ -20,7 +20,13 @@ enum Feature {
   /// Pro through RevenueCat: a paywall, and no ads while Pro. Android and
   /// iOS only. Needs the platform's key (`REVENUECAT_ANDROID_KEY` or
   /// `REVENUECAT_IOS_KEY`), `PRIVACY_URL` and `TERMS_URL`.
-  purchases(mobileOnly: true);
+  purchases(mobileOnly: true),
+
+  /// Sign-in (email code, Google, Apple), profile and account deletion on
+  /// Supabase. Needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`; until
+  /// they are set, debug builds keep accounts in memory and release builds
+  /// have it off. Google needs `GOOGLE_*` ids, Apple runs on iOS only.
+  account;
 
   const Feature({
     this.needsFirebase = false,

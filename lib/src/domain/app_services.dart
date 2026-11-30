@@ -1,5 +1,7 @@
 import '../core/env/app_env.dart';
 import '../core/features/feature_flags.dart';
+import 'account/auth_service.dart';
+import 'account/profile_service.dart';
 import 'ads/ad_service.dart';
 import 'purchases/purchase_service.dart';
 import 'remote/remote_values.dart';
@@ -24,6 +26,8 @@ class AppServices {
     this.remoteValues = const NoRemoteValues(),
     this.ads = const NoAds(),
     this.purchases = const NoPurchases(),
+    this.auth = const NoAuth(),
+    this.profiles = const NoProfiles(),
   });
 
   final AppEnv env;
@@ -39,6 +43,8 @@ class AppServices {
   final RemoteValues remoteValues;
   final AdService ads;
   final PurchaseService purchases;
+  final AuthService auth;
+  final ProfileService profiles;
 
   /// What the "Share usage data" switch turns on and off.
   List<UsageCollector> get usageCollectors => [

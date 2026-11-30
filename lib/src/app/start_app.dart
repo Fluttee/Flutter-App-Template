@@ -23,6 +23,7 @@ Future<Widget> startApp() async {
     // Try again makes new ones: these would still listen.
     services.ads.dispose();
     services.purchases.dispose();
+    services.auth.dispose();
     rethrow;
   }
   return App(

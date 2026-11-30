@@ -1,6 +1,7 @@
 import 'package:flutter_app_template/src/app/create_app_services.dart';
 import 'package:flutter_app_template/src/core/env/app_env.dart';
 import 'package:flutter_app_template/src/core/features/feature.dart';
+import 'package:flutter_app_template/src/domain/account/auth_service.dart';
 import 'package:flutter_app_template/src/domain/ads/ad_service.dart';
 import 'package:flutter_app_template/src/domain/purchases/purchase_service.dart';
 import 'package:flutter_app_template/src/domain/remote/remote_values.dart';
@@ -37,6 +38,7 @@ void main() {
           firebase: false,
           mobile: false,
           revenueCatKey: '',
+          accounts: false,
         ),
         {Feature.feedback},
       );
@@ -49,6 +51,7 @@ void main() {
           firebase: false,
           mobile: true,
           revenueCatKey: '',
+          accounts: false,
         ),
         {Feature.feedback, Feature.ads},
       );
@@ -58,9 +61,48 @@ void main() {
           firebase: true,
           mobile: true,
           revenueCatKey: 'appl_x',
+          accounts: true,
         ),
         Feature.values.toSet(),
       );
+    });
+  });
+
+  group('signInMethodsOf', () {
+    final google = AppEnv.fromMap(const {
+      'GOOGLE_WEB_CLIENT_ID': 'web.apps.googleusercontent.com',
+      'GOOGLE_IOS_REVERSED_CLIENT_ID': 'com.googleusercontent.apps.ios',
+    });
+    final webOnly = AppEnv.fromMap(const {
+      'GOOGLE_WEB_CLIENT_ID': 'web.apps.googleusercontent.com',
+    });
+
+    List<SignInMethod> methods(
+      AppEnv env, {
+      bool ios = false,
+      bool android = false,
+      bool memory = false,
+    }) => signInMethodsOf(env, ios: ios, android: android, memory: memory);
+
+    test('Apple on iOS only, Google with its client ids', () {
+      expect(methods(google, ios: true), SignInMethod.values);
+      expect(methods(google, android: true), [
+        SignInMethod.google,
+        SignInMethod.emailCode,
+      ]);
+      expect(methods(webOnly, ios: true), [
+        SignInMethod.apple,
+        SignInMethod.emailCode,
+      ]);
+      expect(methods(AppEnv.empty, android: true), [SignInMethod.emailCode]);
+    });
+
+    test('memory accounts show Google on mobile, not on web', () {
+      expect(methods(AppEnv.empty, android: true, memory: true), [
+        SignInMethod.google,
+        SignInMethod.emailCode,
+      ]);
+      expect(methods(google, memory: true), [SignInMethod.emailCode]);
     });
   });
 

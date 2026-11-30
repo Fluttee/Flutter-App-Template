@@ -12,6 +12,10 @@ class AppEnv {
     this.revenueCatAndroidKey = '',
     this.revenueCatIosKey = '',
     this.proEntitlement = defaultProEntitlement,
+    this.supabaseUrl = '',
+    this.supabaseKey = '',
+    this.googleWebClientId = '',
+    this.googleIosReversedClientId = '',
   });
 
   /// Reads the keys listed in `.env.example`. Missing keys are empty.
@@ -29,6 +33,10 @@ class AppEnv {
       revenueCatAndroidKey: read('REVENUECAT_ANDROID_KEY'),
       revenueCatIosKey: read('REVENUECAT_IOS_KEY'),
       proEntitlement: entitlement.isEmpty ? defaultProEntitlement : entitlement,
+      supabaseUrl: read('SUPABASE_URL'),
+      supabaseKey: read('SUPABASE_PUBLISHABLE_KEY'),
+      googleWebClientId: read('GOOGLE_WEB_CLIENT_ID'),
+      googleIosReversedClientId: read('GOOGLE_IOS_REVERSED_CLIENT_ID'),
     );
   }
 
@@ -56,6 +64,30 @@ class AppEnv {
   /// The RevenueCat entitlement that turns Pro on.
   final String proEntitlement;
 
+  /// The Supabase project's URL and its publishable (or legacy anon) key.
+  final String supabaseUrl;
+  final String supabaseKey;
+
+  /// Google sign-in's Web client id: the ID token's audience, which
+  /// Supabase's Google provider lists.
+  final String googleWebClientId;
+
+  /// The iOS client's reversed id (`com.googleusercontent.apps.<id>`): the
+  /// app's URL scheme (Info.plist) and, turned around, the iOS client id.
+  final String googleIosReversedClientId;
+
+  bool get hasSupabase => supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty;
+
+  /// The iOS client id, from [googleIosReversedClientId]. Empty when that
+  /// is not set or not a reversed id.
+  String get googleIosClientId {
+    const prefix = 'com.googleusercontent.apps.';
+    final reversed = googleIosReversedClientId;
+    return reversed.startsWith(prefix) && reversed.length > prefix.length
+        ? '${reversed.substring(prefix.length)}.apps.googleusercontent.com'
+        : '';
+  }
+
   /// The value of an `ADMOB_*` key, empty when missing.
   String adMobValue(String key) => adMob[key] ?? '';
 
@@ -77,5 +109,8 @@ class AppEnv {
       (revenueCatAndroidKey.isNotEmpty || revenueCatIosKey.isNotEmpty) &&
           privacyUrl.isNotEmpty &&
           termsUrl.isNotEmpty,
+    // Supabase, or in-memory accounts until it is set: createAppServices
+    // allows those in debug builds only.
+    Feature.account => true,
   };
 }

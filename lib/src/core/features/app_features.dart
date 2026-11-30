@@ -11,6 +11,7 @@ const appFeatures = <Feature>{
   Feature.remoteConfig,
   Feature.ads,
   Feature.purchases,
+  Feature.account,
 };
 
 /// The least time between two interstitial ads.

@@ -66,7 +66,26 @@ void main() {
         Feature.usageData,
         Feature.remoteConfig,
         Feature.ads,
+        Feature.account,
       });
+    });
+
+    test('reads the Supabase keys and the iOS Google client id', () {
+      final env = AppEnv.fromMap(const {
+        'SUPABASE_URL': 'https://x.supabase.co',
+        'SUPABASE_PUBLISHABLE_KEY': 'sb_publishable_x',
+        'GOOGLE_IOS_REVERSED_CLIENT_ID': 'com.googleusercontent.apps.123-abc',
+      });
+      expect(env.hasSupabase, isTrue);
+      expect(env.googleIosClientId, '123-abc.apps.googleusercontent.com');
+      expect(AppEnv.empty.hasSupabase, isFalse);
+      expect(AppEnv.empty.googleIosClientId, isEmpty);
+      expect(
+        AppEnv.fromMap(const {
+          'GOOGLE_IOS_REVERSED_CLIENT_ID': '123.apps.googleusercontent.com',
+        }).googleIosClientId,
+        isEmpty,
+      );
     });
 
     test('reads the AdMob and RevenueCat keys', () {

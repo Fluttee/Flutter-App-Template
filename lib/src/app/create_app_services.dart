@@ -6,6 +6,11 @@ import '../core/env/build_flags.dart';
 import '../core/features/app_features.dart';
 import '../core/features/feature.dart';
 import '../core/features/feature_flags.dart';
+import '../data/account/apple_id_token_source.dart';
+import '../data/account/google_id_token_source.dart';
+import '../data/account/supabase_auth_service.dart';
+import '../data/account/supabase_profile_service.dart';
+import '../data/account/supabase_starter.dart';
 import '../data/ads/google_ads.dart';
 import '../data/env/dotenv_reader.dart';
 import '../data/firebase/firebase_analytics_service.dart';
@@ -16,6 +21,8 @@ import '../data/firebase/firebase_starter.dart';
 import '../data/platform/app_version_reader.dart';
 import '../data/purchases/revenuecat_purchases.dart';
 import '../data/settings/shared_preferences_settings_store.dart';
+import '../domain/account/auth_service.dart';
+import '../domain/account/profile_service.dart';
 import '../domain/ads/ad_service.dart';
 import '../domain/app_services.dart';
 import '../domain/purchases/purchase_service.dart';
@@ -44,6 +51,14 @@ Future<AppServices> createAppServices() async {
     android: android,
     release: kReleaseMode,
   );
+  final supabase =
+      !sampleDataBuild &&
+      env.hasSupabase &&
+      appFeatures.contains(Feature.account) &&
+      await startSupabase(url: env.supabaseUrl, key: env.supabaseKey);
+  // Until Supabase is set up, accounts live in memory, in debug builds and
+  // the sample data build only: a store build must not fake them.
+  final memoryAccounts = !env.hasSupabase && (sampleDataBuild || !kReleaseMode);
   final features = FeatureFlags(
     enabled: appFeatures,
     configured: configuredFeatures(
@@ -51,6 +66,7 @@ Future<AppServices> createAppServices() async {
       firebase: firebase,
       mobile: ios || android,
       revenueCatKey: revenueCatKey,
+      accounts: supabase || memoryAccounts,
     ),
     remoteOff: remoteOffFeatures(remoteValues),
   );
@@ -76,6 +92,38 @@ Future<AppServices> createAppServices() async {
           store: settingsStore,
         )
       : const NoPurchases();
+  final methods = signInMethodsOf(
+    env,
+    ios: ios,
+    android: android,
+    memory: memoryAccounts,
+  );
+  final (auth, profiles) = !features.isOn(Feature.account)
+      ? (const NoAuth(), const NoProfiles())
+      : supabase
+      ? (
+          SupabaseAuthService(
+            supabaseClient,
+            methods: methods,
+            google: methods.contains(SignInMethod.google)
+                ? GoogleIdTokenSource(
+                    webClientId: env.googleWebClientId,
+                    iosClientId: ios ? env.googleIosClientId : null,
+                  )
+                : null,
+            apple: ios ? AppleIdTokenSource() : null,
+          ),
+          SupabaseProfileService(supabaseClient),
+        )
+      : sampleDataBuild
+      ? (
+          MemoryAuth(
+            methods: methods,
+            user: const AppUser(id: 'sample', email: 'email@example.com'),
+          ),
+          MemoryProfiles(const Profile(name: 'Alex')),
+        )
+      : (MemoryAuth(methods: methods), MemoryProfiles());
   // Nothing that can throw from here on: Try again would leave these
   // running (startApp disposes them on a later throw).
   removeAdsWhilePro(ads, purchases);
@@ -95,24 +143,47 @@ Future<AppServices> createAppServices() async {
     remoteValues: remoteValues,
     ads: ads,
     purchases: purchases,
+    auth: auth,
+    profiles: profiles,
   );
 }
 
 /// The features whose config is there: `.env`, Firebase when they need it,
-/// Android or iOS for the mobile only ones, and the platform's RevenueCat
-/// key for purchases.
+/// Android or iOS for the mobile only ones, the platform's RevenueCat key
+/// for purchases, and Supabase or in-memory [accounts].
 Set<Feature> configuredFeatures(
   AppEnv env, {
   required bool firebase,
   required bool mobile,
   required String revenueCatKey,
+  required bool accounts,
 }) => {
   for (final feature in env.configuredFeatures)
     if ((firebase || !feature.needsFirebase) &&
         (mobile || !feature.mobileOnly) &&
-        (feature != Feature.purchases || revenueCatKey.isNotEmpty))
+        (feature != Feature.purchases || revenueCatKey.isNotEmpty) &&
+        (feature != Feature.account || accounts))
       feature,
 };
+
+/// The sign-in buttons for this platform. Apple on iOS only, so Google on
+/// iOS always comes with it (App Store guideline 4.8). Google needs its
+/// client ids, or [memory] accounts on Android and iOS.
+List<SignInMethod> signInMethodsOf(
+  AppEnv env, {
+  required bool ios,
+  required bool android,
+  required bool memory,
+}) {
+  final google =
+      env.googleWebClientId.isNotEmpty &&
+      (android || (ios && env.googleIosClientId.isNotEmpty));
+  return [
+    if (ios) SignInMethod.apple,
+    if (google || (memory && (ios || android))) SignInMethod.google,
+    SignInMethod.emailCode,
+  ];
+}
 
 /// The platform's RevenueCat key, or empty. A Test Store key (`test_...`)
 /// counts as empty in a release build: RevenueCat stops a release app that
