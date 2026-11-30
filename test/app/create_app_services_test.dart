@@ -30,6 +30,7 @@ void main() {
       'TERMS_URL': 'https://example.com/terms',
       'REVENUECAT_IOS_KEY': 'appl_x',
       'SHARE_URL': 'https://example.com/app',
+      'APP_LINK_HOST': 'example.com',
     });
 
     test('mobile only features are off on web and desktop', () {
@@ -61,6 +62,8 @@ void main() {
           Feature.review,
           Feature.update,
           Feature.reminders,
+          Feature.shortcuts,
+          Feature.appLinks,
         },
       );
       expect(
