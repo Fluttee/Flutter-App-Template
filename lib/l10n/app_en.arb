@@ -92,5 +92,15 @@
   "accountDeleted": "Account deleted.",
   "actionCancel": "Cancel",
   "actionSave": "Save",
-  "actionDelete": "Delete"
+  "actionDelete": "Delete",
+  "settingsShare": "Share app",
+  "shareScan": "Scan with a phone to get the app.",
+  "shareQr": "QR code to get the app",
+  "shareCopy": "Copy link",
+  "shareCopied": "Link copied",
+  "shareSend": "Share",
+  "shareText": "Get {app}: {link}",
+  "@shareText": {"description": "The message the Share button sends.", "placeholders": {"app": {"type": "String", "example": "My App"}, "link": {"type": "String", "example": "https://example.com/app"}}},
+  "shareCopyFailed": "Couldn't copy the link.",
+  "shareFailed": "Couldn't open sharing."
 }

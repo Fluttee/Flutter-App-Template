@@ -26,7 +26,11 @@ enum Feature {
   /// Supabase. Needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`; until
   /// they are set, debug builds keep accounts in memory and release builds
   /// have it off. Google needs `GOOGLE_*` ids, Apple runs on iOS only.
-  account;
+  account,
+
+  /// The Share app row in Settings: a QR of the download page, Copy link
+  /// and Share. Needs `SHARE_URL`.
+  shareApp;
 
   const Feature({
     this.needsFirebase = false,

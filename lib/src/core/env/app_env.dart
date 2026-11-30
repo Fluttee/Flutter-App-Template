@@ -1,4 +1,5 @@
 import '../features/feature.dart';
+import '../share/share_link.dart';
 
 /// Public client config, read from the bundled `.env` (`.env.example` lists
 /// the keys). Every value ships inside the app, so none may be a secret. An
@@ -16,6 +17,7 @@ class AppEnv {
     this.supabaseKey = '',
     this.googleWebClientId = '',
     this.googleIosReversedClientId = '',
+    this.shareUrl = '',
   });
 
   /// Reads the keys listed in `.env.example`. Missing keys are empty.
@@ -37,6 +39,7 @@ class AppEnv {
       supabaseKey: read('SUPABASE_PUBLISHABLE_KEY'),
       googleWebClientId: read('GOOGLE_WEB_CLIENT_ID'),
       googleIosReversedClientId: read('GOOGLE_IOS_REVERSED_CLIENT_ID'),
+      shareUrl: read('SHARE_URL'),
     );
   }
 
@@ -76,6 +79,10 @@ class AppEnv {
   /// app's URL scheme (Info.plist) and, turned around, the iOS client id.
   final String googleIosReversedClientId;
 
+  /// The app's download page, which sends each platform to its store, for
+  /// Share app (`https://example.com/app`).
+  final String shareUrl;
+
   bool get hasSupabase => supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty;
 
   /// The iOS client id, from [googleIosReversedClientId]. Empty when that
@@ -112,5 +119,6 @@ class AppEnv {
     // Supabase, or in-memory accounts until it is set: createAppServices
     // allows those in debug builds only.
     Feature.account => true,
+    Feature.shareApp => sharePageOf(shareUrl) != null,
   };
 }

@@ -29,6 +29,7 @@ void main() {
       'PRIVACY_URL': 'https://example.com/privacy',
       'TERMS_URL': 'https://example.com/terms',
       'REVENUECAT_IOS_KEY': 'appl_x',
+      'SHARE_URL': 'https://example.com/app',
     });
 
     test('mobile only features are off on web and desktop', () {
@@ -40,7 +41,7 @@ void main() {
           revenueCatKey: '',
           accounts: false,
         ),
-        {Feature.feedback},
+        {Feature.feedback, Feature.shareApp},
       );
     });
 
@@ -53,7 +54,7 @@ void main() {
           revenueCatKey: '',
           accounts: false,
         ),
-        {Feature.feedback, Feature.ads},
+        {Feature.feedback, Feature.ads, Feature.shareApp},
       );
       expect(
         configuredFeatures(

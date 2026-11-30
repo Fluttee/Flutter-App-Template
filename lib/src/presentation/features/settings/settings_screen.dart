@@ -5,12 +5,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/features/feature.dart';
+import '../../../core/share/share_link.dart';
 import '../../../domain/account/auth_service.dart';
 import '../../app_scope.dart';
 import '../../l10n.dart';
 import '../../open_link.dart';
 import '../../router/app_router.dart';
 import '../../stream_listenable.dart';
+import '../share/share_app_sheet.dart';
 
 /// Account, Pro, theme, language, usage data, ad privacy, links and the app's
 /// version. A link row shows only when its `.env` value is set.
@@ -107,6 +109,13 @@ class SettingsScreen extends StatelessWidget {
                 title: Text(l10n.settingsFeedback),
                 onTap: () => openLink(context, env.feedbackUrl),
               ),
+            if (services.features.isOn(Feature.shareApp))
+              if (sharePageOf(env.shareUrl) case final page?)
+                ListTile(
+                  leading: const Icon(Icons.share_outlined),
+                  title: Text(l10n.settingsShare),
+                  onTap: () => showShareAppSheet(context, page),
+                ),
             if (env.privacyUrl.isNotEmpty)
               ListTile(
                 leading: const Icon(Icons.privacy_tip_outlined),

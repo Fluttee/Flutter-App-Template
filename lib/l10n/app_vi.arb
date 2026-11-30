@@ -88,5 +88,14 @@
   "accountDeleted": "Đã xoá tài khoản.",
   "actionCancel": "Huỷ",
   "actionSave": "Lưu",
-  "actionDelete": "Xoá"
+  "actionDelete": "Xoá",
+  "settingsShare": "Chia sẻ ứng dụng",
+  "shareScan": "Quét bằng điện thoại để tải ứng dụng.",
+  "shareQr": "Mã QR để tải ứng dụng",
+  "shareCopy": "Sao chép liên kết",
+  "shareCopied": "Đã sao chép",
+  "shareSend": "Chia sẻ",
+  "shareText": "Tải {app}: {link}",
+  "shareCopyFailed": "Không sao chép được liên kết.",
+  "shareFailed": "Không mở được chia sẻ."
 }
