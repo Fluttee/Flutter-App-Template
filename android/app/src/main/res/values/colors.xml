@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window behind Flutter, the theme's surface like the splash
+         (flutter_native_splash.yaml). -->
+    <color name="window_background">#FBF8FF</color>
+</resources>

@@ -1,0 +1,12 @@
+# Launcher icons from one 1024 px PNG. Run tool/branding.sh after a change
+# here. For an Android adaptive icon add adaptive_icon_background and
+# adaptive_icon_foreground (and adaptive_icon_monochrome for themed icons).
+flutter_launcher_icons:
+  image_path: assets/branding/app_icon.png
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  web:
+    generate: true
+  macos:
+    generate: true

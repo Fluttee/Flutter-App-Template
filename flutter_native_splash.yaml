@@ -1,0 +1,14 @@
+# Native launch screens. The colors are the theme's surface (appTheme in
+# lib/src/presentation/theme/app_theme.dart), checked by
+# test/presentation/native_splash_test.dart. Run tool/branding.sh after a
+# change here.
+flutter_native_splash:
+  color: "#FBF8FF"
+  color_dark: "#131318"
+  image: assets/branding/splash_logo.png
+  android_12:
+    color: "#FBF8FF"
+    color_dark: "#131318"
+    image: assets/branding/splash_logo_android12.png
+  # index.html keeps its own loading.
+  web: false
