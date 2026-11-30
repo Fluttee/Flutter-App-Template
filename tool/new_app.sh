@@ -102,10 +102,11 @@ replace "package:$old_dart/" 's{package:\Q'"$old_dart"'\E/}{package:$ENV{NEW_DAR
 replace "$old_title" 's/\Q'"$old_title"'\E/$ENV{NEW_TITLE}/g' lib/l10n ios/Runner/vi.lproj
 replace "\"$old_dart\"" 's/^project_id = "\Q'"$old_dart"'\E"/project_id = "$ENV{NEW_DART}"/' supabase/config.toml
 replace "$old_dart" 's/\Q'"$old_dart"'\E/$ENV{NEW_TITLE}/g' web/index.html web/manifest.json
-export NEW_ANDROID="$android_id"
+export NEW_ANDROID="$android_id" NEW_APPLE="$apple_id"
 # Not landing/README.md: its fill-in list names the placeholders.
 replace "App Name" 's/App Name/$ENV{NEW_TITLE}/g' landing ':!landing/README.md'
 replace "com.example.app" 's/\Qcom.example.app\E\b/$ENV{NEW_ANDROID}/g' landing ':!landing/README.md'
+replace "com.example.iosApp" 's/\Qcom.example.iosApp\E\b/$ENV{NEW_APPLE}/g' landing ':!landing/README.md'
 
 flutter pub get >/dev/null
 # The new name sorts the package: imports in another place.

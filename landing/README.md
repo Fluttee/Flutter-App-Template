@@ -11,6 +11,8 @@ with `landing-page-seo`.
 | `app.html` | `/app` | `SHARE_URL`: a phone goes straight to its store, and Play gets the link's `utm_source` as the install referrer |
 | `privacy.html` | `/privacy` | `PRIVACY_URL` |
 | `terms.html` | `/terms` | `TERMS_URL` |
+| `open.html` | `/open` | `APP_LINK_HOST`: links that open the app; without the app, this page sends to `/app` |
+| `.well-known/assetlinks.json`, `.well-known/apple-app-site-association` | the same | `APP_LINK_HOST`: Android and iOS check these before they open links in the app |
 
 ## Fill in
 
@@ -22,6 +24,12 @@ rest in every file (`rg -n "App Name|example.com|com.example.app|id0000000000|to
 - Each `class="todo"` part, then delete the sections of features the app
   does not use (marked `Feature.x`)
 - The year in the footer and `lastmod` in `sitemap.xml`
+- App links (`Feature.appLinks`), or delete `open.html` and `.well-known`:
+  - `assetlinks.json`: the SHA-256 of every key that signs an installed
+    build (upload key, debug keystores, Play App Signing's key from Play
+    Console, App integrity). `keytool -list -v -keystore <file>` shows one.
+  - `apple-app-site-association`: `TEAMID` (Apple Developer, Membership).
+    `tool/new_app.sh` put in the iOS bundle id.
 
 The privacy and terms pages are a starting point, not legal advice.
 
@@ -35,6 +43,12 @@ The privacy and terms pages are a starting point, not legal advice.
    as is. Firebase Hosting needs `"cleanUrls": true`. Serve it at the root
    of its domain (not `user.github.io/repo/`): `404.html` links from `/`.
 3. Open `/does-not-exist` and check it answers 404, not the home page.
+4. With app links: `/.well-known/apple-app-site-association` must answer
+   200 with no redirect, as `application/json`. `_headers` sets that type
+   on Cloudflare Pages; on another host, set it there (GitHub Pages cannot:
+   `.nojekyll` only lets it serve the `.well-known` folder). On Android,
+   check with
+   `adb shell pm get-app-links <package>` (`verified`).
 
 Each page has a strict Content-Security-Policy in a `<meta>` tag: scripts
 and styles only from the site itself, so no inline `<script>` or `style=""`.

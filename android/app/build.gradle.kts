@@ -32,6 +32,15 @@ if (adMobAppId == null &&
     )
 }
 
+// App links (Feature.appLinks, AndroidManifest.xml): the host from .env. A
+// reserved name that never resolves until it is set, so the link filter
+// matches no real link.
+val appLinkHost = dotEnv.getProperty("APP_LINK_HOST")
+    ?.trim()
+    ?.lowercase()
+    ?.takeIf { Regex("^[a-z0-9-]+(\\.[a-z0-9-]+)+$").matches(it) }
+    ?: "app-links.invalid"
+
 // Firebase reads its config from google-services.json (README). A build
 // without it still works, with Firebase off: no crash reports, analytics or
 // Remote Config.
@@ -88,6 +97,7 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         manifestPlaceholders["adMobAppId"] = adMobAppId ?: sampleAdMobAppId
+        manifestPlaceholders["appLinkHost"] = appLinkHost
     }
 
     signingConfigs {

@@ -54,7 +54,12 @@ enum Feature {
 
   /// Shortcuts on a long press of the app icon (iOS quick actions, Android
   /// launcher shortcuts), each opening a screen. Android and iOS only.
-  shortcuts(mobileOnly: true);
+  shortcuts(mobileOnly: true),
+
+  /// Links on the app's own domain that open a screen
+  /// (`https://<host>/open?screen=settings`): Android App Links, iOS
+  /// universal links. Needs `APP_LINK_HOST`. Android and iOS only.
+  appLinks(mobileOnly: true);
 
   const Feature({
     this.needsFirebase = false,

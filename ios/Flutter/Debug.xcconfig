@@ -10,3 +10,7 @@ GAD_APP_ID = ca-app-pub-3940256099942544~1458002511
 // Google sign-in's URL scheme (Info.plist CFBundleURLTypes), a stand-in
 // until .env has GOOGLE_IOS_REVERSED_CLIENT_ID.
 GOOGLE_URL_SCHEME = $(GOOGLE_IOS_REVERSED_CLIENT_ID:default=com.googleusercontent.apps.unset)
+
+// App links (Feature.appLinks): the domain in Runner.entitlements. A
+// reserved name that never resolves until .env has APP_LINK_HOST.
+APP_LINK_DOMAIN = $(APP_LINK_HOST:default=app-links.invalid)

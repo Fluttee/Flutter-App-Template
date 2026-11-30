@@ -3,6 +3,7 @@ import '../core/features/feature_flags.dart';
 import 'account/auth_service.dart';
 import 'account/profile_service.dart';
 import 'ads/ad_service.dart';
+import 'links/app_link_service.dart';
 import 'purchases/purchase_service.dart';
 import 'push/push_registration.dart';
 import 'push/push_service.dart';
@@ -44,6 +45,7 @@ class AppServices {
     this.push = const NoPush(),
     this.pushTokens = const NoPushTokens(),
     this.shortcuts = const NoShortcuts(),
+    this.appLinks = const NoAppLinks(),
   });
 
   final AppEnv env;
@@ -92,6 +94,9 @@ class AppServices {
 
   /// App icon shortcuts.
   final ShortcutService shortcuts;
+
+  /// Links on the app's domain that open a screen.
+  final AppLinkService appLinks;
 
   /// Asks to notify once, on the second start.
   PushPrompt get pushPrompt => PushPrompt(push, settingsStore);

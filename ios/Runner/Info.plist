@@ -325,5 +325,9 @@
 			<string>settings</string>
 		</dict>
 	</array>
+	<!-- App links (Feature.appLinks) reach the app through app_links, not
+	     as Flutter routes. -->
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
 </dict>
 </plist>

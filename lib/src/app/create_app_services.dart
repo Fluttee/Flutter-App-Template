@@ -19,6 +19,7 @@ import '../data/firebase/firebase_crash_reporter.dart';
 import '../data/firebase/firebase_performance_tracer.dart';
 import '../data/firebase/firebase_remote_values.dart';
 import '../data/firebase/firebase_starter.dart';
+import '../data/links/plugin_app_links.dart';
 import '../data/platform/app_version_reader.dart';
 import '../data/purchases/revenuecat_purchases.dart';
 import '../data/push/firebase_push_service.dart';
@@ -32,6 +33,7 @@ import '../domain/account/auth_service.dart';
 import '../domain/account/profile_service.dart';
 import '../domain/ads/ad_service.dart';
 import '../domain/app_services.dart';
+import '../domain/links/app_link_service.dart';
 import '../domain/purchases/purchase_service.dart';
 import '../domain/push/push_service.dart';
 import '../domain/reminders/reminder_service.dart';
@@ -170,6 +172,10 @@ Future<AppServices> createAppServices() async {
       : sampleDataBuild
       ? MemoryShortcuts()
       : QuickActionsShortcuts(android: android);
+  // Off in the sample data build: it has no APP_LINK_HOST.
+  final appLinks = features.isOn(Feature.appLinks)
+      ? PluginAppLinks()
+      : const NoAppLinks();
   // Nothing that can throw from here on: Try again would leave these
   // running (startApp disposes them on a later throw).
   removeAdsWhilePro(ads, purchases);
@@ -201,6 +207,7 @@ Future<AppServices> createAppServices() async {
         ? SupabasePushTokenStore(supabaseClient)
         : const NoPushTokens(),
     shortcuts: shortcuts,
+    appLinks: appLinks,
   );
 }
 

@@ -33,6 +33,20 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- App links (Feature.appLinks): https://<APP_LINK_HOST>/open
+                 opens the app, host from .env (build.gradle.kts). The links
+                 reach the app through app_links, not as Flutter routes. -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"/>
+                <data android:host="${appLinkHost}"/>
+                <data android:path="/open"/>
+            </intent-filter>
         </activity>
         <!-- flutter_local_notifications: shows scheduled reminders and
              sets them again after a reboot or an app update. -->

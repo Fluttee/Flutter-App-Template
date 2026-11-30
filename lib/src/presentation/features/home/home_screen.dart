@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/features/feature.dart';
+import '../../../core/links/app_link.dart';
 import '../../../domain/push/push_service.dart';
 import '../../../domain/reminders/reminder_service.dart';
 import '../../ads/ad_banner_slot.dart';
@@ -27,6 +28,7 @@ class _HomeScreenState extends State<HomeScreen> {
   StreamSubscription<void>? _updateDownloads;
   StreamSubscription<PushMessage>? _pushTaps;
   StreamSubscription<String>? _shortcutPicks;
+  StreamSubscription<Uri>? _linkOpens;
 
   /// The app icon shortcuts last set, by their titles.
   String? _shortcutTitles;
@@ -48,6 +50,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (services.features.isOn(Feature.shortcuts)) {
       _shortcutPicks = services.shortcuts.opened.listen(
         (type) => _open(shortcutRoutes[type]),
+      );
+    }
+    if (services.features.isOn(Feature.appLinks)) {
+      final host = services.env.appLinkHost;
+      _linkOpens = services.appLinks.opened.listen(
+        (uri) => _open(appLinkRouteOf(uri, host: host)),
       );
     }
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -106,6 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
     unawaited(_updateDownloads?.cancel());
     unawaited(_pushTaps?.cancel());
     unawaited(_shortcutPicks?.cancel());
+    unawaited(_linkOpens?.cancel());
     super.dispose();
   }
 

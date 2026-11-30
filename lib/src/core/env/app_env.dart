@@ -19,6 +19,7 @@ class AppEnv {
     this.googleIosReversedClientId = '',
     this.shareUrl = '',
     this.appStoreId = '',
+    this.appLinkHost = '',
   });
 
   /// Reads the keys listed in `.env.example`. Missing keys are empty.
@@ -42,6 +43,7 @@ class AppEnv {
       googleIosReversedClientId: read('GOOGLE_IOS_REVERSED_CLIENT_ID'),
       shareUrl: read('SHARE_URL'),
       appStoreId: read('APP_STORE_ID'),
+      appLinkHost: read('APP_LINK_HOST').toLowerCase(),
     );
   }
 
@@ -88,6 +90,10 @@ class AppEnv {
   /// The App Store's number for the app (App Store Connect, App
   /// Information, Apple ID), like `1234567890`. Opens its store page on iOS.
   final String appStoreId;
+
+  /// The domain whose links open the app, like `example.com`: no scheme,
+  /// no path. Android and iOS read the same key at build time.
+  final String appLinkHost;
 
   bool get hasSupabase => supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty;
 
@@ -136,5 +142,8 @@ class AppEnv {
     Feature.push => true,
     // The items are in the app (Info.plist and app_shortcuts.dart).
     Feature.shortcuts => true,
+    Feature.appLinks => _bareHost.hasMatch(appLinkHost),
   };
+
+  static final _bareHost = RegExp(r'^[a-z0-9-]+(\.[a-z0-9-]+)+$');
 }

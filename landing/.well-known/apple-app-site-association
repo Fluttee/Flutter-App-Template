@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["TEAMID.com.example.iosApp"],
+        "components": [{ "/": "/open", "comment": "Opens a screen in the app" }]
+      }
+    ]
+  }
+}

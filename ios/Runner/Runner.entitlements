@@ -8,5 +8,10 @@
 	<array>
 		<string>Default</string>
 	</array>
+	<!-- App links (Feature.appLinks): APP_LINK_DOMAIN from ios/Flutter/*.xcconfig. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:$(APP_LINK_DOMAIN)</string>
+	</array>
 </dict>
 </plist>
