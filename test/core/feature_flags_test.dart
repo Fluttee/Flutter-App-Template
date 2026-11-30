@@ -73,6 +73,7 @@ void main() {
         Feature.push,
         Feature.shortcuts,
         Feature.inAppMessages,
+        Feature.connectionBar,
       });
     });
 

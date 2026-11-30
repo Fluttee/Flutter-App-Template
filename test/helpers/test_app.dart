@@ -8,6 +8,7 @@ import 'package:flutter_app_template/src/domain/app_services.dart';
 import 'package:flutter_app_template/src/domain/feedback/device_info_reader.dart';
 import 'package:flutter_app_template/src/domain/links/app_link_service.dart';
 import 'package:flutter_app_template/src/domain/messages/in_app_message_service.dart';
+import 'package:flutter_app_template/src/domain/network/connection_service.dart';
 import 'package:flutter_app_template/src/domain/purchases/purchase_service.dart';
 import 'package:flutter_app_template/src/domain/push/push_service.dart';
 import 'package:flutter_app_template/src/domain/reminders/reminder_service.dart';
@@ -44,6 +45,7 @@ AppServices testServices({
   AppLinkService appLinks = const NoAppLinks(),
   InAppMessageService inAppMessages = const NoInAppMessages(),
   DeviceInfoReader deviceInfo = const NoDeviceInfo(),
+  ConnectionService connection = const NoConnectionCheck(),
 }) => AppServices(
   env: env,
   features:
@@ -68,6 +70,7 @@ AppServices testServices({
   appLinks: appLinks,
   inAppMessages: inAppMessages,
   deviceInfo: deviceInfo,
+  connection: connection,
 );
 
 /// Pumps the started app (no splash) at [location].

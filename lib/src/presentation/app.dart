@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/features/feature.dart';
 import '../domain/app_services.dart';
 import 'ads/ad_views.dart';
 import 'app_scope.dart';
+import 'connection_bar.dart';
 import 'features/update/update_required_screen.dart';
 import 'keyboard_dismiss.dart';
 import 'l10n.dart';
@@ -94,7 +96,14 @@ class _AppState extends State<App> {
           // Below the minimum build, nothing else of the app shows.
           builder: (context, child) => widget.services.updateRequired
               ? const UpdateRequiredScreen()
-              : withKeyboardDismiss(child!),
+              : withKeyboardDismiss(
+                  widget.services.features.isOn(Feature.connectionBar)
+                      ? ConnectionBar(
+                          connection: widget.services.connection,
+                          child: child!,
+                        )
+                      : child!,
+                ),
         ),
       ),
     );

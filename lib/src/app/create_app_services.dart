@@ -24,6 +24,7 @@ import '../data/firebase/firebase_remote_values.dart';
 import '../data/firebase/firebase_starter.dart';
 import '../data/links/plugin_app_links.dart';
 import '../data/messages/firebase_in_app_messages.dart';
+import '../data/network/plugin_connection.dart';
 import '../data/platform/app_version_reader.dart';
 import '../data/purchases/revenuecat_purchases.dart';
 import '../data/push/firebase_push_service.dart';
@@ -40,6 +41,7 @@ import '../domain/app_services.dart';
 import '../domain/feedback/device_info_reader.dart';
 import '../domain/links/app_link_service.dart';
 import '../domain/messages/in_app_message_service.dart';
+import '../domain/network/connection_service.dart';
 import '../domain/purchases/purchase_service.dart';
 import '../domain/push/push_service.dart';
 import '../domain/reminders/reminder_service.dart';
@@ -224,6 +226,10 @@ Future<AppServices> createAppServices() async {
     deviceInfo: features.isOn(Feature.feedback)
         ? PluginDeviceInfo()
         : const NoDeviceInfo(),
+    // The sample data build is always online.
+    connection: features.isOn(Feature.connectionBar) && !sampleDataBuild
+        ? PluginConnection()
+        : const NoConnectionCheck(),
   );
 }
 

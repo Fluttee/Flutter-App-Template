@@ -6,6 +6,7 @@ import 'ads/ad_service.dart';
 import 'feedback/device_info_reader.dart';
 import 'links/app_link_service.dart';
 import 'messages/in_app_message_service.dart';
+import 'network/connection_service.dart';
 import 'purchases/purchase_service.dart';
 import 'push/push_registration.dart';
 import 'push/push_service.dart';
@@ -50,6 +51,7 @@ class AppServices {
     this.appLinks = const NoAppLinks(),
     this.inAppMessages = const NoInAppMessages(),
     this.deviceInfo = const NoDeviceInfo(),
+    this.connection = const NoConnectionCheck(),
   });
 
   final AppEnv env;
@@ -110,6 +112,9 @@ class AppServices {
 
   /// The device and OS a feedback carries.
   final DeviceInfoReader deviceInfo;
+
+  /// Whether the device has a network.
+  final ConnectionService connection;
 
   /// Asks to notify once, on the second start.
   PushPrompt get pushPrompt => PushPrompt(push, settingsStore);

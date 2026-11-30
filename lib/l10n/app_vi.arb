@@ -119,5 +119,6 @@
   "pushOn": "Đang bật",
   "pushOff": "Đang tắt. Chạm để bật.",
   "pushNotAllowed": "Thông báo của ứng dụng đang tắt.",
+  "offline": "Không có kết nối",
   "pushChannel": "Tin tức"
 }

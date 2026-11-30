@@ -64,7 +64,11 @@ enum Feature {
   /// Popups set in Firebase Console (In-App Messaging) on the `home_open`
   /// trigger, shown on Home from the second start. Needs Firebase. Android
   /// and iOS only.
-  inAppMessages(needsFirebase: true, mobileOnly: true);
+  inAppMessages(needsFirebase: true, mobileOnly: true),
+
+  /// A "No connection" bar above every screen while the device has no
+  /// network.
+  connectionBar;
 
   const Feature({
     this.needsFirebase = false,

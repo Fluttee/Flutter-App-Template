@@ -151,6 +151,7 @@ class AppEnv {
     Feature.appLinks => _bareHost.hasMatch(appLinkHost),
     // Firebase's own files; the campaigns are in its console.
     Feature.inAppMessages => true,
+    Feature.connectionBar => true,
   };
 
   static final _bareHost = RegExp(r'^[a-z0-9-]+(\.[a-z0-9-]+)+$');

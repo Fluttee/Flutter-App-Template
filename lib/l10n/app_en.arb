@@ -125,6 +125,8 @@
   "pushOn": "On",
   "pushOff": "Off. Tap to allow.",
   "pushNotAllowed": "Notifications are off for this app.",
+  "offline": "No connection",
+  "@offline": {"description": "A bar above every screen while the device has no network."},
   "pushChannel": "News",
   "@pushChannel": {"description": "The Android channel's name for pushes, in the system settings."}
 }
