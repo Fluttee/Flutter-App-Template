@@ -1,0 +1,22 @@
+{
+  "@@locale": "vi",
+  "appTitle": "Flutter App Template",
+  "homeTitle": "Sẵn sàng",
+  "homeBody": "Thay màn hình này bằng màn hình đầu tiên của app.",
+  "settingsTitle": "Cài đặt",
+  "settingsTheme": "Giao diện",
+  "themeSystem": "Theo hệ thống",
+  "themeLight": "Sáng",
+  "themeDark": "Tối",
+  "settingsLanguage": "Ngôn ngữ",
+  "languageSystem": "Theo hệ thống",
+  "settingsFeedback": "Gửi góp ý",
+  "settingsPrivacy": "Chính sách quyền riêng tư",
+  "settingsTerms": "Điều khoản sử dụng",
+  "settingsVersion": "Phiên bản",
+  "settingsDevTools": "Công cụ dev",
+  "linkOpenFailed": "Không mở được liên kết.",
+  "startupErrorTitle": "Không khởi động được",
+  "startupErrorHint": "Kiểm tra kết nối rồi thử lại.",
+  "actionTryAgain": "Thử lại"
+}

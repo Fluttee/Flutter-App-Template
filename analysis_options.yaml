@@ -36,6 +36,71 @@ analyzer:
     - web/**
     - macos/**
 
+plugins:
+  import_rules: ^0.0.9
+
+# Layers: see AGENTS.md. Run `dart analyze` (flutter analyze skips plugins)
+# and restart the analysis server after editing. Rules check `import` only,
+# not `export`.
+import_rules:
+  severity: error
+  rules:
+    - reason: Core is plain Dart shared by every layer. It must not depend on other layers.
+      target: lib/src/core/**
+      disallow:
+        - lib/src/domain/**
+        - lib/src/data/**
+        - lib/src/app/**
+        - lib/src/presentation/**
+        - package:flutter/**
+        - package:material_ui/**
+    - reason: Domain is plain Dart. It must not depend on Flutter, vendors, data or screens.
+      target: lib/src/domain/**
+      disallow: "**"
+      exclude_disallow:
+        - lib/src/domain/**
+        - lib/src/core/**
+        - dart:async
+        - dart:collection
+        - dart:convert
+        - dart:math
+        - dart:typed_data
+        - package:meta/meta.dart
+    - reason: Vendor SDKs live only in lib/src/data. Add an interface in domain and an adapter in data.
+      target: lib/**
+      exclude_target: lib/src/data/**
+      disallow:
+        - package:shared_preferences/**
+        - package:flutter_dotenv/**
+        - package:package_info_plus/**
+        - package:firebase_*/**
+        - package:google_mobile_ads/**
+        - package:purchases_flutter/**
+        - package:purchases_ui_flutter/**
+        - package:supabase/**
+        - package:supabase_flutter/**
+        - package:gotrue/**
+        - package:postgrest/**
+        - package:google_sign_in/**
+        - package:sign_in_with_apple/**
+        - package:in_app_review/**
+        - package:in_app_update_flutter/**
+        - package:flutter_local_notifications/**
+    - reason: Only lib/src/app picks a data adapter. Everything else uses domain interfaces.
+      target: lib/**
+      exclude_target:
+        - lib/src/data/**
+        - lib/src/app/**
+      disallow: lib/src/data/**
+    - reason: Screens get services from AppScope, not from the wiring in lib/src/app.
+      target: lib/src/presentation/**
+      disallow: lib/src/app/**
+    - reason: Data adapters must not depend on wiring or screens.
+      target: lib/src/data/**
+      disallow:
+        - lib/src/app/**
+        - lib/src/presentation/**
+
 # Auto-generated list containing all linter rules in Dart 3.10.3
 # https://dart.dev/tools/linter-rules/all
 # Included all recommended linter rules from:

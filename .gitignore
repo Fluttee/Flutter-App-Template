@@ -64,8 +64,11 @@ pubspec.lock
 # If you don't generate documentation locally you can remove this line.
 doc/api/
 
-# dotenv environment variables file
+# dotenv files. .env and .env.example hold public client values only and
+# are tracked: the app bundles .env.
 .env*
+!.env
+!.env.example
 
 # Avoid committing generated Javascript files:
 *.dart.js
@@ -80,8 +83,6 @@ doc/api/
 .flutter-plugins-dependencies
 
 ### Dart Patch ###
-# dotenv environment variables file
-.env
 
 ### Flutter ###
 # Flutter/Dart/Pub related
@@ -441,3 +442,6 @@ hs_err_pid*
 
 # Custom rules (everything added below won't be overriden by 'Generate .gitignore File' if you use 'Update' option)
 
+
+# gen-l10n output, written by flutter pub get (generate: true)
+lib/l10n/generated/
