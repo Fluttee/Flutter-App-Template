@@ -100,6 +100,44 @@ Delete account asks for a sign-in from the last 10 minutes: the app asks
 the user to sign in again, then deletes. The function removes the photos,
 then the user; the profile goes with it.
 
+## Push
+
+With Firebase set up, the app gets an FCM token on every start, so the
+Firebase console's campaigns reach it. Signed-in users' tokens are saved in
+Supabase (`push_tokens`), and a sign-out removes the device's one. The app
+asks to notify once, on its second start; Settings has a Notifications row.
+
+1. iOS: create an APNs key (.p8) in Apple Developer, Keys, and upload it
+   in Firebase, Project settings, Cloud Messaging. Turn on Push
+   Notifications for the App ID. `Runner.entitlements` has
+   `aps-environment`; Xcode sets it to production when exporting for the
+   App Store.
+2. Apply the `push_tokens` migration (`supabase db push`).
+3. Set the function's secrets and deploy it. Neither goes in `.env` or
+   the app:
+
+   ```sh
+   supabase secrets set SEND_PUSH_SECRET="$(openssl rand -hex 32)"
+   supabase secrets set FCM_SERVICE_ACCOUNT="$(cat service-account.json)"
+   supabase functions deploy send-push
+   ```
+
+   The service account key comes from Firebase, Project settings, Service
+   accounts. Delete the downloaded file once the secret is set.
+4. Send from a server or a cron job, never from the app:
+
+   ```sh
+   curl -X POST "$SUPABASE_URL/functions/v1/send-push" \
+     -H "Authorization: Bearer $SEND_PUSH_SECRET" \
+     -H 'Content-Type: application/json' \
+     -d '{"user_ids": ["<uuid>"], "title": "Hi", "body": "News", "route": "/settings"}'
+   ```
+
+   It answers `{"sent", "failed", "removed"}`; tokens FCM reports gone are
+   deleted. `route` opens that screen on a tap when it is in `pushRoutes`.
+
+`deno test -A` in `supabase/functions/send-push` tests the function.
+
 ## Docs
 
 - `AGENTS.md`: layers, commands, how to add a service or a feature switch

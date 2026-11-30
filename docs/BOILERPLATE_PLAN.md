@@ -108,7 +108,9 @@ Each phase builds, passes its tests and lands in small commits.
 - [x] Store review prompt
 - [x] Share app sheet
 - [x] Local reminders (flutter_local_notifications)
-- [ ] FCM push: token always, `send-push` Edge Function when Supabase is on
+- [x] FCM push: token always, `send-push` Edge Function when Supabase is on
+- [ ] Check push on devices with a real Firebase project: the APNs key,
+      a push in the foreground and background, a tap that opens its route
 - [ ] Later, when an app needs them: onboarding, app links, quick actions
 
 ### Phase 6: tooling
