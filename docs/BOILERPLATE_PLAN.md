@@ -115,7 +115,7 @@ Each phase builds, passes its tests and lands in small commits.
 
 ### Phase 6: tooling
 
-- [ ] New app flow: GitHub template, then rename with an existing package
-      (check `package_rename` handles Apple ids without underscores)
+- [x] New app flow: GitHub template, then `tool/new_app.sh` (package_rename
+      for the platforms; Apple ids in camelCase, since it does not check `_`)
 - [ ] Release scripts, store screenshot tool, landing site
 - [ ] Desktop (later)

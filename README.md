@@ -140,6 +140,7 @@ asks to notify once, on its second start; Settings has a Notifications row.
 
 ## Docs
 
+- `docs/NEW_APP.md`: start a new app from this template (rename, then trim)
 - `AGENTS.md`: layers, commands, how to add a service or a feature switch
 - `FEATURES.md`: each feature's config, packages and what to remove
 - `docs/STATE_MANAGEMENT.md`: plugging in Bloc or Riverpod

@@ -1,6 +1,9 @@
+import 'dart:ui';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_app_template/src/core/env/app_env.dart';
 import 'package:flutter_app_template/src/core/share/share_link.dart';
+import 'package:flutter_app_template/src/presentation/l10n.dart';
 import 'package:flutter_app_template/src/presentation/router/app_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -134,7 +137,8 @@ void main() {
     await tester.tap(find.text('Share'));
     await tester.pumpAndSettle();
     const link = 'https://example.com/app?lang=en&utm_source=app_share';
-    expect(sent, ['Get Flutter App Template: $link']);
+    final title = lookupAppLocalizations(const Locale('en')).appTitle;
+    expect(sent, ['Get $title: $link']);
 
     fail = true;
     await tester.tap(find.text('Share'));

@@ -1,0 +1,39 @@
+# New app from the template
+
+## 1. Make the repo
+
+On GitHub, open the template repo and press **Use this template**, or:
+
+```sh
+gh repo create <owner>/<repo> --private --template Fluttee/Flutter-App-Template --clone
+```
+
+## 2. Rename
+
+```sh
+tool/new_app.sh habit_log com.example "Habit Log"
+```
+
+| Part | Becomes |
+|---|---|
+| Android `applicationId`, `namespace`, `MainActivity` folder | `com.example.habit_log` |
+| iOS and macOS bundle id (with `.RunnerTests`) | `com.example.habitLog`: Apple ids cannot hold `_` |
+| Dart package (`pubspec.yaml`, `package:` imports) | `habit_log` |
+| App name: Android label, iOS display name, web title, `appTitle` in the `.arb` files | `Habit Log` |
+| macOS app name, iOS `CFBundleName`, Supabase `project_id` | `habit_log` |
+
+- Platform files are changed by [package_rename](https://pub.dev/packages/package_rename), pinned in the script and run with `dart pub global`, so the app gets no extra dependency. The rest is plain `perl` in the script.
+- It needs a clean git tree and runs once. At the end it lists any file that still holds a template id, and fails if there is one. A run that stops half way is undone with `git restore . && git clean -fd`.
+- It refuses Dart, Java and Kotlin keywords as id parts, a Dart name that is already a dependency, and an app name with `" \ & < > { }` or a leading `@` or `?`.
+- Pick the ids with care: Play and the App Store never let an app change them after the first upload.
+
+Review `git diff`, then commit.
+
+## 3. Make it yours
+
+1. Keep only the features the app uses in `lib/src/core/features/app_features.dart`, then remove their packages and native parts (`FEATURES.md`).
+2. Fill `.env` with public values only (`.env.example` lists the keys).
+3. Set up each service you kept: README sections Firebase, Ads, Purchases, Accounts and Push. Firebase apps must use the new ids.
+4. Rewrite `README.md`, the title of `AGENTS.md`, the descriptions in `pubspec.yaml` and `web/index.html`, and the macOS copyright (`PRODUCT_COPYRIGHT` in `macos/Runner/Configs/AppInfo.xcconfig`).
+5. Before the first real screen, pick state management (`docs/STATE_MANAGEMENT.md`).
+6. App icon and splash: not in the template yet (`docs/BOILERPLATE_PLAN.md`, Phase 1).
