@@ -310,5 +310,20 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- App icon shortcuts (Feature.shortcuts). Listed here, not from Dart, so
+	     they show before the first start and can use SF Symbols. Each type
+	     must be in shortcutRoutes (app_shortcuts.dart); a title is
+	     translated in <lang>.lproj/InfoPlist.strings, keyed by itself. -->
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>gearshape</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Settings</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>settings</string>
+		</dict>
+	</array>
 </dict>
 </plist>

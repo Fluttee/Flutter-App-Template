@@ -10,7 +10,9 @@ import '../../ads/ad_banner_slot.dart';
 import '../../app_scope.dart';
 import '../../l10n.dart';
 import '../../router/app_router.dart';
+import '../../router/link_routes.dart';
 import '../reminders/reminder_tile.dart';
+import 'app_shortcuts.dart';
 
 /// The first screen. Replace it with the app's own, keeping the ads start
 /// and the banner if the app shows ads.
@@ -21,12 +23,13 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-/// The screens a push may open with its `route`. Anything else opens Home.
-const pushRoutes = {AppRoutes.settings};
-
 class _HomeScreenState extends State<HomeScreen> {
   StreamSubscription<void>? _updateDownloads;
   StreamSubscription<PushMessage>? _pushTaps;
+  StreamSubscription<String>? _shortcutPicks;
+
+  /// The app icon shortcuts last set, by their titles.
+  String? _shortcutTitles;
 
   /// The name the push channel was last given.
   String? _pushChannel;
@@ -41,6 +44,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final pushOn = services.features.isOn(Feature.push);
     if (pushOn) {
       _pushTaps = services.push.opened.listen(_openPush);
+    }
+    if (services.features.isOn(Feature.shortcuts)) {
+      _shortcutPicks = services.shortcuts.opened.listen(
+        (type) => _open(shortcutRoutes[type]),
+      );
     }
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (pushOn) {
@@ -83,24 +91,30 @@ class _HomeScreenState extends State<HomeScreen> {
       _pushChannel = l10n.pushChannel;
       unawaited(services.push.setChannelName(l10n.pushChannel));
     }
+    if (services.features.isOn(Feature.shortcuts)) {
+      final items = appShortcutsOf(l10n);
+      final titles = items.map((item) => item.title).join('\n');
+      if (titles != _shortcutTitles) {
+        _shortcutTitles = titles;
+        unawaited(services.shortcuts.setItems(items));
+      }
+    }
   }
 
   @override
   void dispose() {
     unawaited(_updateDownloads?.cancel());
     unawaited(_pushTaps?.cancel());
+    unawaited(_shortcutPicks?.cancel());
     super.dispose();
   }
 
-  void _openPush(PushMessage message) {
-    final route = message.route;
-    if (!mounted || route == null || !pushRoutes.contains(route)) {
-      return;
-    }
-    // Already open: a second copy would need two Backs.
-    final router = GoRouter.of(context);
-    if (router.state.matchedLocation != route) {
-      unawaited(router.push(route));
+  void _openPush(PushMessage message) => _open(message.route);
+
+  /// Opens a screen asked for from outside the app (`linkRoutes`).
+  void _open(String? route) {
+    if (mounted) {
+      openLinkRoute(GoRouter.of(context), route);
     }
   }
 

@@ -12,6 +12,7 @@ import 'remote/remote_values.dart';
 import 'review/review_prompter.dart';
 import 'review/review_service.dart';
 import 'settings/settings_store.dart';
+import 'shortcuts/shortcut_service.dart';
 import 'update/daily_update_check.dart';
 import 'update/update_service.dart';
 import 'usage/analytics.dart';
@@ -42,6 +43,7 @@ class AppServices {
     this.reminders = const NoReminders(),
     this.push = const NoPush(),
     this.pushTokens = const NoPushTokens(),
+    this.shortcuts = const NoShortcuts(),
   });
 
   final AppEnv env;
@@ -87,6 +89,9 @@ class AppServices {
   /// by startApp.
   PushRegistration get pushRegistration =>
       PushRegistration(push, pushTokens, auth, settingsStore);
+
+  /// App icon shortcuts.
+  final ShortcutService shortcuts;
 
   /// Asks to notify once, on the second start.
   PushPrompt get pushPrompt => PushPrompt(push, settingsStore);

@@ -26,6 +26,7 @@ import '../data/push/supabase_push_token_store.dart';
 import '../data/reminders/local_reminder_service.dart';
 import '../data/review/in_app_review_service.dart';
 import '../data/settings/shared_preferences_settings_store.dart';
+import '../data/shortcuts/quick_actions_shortcuts.dart';
 import '../data/update/store_update_services.dart';
 import '../domain/account/auth_service.dart';
 import '../domain/account/profile_service.dart';
@@ -37,6 +38,7 @@ import '../domain/reminders/reminder_service.dart';
 import '../domain/remote/remote_values.dart';
 import '../domain/review/review_service.dart';
 import '../domain/settings/settings_store.dart';
+import '../domain/shortcuts/shortcut_service.dart';
 import '../domain/update/update_service.dart';
 import '../domain/usage/analytics.dart';
 import '../domain/usage/crash_reporter.dart';
@@ -163,6 +165,11 @@ Future<AppServices> createAppServices() async {
       : sampleDataBuild
       ? MemoryPush()
       : FirebasePushService(ios: ios);
+  final shortcuts = !features.isOn(Feature.shortcuts)
+      ? const NoShortcuts()
+      : sampleDataBuild
+      ? MemoryShortcuts()
+      : QuickActionsShortcuts(android: android);
   // Nothing that can throw from here on: Try again would leave these
   // running (startApp disposes them on a later throw).
   removeAdsWhilePro(ads, purchases);
@@ -193,6 +200,7 @@ Future<AppServices> createAppServices() async {
     pushTokens: supabase
         ? SupabasePushTokenStore(supabaseClient)
         : const NoPushTokens(),
+    shortcuts: shortcuts,
   );
 }
 

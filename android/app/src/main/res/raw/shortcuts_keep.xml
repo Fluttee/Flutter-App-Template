@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- quick_actions finds shortcut icons by name, so the release build's
+     resource shrinker would drop them. List each one. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_shortcut_settings"
+    tools:discard="@raw/shortcuts_keep" />

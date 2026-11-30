@@ -1,3 +1,6 @@
 /* Vietnamese values for Info.plist keys. */
 "CFBundleDisplayName" = "Flutter App Template";
 "NSUserTrackingUsageDescription" = "Dùng để hiện quảng cáo phù hợp hơn với bạn.";
+
+/* App icon shortcut titles (UIApplicationShortcutItems), keyed by the English title. */
+"Settings" = "Cài đặt";

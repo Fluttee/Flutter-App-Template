@@ -82,6 +82,14 @@ dependencies:
   flutter_local_notifications: ^23.0.4
   timezone: ^0.11.2
   flutter_timezone: ^5.1.1
+  # App icon shortcuts, links that open the app, Firebase popups.
+  quick_actions: ^1.1.1
+  app_links: ^7.2.2
+  firebase_in_app_messaging: ^0.10.2
+  # The device and OS in a feedback.
+  device_info_plus: ^13.3.0
+  # The No connection bar.
+  connectivity_plus: ^7.3.2
 
 dev_dependencies:
   flutter_test:

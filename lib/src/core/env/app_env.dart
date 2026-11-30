@@ -134,5 +134,7 @@ class AppEnv {
     Feature.reminders => true,
     // Firebase's own files; Supabase only to reach users by id.
     Feature.push => true,
+    // The items are in the app (Info.plist and app_shortcuts.dart).
+    Feature.shortcuts => true,
   };
 }

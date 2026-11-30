@@ -84,6 +84,10 @@ import_rules:
         - package:flutter_local_notifications/**
         - package:timezone/**
         - package:flutter_timezone/**
+        - package:quick_actions/**
+        - package:app_links/**
+        - package:device_info_plus/**
+        - package:connectivity_plus/**
     - reason: Only lib/src/app picks a data adapter. Everything else uses domain interfaces.
       target: lib/**
       exclude_target:

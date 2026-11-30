@@ -50,7 +50,11 @@ enum Feature {
   /// Pushes through FCM: the token saved for the signed-in user (Supabase)
   /// for the send-push function, taps that open an app screen, and a
   /// Notifications row in Settings. Needs Firebase. Android and iOS only.
-  push(needsFirebase: true, mobileOnly: true);
+  push(needsFirebase: true, mobileOnly: true),
+
+  /// Shortcuts on a long press of the app icon (iOS quick actions, Android
+  /// launcher shortcuts), each opening a screen. Android and iOS only.
+  shortcuts(mobileOnly: true);
 
   const Feature({
     this.needsFirebase = false,

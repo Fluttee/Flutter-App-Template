@@ -71,6 +71,7 @@ void main() {
         Feature.update,
         Feature.reminders,
         Feature.push,
+        Feature.shortcuts,
       });
     });
 
