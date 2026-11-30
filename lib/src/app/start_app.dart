@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/features/feature.dart';
+import '../domain/app_services.dart';
 import '../presentation/app.dart';
 import '../presentation/settings/settings_controller.dart';
 import 'crash_hooks.dart';
@@ -44,8 +45,11 @@ Future<Widget> startApp() async {
     services: services,
     settings: settings,
     adViews: adViewsFor(services.ads),
-    onboardingDue:
-        services.features.isOn(Feature.onboarding) &&
-        await services.onboarding.isDue(),
+    onboardingDue: await onboardingDueFor(services),
   );
 }
+
+/// The welcome pages show on this start.
+Future<bool> onboardingDueFor(AppServices services) async =>
+    services.features.isOn(Feature.onboarding) &&
+    await services.onboarding.isDue();
