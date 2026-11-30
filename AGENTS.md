@@ -48,10 +48,12 @@ Avoid folder names `l10n/` and `generated/` in `lib/src`: the analyzer (and so
 1. A value in `Feature` (`lib/src/core/features/feature.dart`).
 2. Add it to `appFeatures` (`app_features.dart`) when the template uses it by default.
 3. Its `.env` keys: in `AppEnv`, `AppEnv._hasConfigFor`, `.env.example`.
+   A feature that runs on Firebase sets `needsFirebase: true`.
 4. A row in `FEATURES.md`: packages, native parts and what to remove.
 
-A feature runs only when it is in `appFeatures`, its `.env` values are set, and
-Remote Config did not switch it off. Remote Config can only switch off.
+A feature runs only when it is in `appFeatures`, its `.env` values are set (and
+Firebase started, if it needs it), and Remote Config did not switch it off
+(`off_<feature>`). Remote Config can only switch off.
 
 ## State management
 

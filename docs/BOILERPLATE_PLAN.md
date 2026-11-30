@@ -66,11 +66,14 @@ Each phase builds, passes its tests and lands in small commits.
 
 ### Phase 2: Firebase
 
-- [ ] `INTERNET` permission in the main Android manifest (the template has it
+- [x] `INTERNET` permission in the main Android manifest (the template had it
       in debug and profile only)
-- [ ] Firebase start only when its config files exist (Gradle plugin applied only then)
-- [ ] Analytics, Crashlytics, Performance behind one "Share usage data" switch
-- [ ] Remote Config: off-only switches per feature, last fetched values used at start
+- [x] Firebase start only when its config files exist (Gradle plugins applied
+      only then, the iOS plist copied by a build phase)
+- [x] Analytics, Crashlytics, Performance behind one "Share usage data" switch
+- [x] Remote Config: off-only switches per feature, last fetched values used at start
+- [ ] Check on a device with a real Firebase project: reports and screens in
+      the console, dSYM and mapping uploads
 
 ### Phase 3: ads and purchases
 

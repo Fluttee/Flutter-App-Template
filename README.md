@@ -18,6 +18,28 @@ the keys; `.env` is tracked and bundled). An empty value turns off the feature t
 `--dart-define=SAMPLE_DATA=true` to ignore `.env` and keep everything in
 memory (store screenshots, demos).
 
+## Firebase
+
+Crash reports, analytics, performance traces and Remote Config run only
+when Firebase's config files exist. Without them the app builds and runs
+with those features off.
+
+1. Create the Android and iOS apps in a Firebase project, with this app's
+   ids.
+2. Put `google-services.json` in `android/app/` and
+   `GoogleService-Info.plist` in `ios/Runner/`, for example with
+   `firebase apps:sdkconfig ANDROID <app id>` and
+   `firebase apps:sdkconfig IOS <app id>`. No need to add the plist in
+   Xcode: a build phase copies it into the app.
+3. Both files are git-ignored. Commit them in the app's own repo if it
+   should build in CI.
+
+Crash reports, analytics and traces are sent only from release builds and
+only while the user's "Share usage data" choice (`usageDataOnByDefault`)
+is on. Remote Config is not covered by that switch: its fetch sends a
+Firebase installation id and the app version on every build. Say so in
+the privacy policy, or drop `Feature.remoteConfig`.
+
 ## Docs
 
 - `AGENTS.md`: layers, commands, how to add a service or a feature switch
