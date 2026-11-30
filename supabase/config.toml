@@ -1,0 +1,31 @@
+# Supabase CLI settings. Only what the app depends on is declared here; the
+# CLI keeps its defaults for the rest. `supabase config push` sends only what
+# this file declares, so it is safe to push (README, Accounts).
+project_id = "flutter_app_template"
+
+[auth.email]
+# The sign-in screen asks for this many digits (it takes up to 10).
+otp_length = 6
+# The app has no passwords and no email change: should a stolen token set
+# one, it needs a fresh sign-in, and a new email needs both inboxes.
+secure_password_change = true
+double_confirm_changes = true
+
+# The app has no MFA: no factor can be added with a stolen token.
+[auth.mfa.totp]
+enroll_enabled = false
+verify_enabled = false
+
+# Code sign-in: a new email gets "confirmation", a known one "magic_link".
+# Both carry the code. Changing them needs a custom SMTP on the free plan.
+[auth.email.template.confirmation]
+subject = "Your sign-in code"
+content_path = "./supabase/templates/sign_in_code.html"
+
+[auth.email.template.magic_link]
+subject = "Your sign-in code"
+content_path = "./supabase/templates/sign_in_code.html"
+
+# Checks the user token itself (functions/delete-account/supabase.ts).
+[functions.delete-account]
+verify_jwt = false
