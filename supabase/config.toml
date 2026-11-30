@@ -29,3 +29,7 @@ content_path = "./supabase/templates/sign_in_code.html"
 # Checks the user token itself (functions/delete-account/supabase.ts).
 [functions.delete-account]
 verify_jwt = false
+
+# Server only: callers show SEND_PUSH_SECRET (functions/send-push).
+[functions.send-push]
+verify_jwt = false
