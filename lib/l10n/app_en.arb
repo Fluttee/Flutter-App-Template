@@ -112,5 +112,12 @@
   "updateRequiredTitle": "Update needed",
   "updateRequiredBody": "This version no longer works. Update to keep using the app.",
   "updateAction": "Update",
-  "updateFailed": "Couldn't open the update. Try again."
+  "updateFailed": "Couldn't open the update. Try again.",
+  "settingsReminder": "Daily reminder",
+  "reminderBlocked": "Notifications are off. Tap to allow.",
+  "reminderNotAllowed": "Allow notifications to get reminders.",
+  "reminderFailed": "Couldn't set the reminder.",
+  "reminderChannel": "Reminders",
+  "@reminderChannel": {"description": "The notification channel's name in Android's settings."},
+  "reminderBody": "Here's your daily reminder."
 }

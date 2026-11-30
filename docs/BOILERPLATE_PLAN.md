@@ -104,10 +104,10 @@ Each phase builds, passes its tests and lands in small commits.
 
 ### Phase 5: growth and notifications
 
-- [ ] In-app update and force update
-- [ ] Store review prompt
-- [ ] Share app sheet
-- [ ] Local reminders (flutter_local_notifications)
+- [x] In-app update and force update
+- [x] Store review prompt
+- [x] Share app sheet
+- [x] Local reminders (flutter_local_notifications)
 - [ ] FCM push: token always, `send-push` Edge Function when Supabase is on
 - [ ] Later, when an app needs them: onboarding, app links, quick actions
 

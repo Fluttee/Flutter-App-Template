@@ -107,5 +107,11 @@
   "updateRequiredTitle": "Cần cập nhật",
   "updateRequiredBody": "Bản này không còn dùng được. Hãy cập nhật để tiếp tục.",
   "updateAction": "Cập nhật",
-  "updateFailed": "Không mở được bản cập nhật. Hãy thử lại."
+  "updateFailed": "Không mở được bản cập nhật. Hãy thử lại.",
+  "settingsReminder": "Nhắc hằng ngày",
+  "reminderBlocked": "Thông báo đang tắt. Chạm để bật.",
+  "reminderNotAllowed": "Hãy cho phép thông báo để nhận lời nhắc.",
+  "reminderFailed": "Không đặt được lời nhắc.",
+  "reminderChannel": "Lời nhắc",
+  "reminderBody": "Đến giờ nhắc hằng ngày của bạn."
 }

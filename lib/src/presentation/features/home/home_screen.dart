@@ -4,10 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/features/feature.dart';
+import '../../../domain/reminders/reminder_service.dart';
 import '../../ads/ad_banner_slot.dart';
 import '../../app_scope.dart';
 import '../../l10n.dart';
 import '../../router/app_router.dart';
+import '../reminders/reminder_tile.dart';
 
 /// The first screen. Replace it with the app's own, keeping the ads start
 /// and the banner if the app shows ads.
@@ -20,6 +22,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   StreamSubscription<void>? _updateDownloads;
+
+  /// The words the reminder was last scheduled with.
+  ReminderText? _reminderText;
 
   @override
   void initState() {
@@ -36,6 +41,21 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       // Play only: once a day, an update downloads while the app runs.
       unawaited(services.dailyUpdateCheck.run());
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final services = AppScope.read(context).services;
+    if (!services.features.isOn(Feature.reminders)) {
+      return;
+    }
+    // On start and when the language changes.
+    final text = reminderTextOf(context.l10n);
+    if (text != _reminderText) {
+      _reminderText = text;
+      unawaited(services.dailyReminder.restore(text));
     }
   }
 
