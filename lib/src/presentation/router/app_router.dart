@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/account/account_screen.dart';
+import '../features/account/sign_in_screen.dart';
 import '../features/dev_tools/dev_tools_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/pro/pro_screen.dart';
@@ -13,6 +15,12 @@ abstract final class AppRoutes {
 
   /// The paywall.
   static const pro = '/pro';
+
+  /// Closes with `true` once signed in. `?again=true` before a delete.
+  static const signIn = '/sign-in';
+
+  /// The signed-in user's profile, Sign out and Delete account.
+  static const account = '/account';
 
   /// Debug and profile builds only.
   static const devTools = '/dev-tools';
@@ -33,6 +41,15 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.home}) => GoRouter(
         GoRoute(
           path: AppRoutes.pro.substring(1),
           builder: (context, state) => const ProScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.signIn.substring(1),
+          builder: (context, state) =>
+              SignInScreen(again: state.uri.queryParameters['again'] == 'true'),
+        ),
+        GoRoute(
+          path: AppRoutes.account.substring(1),
+          builder: (context, state) => const AccountScreen(),
         ),
         if (!kReleaseMode)
           GoRoute(

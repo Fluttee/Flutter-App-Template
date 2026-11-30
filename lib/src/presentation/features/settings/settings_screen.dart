@@ -5,12 +5,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/features/feature.dart';
+import '../../../domain/account/auth_service.dart';
 import '../../app_scope.dart';
 import '../../l10n.dart';
 import '../../open_link.dart';
 import '../../router/app_router.dart';
+import '../../stream_listenable.dart';
 
-/// Pro, theme, language, usage data, ad privacy, links and the app's
+/// Account, Pro, theme, language, usage data, ad privacy, links and the app's
 /// version. A link row shows only when its `.env` value is set.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -24,16 +26,20 @@ class SettingsScreen extends StatelessWidget {
     final env = services.env;
     final ads = services.ads;
     final purchases = services.purchases;
+    final auth = services.auth;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListenableBuilder(
         listenable: Listenable.merge([
           settings,
-          _StreamListenable(ads.changes),
-          _StreamListenable(purchases.proChanges),
+          StreamListenable(ads.changes),
+          StreamListenable(purchases.proChanges),
+          StreamListenable(auth.userChanges),
         ]),
         builder: (context, _) => ListView(
           children: [
+            if (services.features.isOn(Feature.account))
+              _AccountTile(user: auth.currentUser),
             if (services.features.isOn(Feature.purchases))
               ListTile(
                 leading: const Icon(Icons.workspace_premium_outlined),
@@ -169,26 +175,27 @@ Future<({T value})?> _pick<T>(
   ),
 );
 
-/// Tells listeners each time [stream] fires. Listens only while it has a
-/// listener.
-class _StreamListenable extends ChangeNotifier {
-  _StreamListenable(this.stream);
+/// Sign in, or the signed-in user's email, which opens the account.
+class _AccountTile extends StatelessWidget {
+  const _AccountTile({required this.user});
 
-  final Stream<Object?> stream;
-  StreamSubscription<Object?>? _subscription;
+  final AppUser? user;
 
   @override
-  void addListener(VoidCallback listener) {
-    super.addListener(listener);
-    _subscription ??= stream.listen((_) => notifyListeners());
-  }
-
-  @override
-  void removeListener(VoidCallback listener) {
-    super.removeListener(listener);
-    if (!hasListeners) {
-      unawaited(_subscription?.cancel());
-      _subscription = null;
-    }
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final user = this.user;
+    return user == null
+        ? ListTile(
+            leading: const Icon(Icons.login),
+            title: Text(l10n.settingsSignIn),
+            onTap: () => context.push(AppRoutes.signIn),
+          )
+        : ListTile(
+            leading: const Icon(Icons.account_circle_outlined),
+            title: Text(l10n.settingsAccount),
+            subtitle: user.email.isEmpty ? null : Text(user.email),
+            onTap: () => context.push(AppRoutes.account),
+          );
   }
 }
