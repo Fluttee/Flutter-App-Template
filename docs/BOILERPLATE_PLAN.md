@@ -111,7 +111,14 @@ Each phase builds, passes its tests and lands in small commits.
 - [x] FCM push: token always, `send-push` Edge Function when Supabase is on
 - [ ] Check push on devices with a real Firebase project: the APNs key,
       a push in the foreground and background, a tap that opens its route
-- [ ] Later, when an app needs them: onboarding, app links, quick actions
+- [x] App icon shortcuts (quick_actions)
+- [x] App links on the app's domain (app_links, `landing/.well-known`)
+- [x] Firebase In-App Messaging on Home's `home_open` trigger
+- [x] Feedback with the app version, OS and device model
+- [x] No connection bar (connectivity_plus)
+- [x] Welcome pages on the first start
+- [ ] Check on devices: a real app link with the domain's files, an IAM
+      campaign, the Vietnamese shortcut titles on iOS
 
 ### Phase 6: tooling
 
