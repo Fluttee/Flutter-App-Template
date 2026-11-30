@@ -2,8 +2,11 @@
 // handler.ts; this file only wires it for this host.
 // Deploy: `supabase functions deploy delete-account` (config.toml turns the
 // gateway's JWT check off: the token is checked in supabase.ts).
+// With Sign in with Apple, set APPLE_TEAM_ID, APPLE_KEY_ID,
+// APPLE_PRIVATE_KEY and APPLE_BUNDLE_ID as function secrets (README).
 
 import { publishableKey, serviceKey } from '../_shared/supabase_keys.ts'
+import { appleConfigFromEnv, createApple } from './apple.ts'
 import { createDeleteAccount, json } from './handler.ts'
 import { createSupabase } from './supabase.ts'
 
@@ -13,12 +16,16 @@ function handler(): ((req: Request) => Promise<Response>) | null {
   const apiKey = publishableKey()
   const secretKey = serviceKey()
   if (!url || !apiKey || !secretKey) {
-    console.error('delete-account is not configured: a Supabase key is missing')
+    console.error(
+      'delete-account is not configured: a Supabase key is missing',
+    )
     return null
   }
-  return createDeleteAccount(
-    createSupabase({ url, apiKey, serviceKey: secretKey }),
-  )
+  const apple = appleConfigFromEnv((name) => Deno.env.get(name))
+  return createDeleteAccount({
+    ...createSupabase({ url, apiKey, serviceKey: secretKey }),
+    apple: apple ? createApple(apple) : null,
+  })
 }
 
 const handle = handler()

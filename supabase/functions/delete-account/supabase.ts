@@ -2,6 +2,7 @@
 // the caller's token, the Storage API removes the photos and the Auth admin
 // API deletes the user, both with the secret key.
 
+import { jwtClaims } from '../_shared/jwt.ts'
 import { timedFetch } from '../_shared/timed_fetch.ts'
 import type { Admin, Auth, Avatars, Caller } from './handler.ts'
 
@@ -12,21 +13,6 @@ export interface SupabaseConfig {
   /** The secret (service role) key. Never sent to an app. */
   serviceKey: string
   fetch?: typeof fetch
-}
-
-/** The claims of [token], without checking it. */
-export function jwtClaims(token: string): Record<string, unknown> | null {
-  const part = token.split('.')[1]
-  if (!part) return null
-  try {
-    const base64 = part.replace(/-/g, '+').replace(/_/g, '/')
-    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4)
-    const bytes = Uint8Array.from(atob(padded), (c) => c.charCodeAt(0))
-    const claims = JSON.parse(new TextDecoder().decode(bytes))
-    return typeof claims === 'object' && claims !== null ? claims : null
-  } catch {
-    return null
-  }
 }
 
 /** The sign-ins the app makes: an email code (`otp`) and a Google or
@@ -55,6 +41,24 @@ export function signedInAt(claims: Record<string, unknown>): number | null {
     }
   }
   return latest
+}
+
+/** The Apple user ids (`sub`) among a user's [identities], as the Auth API
+ *  sends them: `id` (the provider's id) and `identity_data.sub`, not
+ *  `identity_id`. A fresh code for one of them stands in for a sign-in,
+ *  which holds while manual identity linking stays off
+ *  (`enable_manual_linking`): with it on, a stolen token could link the
+ *  thief's Apple ID. */
+export function appleIds(identities: unknown): string[] {
+  if (!Array.isArray(identities)) return []
+  const ids = new Set<string>()
+  for (const identity of identities) {
+    if (identity?.provider !== 'apple') continue
+    for (const id of [identity.id, identity.identity_data?.sub]) {
+      if (typeof id === 'string' && id.length > 0) ids.add(id)
+    }
+  }
+  return [...ids]
 }
 
 /** Files one list call returns; a user keeps one photo, so one is enough. */
@@ -96,7 +100,11 @@ export function createSupabase(config: SupabaseConfig): {
         ) {
           return null
         }
-        return { id: user.id, signedInAt: signedInAt(claims) }
+        return {
+          id: user.id,
+          signedInAt: signedInAt(claims),
+          appleIds: appleIds(user.identities),
+        }
       },
     },
 

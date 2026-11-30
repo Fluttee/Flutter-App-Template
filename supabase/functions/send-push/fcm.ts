@@ -1,6 +1,7 @@
 // FCM HTTP v1 over plain fetch: a service account signs a JWT (RS256, with
 // WebCrypto), Google trades it for an access token, kept until it expires.
 
+import { base64url, pemBytes } from '../_shared/jwt.ts'
 import { timedFetch } from '../_shared/timed_fetch.ts'
 import type { Fcm, PushMessage, SendResult } from './handler.ts'
 
@@ -46,27 +47,6 @@ const GOOGLE_TOKEN_URI = 'https://oauth2.googleapis.com/token'
 
 /** The longest wait before the one retry of a busy answer. */
 const MAX_RETRY_WAIT_MS = 2000
-
-function base64url(bytes: Uint8Array | string): string {
-  const data = typeof bytes === 'string'
-    ? new TextEncoder().encode(bytes)
-    : bytes
-  let text = ''
-  for (const byte of data) text += String.fromCharCode(byte)
-  return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-}
-
-function pemBytes(pem: string): Uint8Array<ArrayBuffer> {
-  const body = atob(
-    pem
-      .replace(/-----(BEGIN|END) PRIVATE KEY-----/g, '')
-      .replace(/\\n/g, '')
-      .replace(/\s+/g, ''),
-  )
-  const bytes = new Uint8Array(body.length)
-  for (let i = 0; i < body.length; i++) bytes[i] = body.charCodeAt(i)
-  return bytes
-}
 
 /** The FCM error code of an answer's body, if it gives one. */
 function fcmErrorCode(body: unknown): string | null {

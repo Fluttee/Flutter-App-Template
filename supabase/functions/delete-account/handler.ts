@@ -3,7 +3,10 @@
 // The profile goes with the user (`on delete cascade`, supabase/migrations).
 // Only within MAX_SIGN_IN_AGE_S of a sign-in, so a phone left signed in is
 // not enough: the app asks the user to sign in again and retries.
-// No provider import: auth, storage and the admin call come in as
+// An Apple user's app sends a fresh code from Apple's sheet (`apple_code`):
+// its tokens are revoked (App Store guideline 5.1.1(v)), and the code,
+// valid five minutes, counts as signing in again.
+// No provider import: auth, storage, Apple and the admin call come in as
 // interfaces, wired by index.ts, so the tests run without a network.
 
 /** The caller, from a token the server has checked. */
@@ -13,6 +16,25 @@ export interface Caller {
    *  `amr` timestamp); null when the token does not say. A token refresh
    *  keeps it. */
   signedInAt: number | null
+  /** The `sub` of each Apple ID linked to the user. */
+  appleIds: readonly string[]
+}
+
+/** The user's Apple tokens, from an authorization code. */
+export interface AppleGrant {
+  /** The Apple ID the code is for. */
+  sub: string
+  token: string
+  tokenType: 'refresh_token' | 'access_token'
+}
+
+export interface Apple {
+  /** Trades a code from the app's Apple sheet for tokens; null, logged,
+   *  when Apple refuses the code or the setup (a retry would not help).
+   *  Throws when Apple could not be reached or is down. */
+  exchange(code: string): Promise<AppleGrant | null>
+  /** Revokes the grant's token. Throws when Apple refused. */
+  revoke(grant: AppleGrant): Promise<void>
 }
 
 export interface Auth {
@@ -35,6 +57,8 @@ export interface DeleteAccountDeps {
   auth: Auth
   avatars: Avatars
   admin: Admin
+  /** Null when the APPLE_* secrets are not set: a code is then ignored. */
+  apple?: Apple | null
   /** Milliseconds since the epoch; [Date.now] unless given (tests). */
   now?: () => number
 }
@@ -68,7 +92,7 @@ function bearer(req: Request): string | null {
 }
 
 export function createDeleteAccount(deps: DeleteAccountDeps) {
-  const { auth, avatars, admin } = deps
+  const { auth, avatars, admin, apple } = deps
   const now = deps.now ?? Date.now
 
   return async (req: Request): Promise<Response> => {
@@ -89,10 +113,36 @@ export function createDeleteAccount(deps: DeleteAccountDeps) {
     if (body?.action !== 'delete_account') {
       return json({ error: 'bad_request' }, 400)
     }
+    const code = typeof body.apple_code === 'string' && body.apple_code
+      ? body.apple_code
+      : null
+    let grant: AppleGrant | null = null
+    if (code !== null && !apple) {
+      console.error('delete-account: APPLE_* secrets not set, token kept')
+    } else if (code !== null && apple) {
+      let exchanged: AppleGrant | null
+      try {
+        exchanged = await apple.exchange(code)
+      } catch (error) {
+        console.error('delete-account: Apple code not traded:', String(error))
+        return json({ error: 'apple_failed' }, 502)
+      }
+      // No token (a refused code or setup), or the phone's Apple ID is not
+      // the account's: nothing to revoke here, and no proof of a sign-in.
+      // The age check decides, so the user can still delete (TN3194).
+      if (exchanged && caller.appleIds.includes(exchanged.sub)) {
+        grant = exchanged
+      } else if (exchanged) {
+        console.error('delete-account: the code is for another Apple ID')
+      }
+    }
     const age = caller.signedInAt === null
       ? null
       : now() / 1000 - caller.signedInAt
-    if (age === null || age > MAX_SIGN_IN_AGE_S || age < -CLOCK_SKEW_S) {
+    if (
+      !grant &&
+      (age === null || age > MAX_SIGN_IN_AGE_S || age < -CLOCK_SKEW_S)
+    ) {
       return json({ error: 'reauth_required' }, 403)
     }
     // Photos first: once the user is gone, their token no longer works for
@@ -108,6 +158,18 @@ export function createDeleteAccount(deps: DeleteAccountDeps) {
     } catch (error) {
       console.error('delete-account: user not deleted:', String(error))
       return json({ error: 'delete_failed' }, 502)
+    }
+    // Once the user is gone, so a failed delete keeps a working Apple
+    // sign-in. Best effort, as TN3194 says.
+    if (grant && apple) {
+      try {
+        await apple.revoke(grant)
+      } catch (error) {
+        console.error(
+          'delete-account: Apple token not revoked:',
+          String(error),
+        )
+      }
     }
     // Once more, for an upload that landed in between. The storage policy
     // takes none once the profile is gone.

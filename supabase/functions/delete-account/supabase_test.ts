@@ -1,5 +1,5 @@
 import { assertEquals, assertRejects } from '@std/assert'
-import { createSupabase, signedInAt } from './supabase.ts'
+import { appleIds, createSupabase, signedInAt } from './supabase.ts'
 
 const ID = '0f5d6a7e-3c1b-4c2d-9e8f-1a2b3c4d5e6f'
 
@@ -38,6 +38,16 @@ function supabase(doFetch: typeof fetch) {
   })
 }
 
+/** An identity as `GET /auth/v1/user` sends it. */
+const appleIdentity = {
+  identity_id: '9b2c1d0e-1111-4222-8333-444455556666',
+  id: 'a.1',
+  user_id: ID,
+  identity_data: { sub: 'a.1', email: 'email@example.com' },
+  provider: 'apple',
+  created_at: '2026-11-30T00:00:00Z',
+}
+
 Deno.test('signedInAt is the latest amr timestamp', () => {
   assertEquals(
     signedInAt({
@@ -62,10 +72,16 @@ Deno.test('signedInAt is the latest amr timestamp', () => {
 
 Deno.test('the Auth server checks the token', async () => {
   const jwt = token({ sub: ID, amr: [{ method: 'otp', timestamp: 7 }] })
-  const { calls, doFetch } = fakeFetch([Response.json({ id: ID })])
+  const { calls, doFetch } = fakeFetch([
+    Response.json({
+      id: ID,
+      identities: [appleIdentity],
+    }),
+  ])
   assertEquals(await supabase(doFetch).auth.caller(jwt), {
     id: ID,
     signedInAt: 7,
+    appleIds: ['a.1'],
   })
   assertEquals(calls[0].url, 'https://ref.supabase.co/auth/v1/user')
   assertEquals(calls[0].auth, `Bearer ${jwt}`)
@@ -128,4 +144,17 @@ Deno.test('deletes the user, already gone is fine', async () => {
     `https://ref.supabase.co/auth/v1/admin/users/${ID}`,
   )
   assertEquals(calls[0].method, 'DELETE')
+})
+
+Deno.test('appleIds reads the Apple identities only', () => {
+  assertEquals(
+    appleIds([
+      { ...appleIdentity, provider: 'google', id: 'g.1' },
+      appleIdentity,
+      { provider: 'apple', identity_data: { sub: 'a.2' } },
+      null,
+    ]),
+    ['a.1', 'a.2'],
+  )
+  assertEquals(appleIds(undefined), [])
 })
