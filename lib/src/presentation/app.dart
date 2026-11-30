@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -32,11 +34,37 @@ class _AppState extends State<App> {
   late final GoRouter _router = createAppRouter(
     initialLocation: widget.initialLocation,
   );
+  String? _lastScreen;
+
+  @override
+  void initState() {
+    super.initState();
+    _router.routerDelegate.addListener(_logScreen);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _logScreen());
+  }
 
   @override
   void dispose() {
+    _router.routerDelegate.removeListener(_logScreen);
     _router.dispose();
     super.dispose();
+  }
+
+  /// Logs the route pattern (`/settings`), never the location, which can
+  /// hold ids.
+  void _logScreen() {
+    final String? screen;
+    try {
+      screen = _router.state.fullPath;
+    } on Object catch (_) {
+      // No match, for example an unknown deep link.
+      return;
+    }
+    if (!mounted || screen == null || screen == _lastScreen) {
+      return;
+    }
+    _lastScreen = screen;
+    unawaited(widget.services.analytics.logScreen(screen));
   }
 
   @override

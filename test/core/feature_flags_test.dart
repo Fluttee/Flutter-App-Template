@@ -57,11 +57,14 @@ void main() {
       });
       expect(env.feedbackUrl, 'mailto:email@example.com');
       expect(env.privacyUrl, isEmpty);
-      expect(env.configuredFeatures, {Feature.feedback});
+      expect(env.configuredFeatures, contains(Feature.feedback));
     });
 
-    test('an empty env configures nothing', () {
-      expect(AppEnv.empty.configuredFeatures, isEmpty);
+    test('an empty env configures only features with no .env keys', () {
+      expect(AppEnv.empty.configuredFeatures, {
+        Feature.usageData,
+        Feature.remoteConfig,
+      });
     });
   });
 }

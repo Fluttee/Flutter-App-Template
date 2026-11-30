@@ -1,5 +1,7 @@
 import 'package:flutter_app_template/src/core/env/app_env.dart';
+import 'package:flutter_app_template/src/core/features/feature.dart';
 import 'package:flutter_app_template/src/core/features/feature_flags.dart';
+import 'package:flutter_app_template/src/domain/usage/analytics.dart';
 import 'package:flutter_app_template/src/presentation/router/app_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,6 +60,26 @@ void main() {
     expect(find.text('Terms of use'), findsNothing);
   });
 
+  testWidgets('logs each screen by its route pattern', (tester) async {
+    final analytics = MemoryAnalytics();
+    await pumpTestApp(tester, services: testServices(analytics: analytics));
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(analytics.screens, ['/', '/settings', '/']);
+  });
+
+  testWidgets('the usage data switch saves the choice', (tester) async {
+    final settings = await pumpTestApp(tester, location: AppRoutes.settings);
+    expect(settings.shareUsageData, isTrue);
+
+    await tester.tap(find.text('Share usage data'));
+    await tester.pumpAndSettle();
+    expect(settings.shareUsageData, isFalse);
+  });
+
   testWidgets('Dev tools lists the features and why they are off', (
     tester,
   ) async {
@@ -69,6 +91,9 @@ void main() {
       ),
     );
     expect(find.text('feedback'), findsOneWidget);
-    expect(find.text('Off in appFeatures'), findsOneWidget);
+    expect(
+      find.text('Off in appFeatures'),
+      findsNWidgets(Feature.values.length),
+    );
   });
 }

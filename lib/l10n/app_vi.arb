@@ -13,6 +13,8 @@
   "settingsFeedback": "Gửi góp ý",
   "settingsPrivacy": "Chính sách quyền riêng tư",
   "settingsTerms": "Điều khoản sử dụng",
+  "settingsUsageData": "Chia sẻ dữ liệu sử dụng",
+  "settingsUsageDataHint": "Báo cáo lỗi và thống kê sử dụng.",
   "settingsVersion": "Phiên bản",
   "settingsDevTools": "Công cụ dev",
   "linkOpenFailed": "Không mở được liên kết.",

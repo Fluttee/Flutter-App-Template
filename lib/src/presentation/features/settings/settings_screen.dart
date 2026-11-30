@@ -8,8 +8,8 @@ import '../../l10n.dart';
 import '../../open_link.dart';
 import '../../router/app_router.dart';
 
-/// Theme, language, links and the app's version. A link row shows only
-/// when its `.env` value is set.
+/// Theme, language, usage data, links and the app's version. A link row
+/// shows only when its `.env` value is set.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -65,6 +65,14 @@ class SettingsScreen extends StatelessWidget {
                 }
               },
             ),
+            if (settings.usageDataAvailable)
+              SwitchListTile(
+                secondary: const Icon(Icons.insights_outlined),
+                title: Text(l10n.settingsUsageData),
+                subtitle: Text(l10n.settingsUsageDataHint),
+                value: settings.shareUsageData,
+                onChanged: (share) => settings.setShareUsageData(share: share),
+              ),
             const Divider(),
             if (services.features.isOn(Feature.feedback))
               ListTile(

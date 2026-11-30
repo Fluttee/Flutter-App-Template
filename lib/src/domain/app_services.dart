@@ -1,6 +1,11 @@
 import '../core/env/app_env.dart';
 import '../core/features/feature_flags.dart';
+import 'remote/remote_values.dart';
 import 'settings/settings_store.dart';
+import 'usage/analytics.dart';
+import 'usage/crash_reporter.dart';
+import 'usage/performance_tracer.dart';
+import 'usage/usage_collector.dart';
 
 /// Every service the app uses, made once at start by `createAppServices`.
 /// Screens reach it through `AppScope`, or a Bloc `RepositoryProvider` or
@@ -11,6 +16,10 @@ class AppServices {
     required this.features,
     required this.settingsStore,
     this.appVersion = '',
+    this.analytics = const NoAnalytics(),
+    this.crashReporter = const NoCrashReporter(),
+    this.performanceTracer = const NoPerformanceTracer(),
+    this.remoteValues = const NoRemoteValues(),
   });
 
   final AppEnv env;
@@ -19,4 +28,16 @@ class AppServices {
 
   /// The app's version and build, like `1.2.0 (12)`. Empty when unknown.
   final String appVersion;
+
+  final Analytics analytics;
+  final CrashReporter crashReporter;
+  final PerformanceTracer performanceTracer;
+  final RemoteValues remoteValues;
+
+  /// What the "Share usage data" switch turns on and off.
+  List<UsageCollector> get usageCollectors => [
+    analytics,
+    crashReporter,
+    performanceTracer,
+  ];
 }

@@ -28,6 +28,9 @@ class DevToolsScreen extends StatelessWidget {
             ListTile(
               dense: true,
               title: Text(feature.name),
+              subtitle: feature.remoteSwitch
+                  ? Text('Remote Config: ${feature.remoteOffKey}')
+                  : null,
               trailing: Text(_stateText(features.stateOf(feature))),
             ),
           const Divider(),
@@ -46,6 +49,6 @@ class DevToolsScreen extends StatelessWidget {
 String _stateText(FeatureState state) => switch (state) {
   FeatureState.on => 'On',
   FeatureState.offInCode => 'Off in appFeatures',
-  FeatureState.missingConfig => 'Off: .env value empty',
+  FeatureState.missingConfig => 'Off: no config (.env, Firebase)',
   FeatureState.offRemotely => 'Off by Remote Config',
 };

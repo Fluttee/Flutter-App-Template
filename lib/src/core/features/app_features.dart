@@ -5,4 +5,13 @@ import 'feature.dart';
 ///
 /// Remove what the app does not use, then remove its packages and native
 /// parts before the first release (FEATURES.md).
-const appFeatures = <Feature>{Feature.feedback};
+const appFeatures = <Feature>{
+  Feature.feedback,
+  Feature.usageData,
+  Feature.remoteConfig,
+};
+
+/// "Share usage data" before the user picks. On is a legal choice in many
+/// places, but the EEA, the UK and similar places usually need opt-in: the
+/// app owner decides, and the privacy policy says which.
+const usageDataOnByDefault = true;

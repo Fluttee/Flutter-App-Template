@@ -1,0 +1,50 @@
+import 'usage_collector.dart';
+
+/// Counts screens and events. Names and values are fixed by the app, never
+/// user content: they reach a third party.
+abstract interface class Analytics implements UsageCollector {
+  /// [name] is a route pattern such as `/settings`, never a location with
+  /// ids. Never throws.
+  Future<void> logScreen(String name);
+
+  /// Never throws.
+  Future<void> logEvent(String name, [Map<String, Object> params = const {}]);
+}
+
+/// Counts nothing: Firebase off, desktop, tests.
+class NoAnalytics implements Analytics {
+  const NoAnalytics();
+
+  @override
+  Future<void> setEnabled({required bool enabled}) async {}
+
+  @override
+  Future<void> logScreen(String name) async {}
+
+  @override
+  Future<void> logEvent(
+    String name, [
+    Map<String, Object> params = const {},
+  ]) async {}
+}
+
+/// Keeps what it is given, for tests.
+class MemoryAnalytics implements Analytics {
+  bool? enabled;
+  final screens = <String>[];
+  final events = <({String name, Map<String, Object> params})>[];
+
+  @override
+  Future<void> setEnabled({required bool enabled}) async {
+    this.enabled = enabled;
+  }
+
+  @override
+  Future<void> logScreen(String name) async => screens.add(name);
+
+  @override
+  Future<void> logEvent(
+    String name, [
+    Map<String, Object> params = const {},
+  ]) async => events.add((name: name, params: params));
+}
