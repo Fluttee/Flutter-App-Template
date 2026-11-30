@@ -10,12 +10,29 @@ enum Feature {
 
   /// Remote Config: switches features off without a release. Needs
   /// Firebase.
-  remoteConfig(needsFirebase: true, remoteSwitch: false);
+  remoteConfig(needsFirebase: true, remoteSwitch: false),
 
-  const Feature({this.needsFirebase = false, this.remoteSwitch = true});
+  /// AdMob banner, interstitial, rewarded and native ads, with Google's
+  /// consent form and, on iOS, the tracking prompt. Android and iOS only.
+  /// Sample ads until the `ADMOB_*` ids are set.
+  ads(mobileOnly: true),
+
+  /// Pro through RevenueCat: a paywall, and no ads while Pro. Android and
+  /// iOS only. Needs the platform's key (`REVENUECAT_ANDROID_KEY` or
+  /// `REVENUECAT_IOS_KEY`), `PRIVACY_URL` and `TERMS_URL`.
+  purchases(mobileOnly: true);
+
+  const Feature({
+    this.needsFirebase = false,
+    this.remoteSwitch = true,
+    this.mobileOnly = false,
+  });
 
   /// Off when Firebase did not start (its config files are missing).
   final bool needsFirebase;
+
+  /// Off on web and desktop: its SDK runs on Android and iOS only.
+  final bool mobileOnly;
 
   /// Remote Config can switch it off with [remoteOffKey].
   final bool remoteSwitch;

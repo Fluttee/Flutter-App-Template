@@ -1,5 +1,7 @@
 import '../core/env/app_env.dart';
 import '../core/features/feature_flags.dart';
+import 'ads/ad_service.dart';
+import 'purchases/purchase_service.dart';
 import 'remote/remote_values.dart';
 import 'settings/settings_store.dart';
 import 'usage/analytics.dart';
@@ -20,6 +22,8 @@ class AppServices {
     this.crashReporter = const NoCrashReporter(),
     this.performanceTracer = const NoPerformanceTracer(),
     this.remoteValues = const NoRemoteValues(),
+    this.ads = const NoAds(),
+    this.purchases = const NoPurchases(),
   });
 
   final AppEnv env;
@@ -33,6 +37,8 @@ class AppServices {
   final CrashReporter crashReporter;
   final PerformanceTracer performanceTracer;
   final RemoteValues remoteValues;
+  final AdService ads;
+  final PurchaseService purchases;
 
   /// What the "Share usage data" switch turns on and off.
   List<UsageCollector> get usageCollectors => [

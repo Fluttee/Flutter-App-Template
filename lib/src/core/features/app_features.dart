@@ -9,7 +9,12 @@ const appFeatures = <Feature>{
   Feature.feedback,
   Feature.usageData,
   Feature.remoteConfig,
+  Feature.ads,
+  Feature.purchases,
 };
+
+/// The least time between two interstitial ads.
+const interstitialGap = Duration(minutes: 3);
 
 /// "Share usage data" before the user picks. On is a legal choice in many
 /// places, but the EEA, the UK and similar places usually need opt-in: the

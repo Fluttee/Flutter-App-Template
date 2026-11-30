@@ -7,7 +7,8 @@ enum FeatureState {
   /// Left out of `appFeatures`.
   offInCode,
 
-  /// A `.env` value it needs is empty, or Firebase did not start.
+  /// A `.env` value it needs is empty, Firebase did not start, or the
+  /// platform has no SDK for it.
   missingConfig,
 
   /// Switched off by Remote Config.
@@ -15,7 +16,7 @@ enum FeatureState {
 }
 
 /// Which features run: each one must be in [enabled] (`appFeatures`), have
-/// its config ([configured]: `.env`, Firebase), and not be switched off remotely
+/// its config ([configured]: `.env`, Firebase, the platform), and not be switched off remotely
 /// ([remoteOff]). Remote Config can only switch a feature off.
 class FeatureFlags {
   const FeatureFlags({

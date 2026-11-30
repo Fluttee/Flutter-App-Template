@@ -61,10 +61,33 @@ void main() {
     });
 
     test('an empty env configures only features with no .env keys', () {
+      // Ads run on Google's sample ids until the real ones are set.
       expect(AppEnv.empty.configuredFeatures, {
         Feature.usageData,
         Feature.remoteConfig,
+        Feature.ads,
       });
+    });
+
+    test('reads the AdMob and RevenueCat keys', () {
+      final env = AppEnv.fromMap(const {
+        'ADMOB_IOS_APP_ID': ' ca-app-pub-1234567890123456~1234567890 ',
+        'REVENUECAT_IOS_KEY': 'appl_x',
+        'REVENUECAT_ENTITLEMENT': '',
+      });
+      expect(env.configuredFeatures, isNot(contains(Feature.purchases)));
+      final withLinks = AppEnv.fromMap(const {
+        'REVENUECAT_IOS_KEY': 'appl_x',
+        'PRIVACY_URL': 'https://example.com/privacy',
+        'TERMS_URL': 'https://example.com/terms',
+      });
+      expect(withLinks.configuredFeatures, contains(Feature.purchases));
+      expect(
+        env.adMobValue('ADMOB_IOS_APP_ID'),
+        'ca-app-pub-1234567890123456~1234567890',
+      );
+      expect(env.adMobValue('ADMOB_IOS_BANNER_ID'), isEmpty);
+      expect(env.proEntitlement, 'pro');
     });
   });
 }

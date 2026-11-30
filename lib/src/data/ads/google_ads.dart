@@ -1,0 +1,666 @@
+import 'dart:async';
+
+import 'package:clock/clock.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+
+import '../../core/ads/ad_mob_ids.dart';
+import '../../domain/ads/ad_service.dart';
+
+/// A loaded banner or native ad: `child` goes in the tree once, at `size`
+/// for a banner. The caller disposes it after taking it out of the tree.
+typedef LoadedAd = ({Widget child, Size size, VoidCallback dispose});
+
+enum _Consent {
+  completed,
+  failed,
+  timedOut,
+
+  /// Timed out with the form on screen: the user is still reading it.
+  formOpen,
+}
+
+/// `google_mobile_ads` on Android and iOS. Google's order: consent first,
+/// the iOS tracking prompt second, the SDK last. Nothing is requested
+/// before consent allows it.
+class GoogleAds implements AdService {
+  GoogleAds({
+    required this.ids,
+    required this.interstitialGap,
+    this.testDeviceIds = const [],
+  });
+
+  final AdMobIds ids;
+
+  /// The least time between two interstitials.
+  final Duration interstitialGap;
+
+  /// Devices that get test ads from the real units: the hashed ids the SDK
+  /// logs on the first request.
+  final List<String> testDeviceIds;
+
+  /// The tracking prompt in `AppDelegate.swift`: no ATT package builds with
+  /// Swift Package Manager.
+  static const attChannel = MethodChannel('app/att');
+  static const _consentTimeout = Duration(seconds: 10);
+  static const _loadTimeout = Duration(seconds: 30);
+  static const _retryInterval = Duration(minutes: 1);
+
+  final _changes = StreamController<void>.broadcast();
+  AdStatus _status = AdStatus.off;
+  bool _privacyOptionsRequired = false;
+  bool _removed = false;
+
+  bool _starting = false;
+
+  /// [start] was called: the screen that asks for consent is up.
+  bool _startRequested = false;
+  bool _consentPending = false;
+  bool _retryAfterConsent = false;
+  int _nextConsentId = 0;
+  int? _activeConsentId;
+  bool _disposed = false;
+  DateTime? _lastRetryAt;
+  AppLifecycleListener? _lifecycle;
+  Completer<void>? _appActive;
+
+  InterstitialAd? _interstitial;
+  Future<void>? _interstitialLoad;
+  DateTime? _lastInterstitialAt;
+  RewardedAd? _rewarded;
+  Future<void>? _rewardedLoad;
+
+  @override
+  AdStatus get status => _removed ? AdStatus.off : _status;
+
+  @override
+  bool get privacyOptionsRequired => _privacyOptionsRequired;
+
+  @override
+  bool get removed => _removed;
+
+  @override
+  Stream<void> get changes => _changes.stream;
+
+  bool get _ready => !_disposed && status == AdStatus.ready;
+
+  void _setStatus(AdStatus value) {
+    if (_disposed || value == _status) {
+      return;
+    }
+    _status = value;
+    _changes.add(null);
+  }
+
+  @override
+  void setRemoved({required bool removed}) {
+    if (_disposed || removed == _removed) {
+      return;
+    }
+    _removed = removed;
+    if (removed) {
+      _dropFullScreenAds();
+    } else if (_status == AdStatus.ready) {
+      _preload();
+    } else if (_status == AdStatus.off && _startRequested) {
+      // Pro ended (expired, refunded) after a start that Pro skipped.
+      unawaited(start());
+    }
+    _changes.add(null);
+  }
+
+  @override
+  Future<void> start() async {
+    _startRequested = true;
+    if (_disposed ||
+        _removed ||
+        _starting ||
+        _consentPending ||
+        _status == AdStatus.ready) {
+      return;
+    }
+    _starting = true;
+    _setStatus(AdStatus.starting);
+    _lifecycle ??= AppLifecycleListener(onResume: _resumed);
+    try {
+      await _waitUntilAppIsActive();
+      if (_disposed) {
+        return;
+      }
+      final consent = await _requestConsent();
+      if (_disposed) {
+        return;
+      }
+      switch (consent) {
+        case _Consent.formOpen:
+          // Still starting: when the form closes, the start runs again.
+          return;
+        case _Consent.timedOut:
+          _setStatus(AdStatus.unavailable);
+          return;
+        case _Consent.completed || _Consent.failed:
+          break;
+      }
+      // Also when consent does not allow ads: the user can change it then.
+      await _readPrivacyOptionsRequirement();
+      // Something may have covered the app while the form was up.
+      await _waitUntilAppIsActive();
+      if (_disposed) {
+        return;
+      }
+      // Also when consent failed (no privacy message set up in AdMob):
+      // otherwise iOS never shows the prompt.
+      await _requestTracking();
+      if (_disposed) {
+        return;
+      }
+      if (!await ConsentInformation.instance.canRequestAds()) {
+        _setStatus(AdStatus.unavailable);
+        return;
+      }
+      if (testDeviceIds.isNotEmpty) {
+        await MobileAds.instance.updateRequestConfiguration(
+          RequestConfiguration(testDeviceIds: testDeviceIds),
+        );
+      }
+      await MobileAds.instance.initialize();
+      _setStatus(AdStatus.ready);
+      _preload();
+    } on Object catch (error) {
+      debugPrint('Ads did not start: $error');
+      _setStatus(AdStatus.unavailable);
+    } finally {
+      _starting = false;
+      if (_retryAfterConsent) {
+        _retryAfterConsent = false;
+        unawaited(start());
+      }
+    }
+  }
+
+  /// iOS drops the tracking prompt and UMP cannot show its form while the
+  /// app is inactive, for example under a call or the control center.
+  Future<void> _waitUntilAppIsActive() {
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state == null || state == AppLifecycleState.resumed) {
+      return Future.value();
+    }
+    return (_appActive ??= Completer<void>()).future;
+  }
+
+  void _resumed() {
+    final appActive = _appActive;
+    _appActive = null;
+    appActive?.complete();
+    unawaited(_retryIfUnavailable());
+  }
+
+  /// A start without network ends unavailable: try again when the app
+  /// comes back, at most once a minute.
+  Future<void> _retryIfUnavailable() async {
+    if (_status != AdStatus.unavailable || _starting || _consentPending) {
+      return;
+    }
+    final now = clock.now();
+    final last = _lastRetryAt;
+    if (last != null && now.difference(last) < _retryInterval) {
+      return;
+    }
+    _lastRetryAt = now;
+    await start();
+  }
+
+  /// UMP: updates the consent info, then shows the form when the user's
+  /// region needs one. Gives up after [_consentTimeout]; a form still on
+  /// screen then starts the ads again once it closes.
+  Future<_Consent> _requestConsent() {
+    final completer = Completer<_Consent>();
+    final id = ++_nextConsentId;
+    _activeConsentId = id;
+    _consentPending = true;
+    var callbackActive = true;
+    var formStarted = false;
+    var timedOut = false;
+
+    bool current() => _activeConsentId == id;
+
+    void clear() {
+      if (current()) {
+        _consentPending = false;
+        _activeConsentId = null;
+      }
+    }
+
+    void finish() {
+      if (!current()) {
+        return;
+      }
+      clear();
+      if (timedOut && !_disposed) {
+        if (_starting) {
+          _retryAfterConsent = true;
+        } else {
+          unawaited(start());
+        }
+      }
+    }
+
+    void completeWith(_Consent result) {
+      finish();
+      if (!completer.isCompleted) {
+        completer.complete(result);
+      }
+    }
+
+    try {
+      ConsentInformation.instance.requestConsentInfoUpdate(
+        ConsentRequestParameters(),
+        () async {
+          if (!callbackActive || _disposed) {
+            return;
+          }
+          formStarted = true;
+          try {
+            await ConsentForm.loadAndShowConsentFormIfRequired((_) {});
+            if (callbackActive && !_disposed && !completer.isCompleted) {
+              completer.complete(_Consent.completed);
+            }
+          } on Object {
+            if (callbackActive && !completer.isCompleted) {
+              completer.complete(_Consent.failed);
+            }
+          } finally {
+            finish();
+          }
+        },
+        (_) {
+          if (!callbackActive) {
+            if (!formStarted) {
+              clear();
+            }
+            return;
+          }
+          completeWith(_Consent.failed);
+        },
+      );
+    } on Object {
+      completeWith(_Consent.failed);
+    }
+    return completer.future.timeout(
+      _consentTimeout,
+      onTimeout: () {
+        timedOut = true;
+        callbackActive = false;
+        if (!formStarted) {
+          clear();
+          return _Consent.timedOut;
+        }
+        return _Consent.formOpen;
+      },
+    );
+  }
+
+  Future<void> _requestTracking() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
+      return;
+    }
+    try {
+      await attChannel.invokeMethod<int>('requestTrackingAuthorization');
+    } on MissingPluginException {
+      // Ads still start without it, with non-personalized ads.
+    } on PlatformException {
+      // The same.
+    }
+  }
+
+  Future<void> _readPrivacyOptionsRequirement() async {
+    bool required;
+    try {
+      required =
+          await ConsentInformation.instance
+              .getPrivacyOptionsRequirementStatus() ==
+          PrivacyOptionsRequirementStatus.required;
+    } on Object {
+      required = false;
+    }
+    if (!_disposed && required != _privacyOptionsRequired) {
+      _privacyOptionsRequired = required;
+      _changes.add(null);
+    }
+  }
+
+  @override
+  Future<void> showPrivacyOptions() async {
+    if (_disposed || !_privacyOptionsRequired) {
+      return;
+    }
+    try {
+      await ConsentForm.showPrivacyOptionsForm((_) {});
+      if (!_disposed) {
+        await _readPrivacyOptionsRequirement();
+      }
+      // Consent given now: the ads can start.
+      if (!_disposed && _status == AdStatus.unavailable) {
+        unawaited(start());
+      }
+    } on Object catch (error) {
+      debugPrint('Ad privacy options failed: $error');
+    }
+  }
+
+  /// A 320x50 banner, or null while not ready or when none fills. Never
+  /// throws.
+  Future<LoadedAd?> loadBanner() async {
+    if (!_ready) {
+      return null;
+    }
+    // The smallest standard banner: a steady height under the content.
+    const size = AdSize.banner;
+    final loaded = Completer<bool>();
+    final ad = BannerAd(
+      size: size,
+      adUnitId: ids.banner,
+      request: const AdRequest(),
+      listener: BannerAdListener(
+        onAdLoaded: (_) => _complete(loaded, value: true),
+        onAdFailedToLoad: (_, error) {
+          debugPrint('Banner did not load: ${error.message}');
+          _complete(loaded, value: false);
+        },
+      ),
+    );
+    return _finishLoad(
+      ad,
+      loaded,
+      () => AdWidget(ad: ad),
+      Size(size.width.toDouble(), size.height.toDouble()),
+    );
+  }
+
+  /// A native ad in Google's small template, in the given colors, or null
+  /// as [loadBanner]. Its size is the slot's to pick. Never throws.
+  Future<LoadedAd?> loadNative({
+    required Color background,
+    required Color text,
+    required Color secondaryText,
+    required Color accent,
+    required Color onAccent,
+    double cornerRadius = 0,
+  }) async {
+    if (!_ready) {
+      return null;
+    }
+    final loaded = Completer<bool>();
+    final ad = NativeAd(
+      adUnitId: ids.native,
+      request: const AdRequest(),
+      nativeTemplateStyle: NativeTemplateStyle(
+        templateType: TemplateType.small,
+        mainBackgroundColor: background,
+        cornerRadius: cornerRadius,
+        callToActionTextStyle: NativeTemplateTextStyle(
+          textColor: onAccent,
+          backgroundColor: accent,
+          style: NativeTemplateFontStyle.bold,
+        ),
+        primaryTextStyle: NativeTemplateTextStyle(
+          textColor: text,
+          backgroundColor: background,
+          style: NativeTemplateFontStyle.bold,
+        ),
+        secondaryTextStyle: NativeTemplateTextStyle(
+          textColor: secondaryText,
+          backgroundColor: background,
+        ),
+        tertiaryTextStyle: NativeTemplateTextStyle(
+          textColor: secondaryText,
+          backgroundColor: background,
+        ),
+      ),
+      listener: NativeAdListener(
+        onAdLoaded: (_) => _complete(loaded, value: true),
+        onAdFailedToLoad: (_, error) {
+          debugPrint('Native ad did not load: ${error.message}');
+          _complete(loaded, value: false);
+        },
+      ),
+    );
+    // A global key moves the view when its parents change instead of
+    // mounting the same ad twice.
+    return _finishLoad(
+      ad,
+      loaded,
+      () => AdWidget(key: GlobalKey(), ad: ad),
+      Size.zero,
+    );
+  }
+
+  Future<LoadedAd?> _finishLoad(
+    AdWithView ad,
+    Completer<bool> loaded,
+    Widget Function() view,
+    Size size,
+  ) async {
+    try {
+      await ad.load();
+      final filled = await loaded.future.timeout(
+        _loadTimeout,
+        onTimeout: () => false,
+      );
+      if (!filled || !_ready) {
+        unawaited(ad.dispose());
+        return null;
+      }
+      return (
+        child: view(),
+        size: size,
+        dispose: () => unawaited(ad.dispose()),
+      );
+    } on Object catch (error) {
+      debugPrint('Ad did not load: $error');
+      unawaited(ad.dispose());
+      return null;
+    }
+  }
+
+  static void _complete(Completer<bool> completer, {required bool value}) {
+    if (!completer.isCompleted) {
+      completer.complete(value);
+    }
+  }
+
+  void _preload() {
+    unawaited(_loadInterstitial());
+    unawaited(_loadRewarded());
+  }
+
+  @override
+  Future<bool> showInterstitial() async {
+    if (!_ready) {
+      return false;
+    }
+    final last = _lastInterstitialAt;
+    if (last != null && clock.now().difference(last) < interstitialGap) {
+      return false;
+    }
+    final ad = _interstitial;
+    if (ad == null) {
+      // None now: one is ready for the next time.
+      unawaited(_loadInterstitial());
+      return false;
+    }
+    _interstitial = null;
+    _lastInterstitialAt = clock.now();
+    var done = false;
+    void finish() {
+      if (done) {
+        return;
+      }
+      done = true;
+      unawaited(ad.dispose());
+      unawaited(_loadInterstitial());
+    }
+
+    ad.fullScreenContentCallback = FullScreenContentCallback<InterstitialAd>(
+      onAdDismissedFullScreenContent: (_) => finish(),
+      onAdFailedToShowFullScreenContent: (_, _) => finish(),
+    );
+    try {
+      await ad.show();
+      return true;
+    } on Object {
+      finish();
+      return false;
+    }
+  }
+
+  @override
+  Future<RewardResult> showRewarded() async {
+    if (_removed) {
+      return RewardResult.earned;
+    }
+    if (_disposed) {
+      return RewardResult.unavailable;
+    }
+    if (_status == AdStatus.unavailable) {
+      // Offline at start: try once more, while the user waits.
+      await _retryIfUnavailable().timeout(
+        const Duration(seconds: 10),
+        onTimeout: () {},
+      );
+    }
+    if (!_ready) {
+      return RewardResult.unavailable;
+    }
+    if (_rewarded == null) {
+      await _loadRewarded();
+    }
+    final ad = _rewarded;
+    if (ad == null || !_ready) {
+      return RewardResult.unavailable;
+    }
+    _rewarded = null;
+    final result = Completer<RewardResult>();
+    var earned = false;
+    var done = false;
+    void finish({bool failedToShow = false}) {
+      if (done) {
+        return;
+      }
+      done = true;
+      unawaited(ad.dispose());
+      if (!result.isCompleted) {
+        result.complete(
+          earned
+              ? RewardResult.earned
+              : failedToShow
+              ? RewardResult.unavailable
+              : RewardResult.notEarned,
+        );
+      }
+      unawaited(_loadRewarded());
+    }
+
+    ad.fullScreenContentCallback = FullScreenContentCallback<RewardedAd>(
+      onAdDismissedFullScreenContent: (_) => finish(),
+      onAdFailedToShowFullScreenContent: (_, _) => finish(failedToShow: true),
+    );
+    try {
+      await ad.show(onUserEarnedReward: (_, _) => earned = true);
+    } on Object {
+      finish(failedToShow: true);
+    }
+    return result.future;
+  }
+
+  Future<void> _loadInterstitial() {
+    if (!_ready || _interstitial != null) {
+      return Future.value();
+    }
+    return _interstitialLoad ??= _loadFullScreen(
+      (callback) => InterstitialAd.load(
+        adUnitId: ids.interstitial,
+        request: const AdRequest(),
+        adLoadCallback: InterstitialAdLoadCallback(
+          onAdLoaded: (ad) => callback(ad, () => _interstitial = ad),
+          onAdFailedToLoad: (_) => callback(null, null),
+        ),
+      ),
+      keep: () => _interstitial == null,
+    ).whenComplete(() => _interstitialLoad = null);
+  }
+
+  Future<void> _loadRewarded() {
+    if (!_ready || _rewarded != null) {
+      return Future.value();
+    }
+    return _rewardedLoad ??= _loadFullScreen(
+      (callback) => RewardedAd.load(
+        adUnitId: ids.rewarded,
+        request: const AdRequest(),
+        rewardedAdLoadCallback: RewardedAdLoadCallback(
+          onAdLoaded: (ad) => callback(ad, () => _rewarded = ad),
+          onAdFailedToLoad: (_) => callback(null, null),
+        ),
+      ),
+      keep: () => _rewarded == null,
+    ).whenComplete(() => _rewardedLoad = null);
+  }
+
+  /// `load` returns once the request is sent; the ad comes in a callback.
+  /// One that comes after the time limit, after a newer one or once ads
+  /// are off is disposed, not kept (it would leak).
+  Future<void> _loadFullScreen(
+    Future<void> Function(
+      void Function(AdWithoutView? ad, VoidCallback? store) callback,
+    )
+    request, {
+    required bool Function() keep,
+  }) async {
+    final arrived = Completer<void>();
+    void callback(AdWithoutView? ad, VoidCallback? store) {
+      if (ad != null) {
+        if (_ready && keep()) {
+          store!();
+        } else {
+          unawaited(ad.dispose());
+        }
+      }
+      if (!arrived.isCompleted) {
+        arrived.complete();
+      }
+    }
+
+    try {
+      await request(callback);
+      await arrived.future.timeout(_loadTimeout, onTimeout: () {});
+    } on Object catch (error) {
+      debugPrint('Full-screen ad did not load: $error');
+    }
+  }
+
+  void _dropFullScreenAds() {
+    unawaited(_interstitial?.dispose());
+    _interstitial = null;
+    unawaited(_rewarded?.dispose());
+    _rewarded = null;
+  }
+
+  @override
+  void dispose() {
+    if (_disposed) {
+      return;
+    }
+    _disposed = true;
+    _lifecycle?.dispose();
+    _lifecycle = null;
+    // Lets a start that waits for the app to be active finish.
+    final appActive = _appActive;
+    _appActive = null;
+    appActive?.complete();
+    _dropFullScreenAds();
+    unawaited(_changes.close());
+  }
+}
