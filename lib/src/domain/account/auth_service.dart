@@ -81,10 +81,11 @@ abstract interface class AuthService {
   /// Signs out on this device, even offline. Never throws.
   Future<void> signOut();
 
-  /// Deletes the account and its files, then signs out. Throws
+  /// Deletes the account and its files, then signs out. False when the user
+  /// closed the Apple sheet that comes first for an Apple account. Throws
   /// [AuthFailure]: [AuthFailureKind.reauthRequired] when the last sign-in
   /// is older than a few minutes, so a phone left signed in is not enough.
-  Future<void> deleteAccount();
+  Future<bool> deleteAccount();
 
   void dispose();
 }
@@ -124,7 +125,7 @@ class NoAuth implements AuthService {
   Future<void> signOut() async {}
 
   @override
-  Future<void> deleteAccount() async => throw _off;
+  Future<bool> deleteAccount() async => throw _off;
 
   @override
   void dispose() {}
@@ -143,6 +144,9 @@ class MemoryAuth implements AuthService {
 
   /// Whether the next [deleteAccount] asks to sign in again first.
   bool needsReauth = false;
+
+  /// Whether the next [deleteAccount] acts as if the Apple sheet was closed.
+  bool closeAppleSheet = false;
 
   /// Whether [deleteAccount] ran.
   bool deleted = false;
@@ -187,13 +191,18 @@ class MemoryAuth implements AuthService {
   Future<void> signOut() async => _set(null);
 
   @override
-  Future<void> deleteAccount() async {
+  Future<bool> deleteAccount() async {
+    if (closeAppleSheet) {
+      closeAppleSheet = false;
+      return false;
+    }
     if (needsReauth) {
       needsReauth = false;
       throw const AuthFailure(AuthFailureKind.reauthRequired);
     }
     deleted = true;
     _set(null);
+    return true;
   }
 
   void _set(AppUser? user) {

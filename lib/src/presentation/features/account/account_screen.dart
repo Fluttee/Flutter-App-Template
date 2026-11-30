@@ -218,7 +218,13 @@ class _AccountScreenState extends State<AccountScreen> {
     final userId = _auth.currentUser?.id;
     setState(() => _busy = true);
     try {
-      await _auth.deleteAccount();
+      if (!await _auth.deleteAccount()) {
+        // The Apple sheet was closed.
+        if (mounted) {
+          setState(() => _busy = false);
+        }
+        return;
+      }
       messenger.showSnackBar(SnackBar(content: Text(l10n.accountDeleted)));
       // userChanges closes the screen.
       return;

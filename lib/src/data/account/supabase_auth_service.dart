@@ -117,6 +117,7 @@ class SupabaseAuthService implements AuthService {
       debugPrint('Server sign-out failed: $error');
       await _signOutHere();
     } finally {
+      _apple?.signOut();
       await _google?.signOut();
     }
   }
@@ -132,12 +133,40 @@ class SupabaseAuthService implements AuthService {
     }
   }
 
+  /// Whether [user] has an Apple ID linked, whose tokens are revoked when
+  /// the account is deleted (App Store guideline 5.1.1(v)).
+  @visibleForTesting
+  static bool hasApple(User? user) {
+    if (user == null) {
+      return false;
+    }
+    final providers = user.appMetadata['providers'];
+    return (user.identities ?? const []).any((i) => i.provider == 'apple') ||
+        (providers is List && providers.contains('apple'));
+  }
+
   @override
-  Future<void> deleteAccount() async {
+  Future<bool> deleteAccount() async {
+    // On iOS, a fresh code from Apple's sheet lets the function revoke the
+    // Apple tokens. It also counts as signing in again.
+    final apple = _apple;
+    String? appleCode;
+    if (apple != null && hasApple(_auth.currentUser)) {
+      try {
+        appleCode = await apple.authorizationCode();
+        if (appleCode == null) {
+          return false;
+        }
+      } on AuthFailure catch (e) {
+        // The account can still go: the function then asks for a recent
+        // sign-in, and the Apple tokens stay (TN3194: delete anyway).
+        debugPrint('No Apple code, tokens not revoked: $e');
+      }
+    }
     try {
       await _client.functions.invoke(
         'delete-account',
-        body: const {'action': 'delete_account'},
+        body: {'action': 'delete_account', 'apple_code': ?appleCode},
       );
     } on FunctionException catch (e) {
       final details = e.details;
@@ -155,6 +184,7 @@ class SupabaseAuthService implements AuthService {
     await _signOutHere();
     await _google?.signOut();
     _emit(currentUser);
+    return true;
   }
 
   /// Turns SDK errors into [AuthFailure].

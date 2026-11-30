@@ -191,6 +191,25 @@ void main() {
     );
     expect(find.text('Account'), findsWidgets);
   });
+
+  testWidgets('closing the Apple sheet deletes nothing', (tester) async {
+    final auth = MemoryAuth(user: _me)..closeAppleSheet = true;
+    await _openAccount(tester, auth: auth);
+    await tester.tap(find.text('Delete account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-delete')));
+    await tester.pumpAndSettle();
+    expect(auth.deleted, isFalse);
+    expect(auth.currentUser, isNotNull);
+    expect(find.byType(SnackBar), findsNothing);
+
+    // The button works again.
+    await tester.tap(find.text('Delete account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-delete')));
+    await tester.pumpAndSettle();
+    expect(auth.deleted, isTrue);
+  });
 }
 
 /// A 1x1 PNG.
