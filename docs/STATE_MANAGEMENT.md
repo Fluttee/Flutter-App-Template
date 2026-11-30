@@ -51,8 +51,7 @@ return MultiRepositoryProvider(
 );
 ```
 
-A Cubit and its screen. Keep the state class in the Cubit's file: the
-analyzer skips files named `*_state.dart` (`analysis_options.yaml`).
+A Cubit and its screen.
 
 ```dart
 // lib/src/presentation/features/notes/notes_cubit.dart

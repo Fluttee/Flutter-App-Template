@@ -30,8 +30,8 @@ errors. Flutter plugins that only hand off to the system (url_launcher,
 share_plus) may be used from presentation; services with an account, a
 backend or tracking (Firebase, ads, purchases, Supabase) may not. After editing its rules, restart the analysis server.
 
-Avoid folder names `config/`, `di/`, `l10n/` and files named `*_state.dart` or
-`*_event.dart` in `lib/src`: the analyzer excludes them as generated code.
+Avoid folder names `l10n/` and `generated/` in `lib/src`: the analyzer (and so
+`import_rules`) skips them as generated code.
 
 ## Add a service
 
