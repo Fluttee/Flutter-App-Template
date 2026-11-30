@@ -120,5 +120,6 @@ Each phase builds, passes its tests and lands in small commits.
 - [x] Release script (`tool/release.sh`), Android upload key from
       `android/key.properties`
 - [x] Store screenshot tool (`tool/screenshots.sh`); Android not run yet
-- [ ] Landing site
+- [x] Landing site skeleton (`landing/`): home, download page, privacy,
+      terms, 404; design and legal text per app
 - [ ] Desktop (later)

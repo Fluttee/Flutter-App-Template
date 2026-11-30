@@ -1,0 +1,123 @@
+/* Plain on purpose: each app designs its own page (app-design-workflow). */
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --text: #1b1c1f;
+  --muted: #5b5e66;
+  --line: #e3e4e8;
+  --accent: #2a55c9;
+  --on-accent: #ffffff;
+}
+
+/* Dark: the same values in both blocks, change them together. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #121316;
+    --text: #e8e9ec;
+    --muted: #a3a6ae;
+    --line: #2b2d33;
+    --accent: #8fb0ff;
+    --on-accent: #0d1530;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+main,
+footer {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+main {
+  padding-top: 4rem;
+  padding-bottom: 3rem;
+}
+
+h1 {
+  font-size: 2.25rem;
+  line-height: 1.2;
+  margin: 0 0 0.5rem;
+}
+
+h2 {
+  font-size: 1.25rem;
+  margin: 2rem 0 0.5rem;
+}
+
+a {
+  color: var(--accent);
+}
+
+.lead {
+  color: var(--muted);
+  font-size: 1.2rem;
+  margin: 0 0 2rem;
+}
+
+.icon {
+  border-radius: 22%;
+  margin-bottom: 1.5rem;
+}
+
+.stores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.stores a {
+  background: var(--accent);
+  border-radius: 10px;
+  color: var(--on-accent);
+  font-weight: 600;
+  padding: 12px 20px;
+  text-decoration: none;
+}
+
+.soon-note {
+  display: none;
+  color: var(--muted);
+}
+
+/* Before the store listing is live (data-soon on <html>). */
+[data-soon] .stores a {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+[data-soon] .soon-note {
+  display: block;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 0.9rem;
+  padding-top: 1.25rem;
+  padding-bottom: 2rem;
+}
+
+footer a {
+  color: inherit;
+}
+
+.todo {
+  background: #fff3c4;
+  color: #4a3b00;
+  padding: 0 4px;
+}

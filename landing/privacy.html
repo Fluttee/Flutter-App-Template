@@ -1,0 +1,66 @@
+<!doctype html>
+<!--
+  A starting point, not legal advice: have it checked for your app and
+  countries. Delete each section marked "Feature.x" when the app does not
+  use that feature (lib/src/core/features/app_features.dart), and fill in
+  each highlighted part.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy: App Name</title>
+  <meta name="description" content="What App Name collects, why, and how to delete it.">
+  <link rel="canonical" href="https://example.com/privacy">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Privacy Policy</h1>
+    <p class="lead">App Name, by <span class="todo">Company or your name</span>. Last updated <span class="todo">2026-11-30</span>.</p>
+
+    <h2>On your phone</h2>
+    <p>Your settings (theme, language, reminders) stay on your phone. We do not see them.</p>
+
+    <!-- Feature.usageData -->
+    <h2>Usage data</h2>
+    <p>Only while "Share usage data" is on in Settings, the app sends crash reports, how its screens are used, and how fast they load. These go to Google's Firebase (Crashlytics, Analytics, Performance Monitoring) with a random install id, never your name or email. Turn it off in Settings at any time.</p>
+
+    <!-- Feature.remoteConfig -->
+    <h2>App settings from our server</h2>
+    <p>The app fetches its settings from Firebase Remote Config. Each fetch sends a random install id and the app version.</p>
+
+    <!-- Feature.ads -->
+    <h2>Ads</h2>
+    <p>The free version shows ads from Google AdMob. Google may use your device's advertising id and IP address to show and measure ads. In the EEA, the UK and Switzerland, the app asks for your consent first, and you can change it in Settings. On iPhone, ads are personalised only if you allow tracking. See <a href="https://policies.google.com/technologies/partner-sites">how Google uses this data</a>.</p>
+
+    <!-- Feature.purchases -->
+    <h2>Purchases</h2>
+    <p>The App Store or Google Play handles payment; we never see your card. RevenueCat checks what you bought, with a random user id (your account id when signed in). See <a href="https://www.revenuecat.com/privacy">RevenueCat's privacy policy</a>.</p>
+
+    <!-- Feature.account -->
+    <h2>Your account</h2>
+    <p>An account is optional. It keeps your email address, or the id Google or Apple gives when you sign in with them, on Supabase servers in <span class="todo">region</span>. Delete it in Settings, Account: this removes the account and its data.</p>
+
+    <!-- Feature.push -->
+    <h2>Notifications</h2>
+    <p>To send you notifications, the app keeps a notification token from Firebase Cloud Messaging, linked to your account while you are signed in. Signing out unlinks it. Turn notifications off in your phone's settings.</p>
+
+    <!-- Feature.feedback -->
+    <h2>Feedback</h2>
+    <p>What you send us by email or form is used only to answer you and improve the app.</p>
+
+    <h2>Children</h2>
+    <p>The app is not made for children under 13, and we do not knowingly collect their data.</p>
+
+    <h2>Changes and contact</h2>
+    <p>We update this page when the app changes what it collects. Questions or a request to delete your data: <a href="mailto:email@example.com">email@example.com</a>.</p>
+  </main>
+  <footer>
+    <a href="./">Home</a>
+    <a href="terms">Terms</a>
+  </footer>
+</body>
+</html>

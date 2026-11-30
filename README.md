@@ -192,6 +192,12 @@ screens, run once per store size, and commit the images with the test.
 The status bar area stays empty: the shot holds the Flutter view only.
 Android is not checked yet.
 
+## Landing site
+
+`landing/` holds the home page, the download page for `SHARE_URL`, and the
+privacy and terms pages for `PRIVACY_URL` and `TERMS_URL`. See
+`landing/README.md`.
+
 ## Docs
 
 - `docs/NEW_APP.md`: start a new app from this template (rename, then trim)
