@@ -69,6 +69,7 @@ void main() {
         Feature.account,
         Feature.review,
         Feature.update,
+        Feature.reminders,
       });
     });
 

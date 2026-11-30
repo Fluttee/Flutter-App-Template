@@ -41,7 +41,11 @@ enum Feature {
   /// background on Android, and a blocking Update screen for builds below
   /// the Remote Config minimum (`min_build_android`, `min_build_ios`).
   /// Android and iOS only.
-  update(mobileOnly: true);
+  update(mobileOnly: true),
+
+  /// A daily reminder (local notification) with its switch and time in
+  /// Settings. Android and iOS only.
+  reminders(mobileOnly: true);
 
   const Feature({
     this.needsFirebase = false,

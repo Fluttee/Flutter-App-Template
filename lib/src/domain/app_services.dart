@@ -4,6 +4,8 @@ import 'account/auth_service.dart';
 import 'account/profile_service.dart';
 import 'ads/ad_service.dart';
 import 'purchases/purchase_service.dart';
+import 'reminders/daily_reminder.dart';
+import 'reminders/reminder_service.dart';
 import 'remote/remote_values.dart';
 import 'review/review_prompter.dart';
 import 'review/review_service.dart';
@@ -35,6 +37,7 @@ class AppServices {
     this.review = const NoReview(),
     this.update = const NoUpdates(),
     this.updateRequired = false,
+    this.reminders = const NoReminders(),
   });
 
   final AppEnv env;
@@ -65,6 +68,11 @@ class AppServices {
   /// This build is below the Remote Config minimum: the app shows only the
   /// Update screen.
   final bool updateRequired;
+
+  final ReminderService reminders;
+
+  /// The daily reminder's switch and time.
+  DailyReminder get dailyReminder => DailyReminder(reminders, settingsStore);
 
   /// What the "Share usage data" switch turns on and off.
   List<UsageCollector> get usageCollectors => [

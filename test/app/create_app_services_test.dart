@@ -60,6 +60,7 @@ void main() {
           Feature.shareApp,
           Feature.review,
           Feature.update,
+          Feature.reminders,
         },
       );
       expect(

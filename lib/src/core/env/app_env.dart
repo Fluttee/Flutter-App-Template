@@ -130,5 +130,7 @@ class AppEnv {
     Feature.review => true,
     // The stores find the app by its package name or bundle id.
     Feature.update => true,
+    // Local notifications need no account.
+    Feature.reminders => true,
   };
 }

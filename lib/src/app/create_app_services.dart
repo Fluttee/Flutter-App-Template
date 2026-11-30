@@ -21,6 +21,7 @@ import '../data/firebase/firebase_remote_values.dart';
 import '../data/firebase/firebase_starter.dart';
 import '../data/platform/app_version_reader.dart';
 import '../data/purchases/revenuecat_purchases.dart';
+import '../data/reminders/local_reminder_service.dart';
 import '../data/review/in_app_review_service.dart';
 import '../data/settings/shared_preferences_settings_store.dart';
 import '../data/update/store_update_services.dart';
@@ -29,6 +30,7 @@ import '../domain/account/profile_service.dart';
 import '../domain/ads/ad_service.dart';
 import '../domain/app_services.dart';
 import '../domain/purchases/purchase_service.dart';
+import '../domain/reminders/reminder_service.dart';
 import '../domain/remote/remote_values.dart';
 import '../domain/review/review_service.dart';
 import '../domain/settings/settings_store.dart';
@@ -148,6 +150,11 @@ Future<AppServices> createAppServices() async {
         ios: ios,
         appStoreId: env.appStoreId,
       );
+  final reminders = !features.isOn(Feature.reminders)
+      ? const NoReminders()
+      : sampleDataBuild
+      ? MemoryReminders()
+      : LocalReminderService();
   // Nothing that can throw from here on: Try again would leave these
   // running (startApp disposes them on a later throw).
   removeAdsWhilePro(ads, purchases);
@@ -172,6 +179,7 @@ Future<AppServices> createAppServices() async {
     review: review,
     update: update,
     updateRequired: updateRequired,
+    reminders: reminders,
   );
 }
 
