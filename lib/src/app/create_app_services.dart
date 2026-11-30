@@ -142,9 +142,11 @@ Future<AppServices> createAppServices() async {
       : PlayUpdateService(packageName: version.packageName);
   final updateRequired =
       updatesOn &&
-      isBelowMinimumBuild(
-        version.build,
-        remoteValues.intOf(minimumBuildKey(ios: ios)),
+      mustUpdate(
+        build: version.build,
+        minimum: remoteValues.intOf(minimumBuildKey(ios: ios)),
+        ios: ios,
+        appStoreId: env.appStoreId,
       );
   // Nothing that can throw from here on: Try again would leave these
   // running (startApp disposes them on a later throw).

@@ -51,7 +51,16 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     final l10n = context.l10n;
     final update = AppScope.read(context).services.update;
-    ScaffoldMessenger.of(context).showSnackBar(
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    Future<void> restart() async {
+      if (!await update.install()) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l10n.updateFailed)));
+      }
+    }
+
+    messenger.showSnackBar(
       SnackBar(
         content: Text(l10n.updateReady),
         // Stays until the user picks: the update waits for a restart.
@@ -59,7 +68,7 @@ class _HomeScreenState extends State<HomeScreen> {
         showCloseIcon: true,
         action: SnackBarAction(
           label: l10n.updateRestart,
-          onPressed: () => unawaited(update.install()),
+          onPressed: () => unawaited(restart()),
         ),
       ),
     );

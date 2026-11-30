@@ -31,8 +31,10 @@ class PlayUpdateService implements UpdateService {
     try {
       final info = await _plugin.checkUpdateAndroid().timeout(_checkTimeout);
       if (info.installStatus == InstallStatusAndroid.downloaded) {
-        // Downloaded on an earlier run and not installed yet.
+        // Downloaded on an earlier run and not installed yet: Play reports
+        // it as available, and starting it again would ask again.
         _downloaded.add(null);
+        return UpdateCheck.downloaded;
       }
       return switch (info.updateAvailability) {
         UpdateAvailabilityAndroid.updateAvailable ||
@@ -97,11 +99,13 @@ class PlayUpdateService implements UpdateService {
   Stream<void> get downloaded => _downloaded.stream;
 
   @override
-  Future<void> install() async {
+  Future<bool> install() async {
     try {
       await _plugin.completeUpdateAndroid();
+      return true;
     } on Object catch (error) {
       debugPrint('Install failed: $error');
+      return false;
     }
   }
 }
@@ -175,5 +179,5 @@ class AppStoreUpdateService implements UpdateService {
   Stream<void> get downloaded => const Stream.empty();
 
   @override
-  Future<void> install() async {}
+  Future<bool> install() async => false;
 }

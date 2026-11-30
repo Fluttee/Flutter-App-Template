@@ -47,7 +47,7 @@ launch.
 | Key | Type | Effect |
 |---|---|---|
 | `off_<feature>` (Dev tools lists each one) | bool | true switches that feature off. It can never switch on a feature that is off in code or missing its config |
-| `min_build_android`, `min_build_ios` | int | A build number below it shows only the Update screen. Positive values only. Raise the iOS one only once a build with a higher version name is live: the App Store compares version names. `off_update` lifts the gate |
+| `min_build_android`, `min_build_ios` | int | A build number below it shows only the Update screen. Positive values only. Raise the iOS one only once a build with a higher version name is live: the App Store compares version names. `off_update` lifts the gate. The iOS gate needs `APP_STORE_ID` |
 
 Remote values may only tune or switch off what the reviewed build shows,
 never turn on something hidden (skill `app-store-remote-config-review`).

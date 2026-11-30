@@ -29,6 +29,19 @@ void main() {
     expect(isBelowMinimumBuild(0, 6), isFalse);
     expect(minimumBuildKey(ios: true), 'min_build_ios');
     expect(minimumBuildKey(ios: false), 'min_build_android');
+    // iOS needs APP_STORE_ID, else Update may have no page to open.
+    expect(
+      mustUpdate(build: 5, minimum: 6, ios: true, appStoreId: ''),
+      isFalse,
+    );
+    expect(
+      mustUpdate(build: 5, minimum: 6, ios: true, appStoreId: '123'),
+      isTrue,
+    );
+    expect(
+      mustUpdate(build: 5, minimum: 6, ios: false, appStoreId: ''),
+      isTrue,
+    );
   });
 
   group('DailyUpdateCheck', () {
@@ -44,15 +57,16 @@ void main() {
       now = DateTime.utc(2026, 11, 30);
     });
 
-    test('downloads in the background, once a day', () async {
+    test('checks every run, downloads once a day', () async {
       expect(await daily().run(), isTrue);
       expect(updates.updates, [true]);
       now = now.add(const Duration(hours: 23));
       expect(await daily().run(), isFalse);
-      expect(updates.checks, 1);
+      expect(updates.checks, 2);
+      expect(updates.updates, [true]);
       now = now.add(const Duration(hours: 1));
       expect(await daily().run(), isTrue);
-      expect(updates.checks, 2);
+      expect(updates.updates, [true, true]);
     });
 
     test('a failed check tries again on the next run', () async {
@@ -60,6 +74,16 @@ void main() {
       expect(await daily().run(), isFalse);
       updates.result = UpdateCheck.available;
       expect(await daily().run(), isTrue);
+    });
+
+    test('an update downloaded earlier is not downloaded again', () async {
+      updates.result = UpdateCheck.downloaded;
+      var offers = 0;
+      updates.downloaded.listen((_) => offers++);
+      expect(await daily().run(), isFalse);
+      await Future<void>.delayed(Duration.zero);
+      expect(offers, 1);
+      expect(updates.updates, isEmpty);
     });
 
     test('never checks by itself on iOS', () async {
@@ -120,5 +144,22 @@ void main() {
     expect(find.text('Update downloaded.'), findsOneWidget);
     await tester.tap(find.text('Restart'));
     expect(updates.installs, 1);
+  });
+
+  testWidgets('a download from an earlier run offers a restart once', (
+    tester,
+  ) async {
+    final updates = MemoryUpdates(result: UpdateCheck.downloaded)
+      ..installWorks = false;
+    await pumpTestApp(tester, services: testServices(update: updates));
+    // A second offer replaces the first.
+    updates.finishDownload();
+    await tester.pumpAndSettle();
+    expect(find.text('Update downloaded.'), findsOneWidget);
+    expect(updates.updates, isEmpty);
+
+    await tester.tap(find.text('Restart'));
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't open the update. Try again."), findsOneWidget);
   });
 }

@@ -5,6 +5,10 @@ enum UpdateCheck {
   upToDate,
   available,
 
+  /// Android: a newer version downloaded on an earlier run waits for a
+  /// restart. [UpdateService.downloaded] fires too.
+  downloaded,
+
   /// Offline, the store did not answer, or an install the store does not
   /// know (a debug build on Android).
   failed,
@@ -36,7 +40,8 @@ abstract interface class UpdateService {
   /// app on the new version.
   Stream<void> get downloaded;
 
-  Future<void> install();
+  /// False when the restart failed.
+  Future<bool> install();
 }
 
 /// No store: web, desktop, the feature off.
@@ -57,7 +62,7 @@ class NoUpdates implements UpdateService {
   Stream<void> get downloaded => const Stream.empty();
 
   @override
-  Future<void> install() async {}
+  Future<bool> install() async => false;
 }
 
 /// A store in memory: tests and the sample data build.
@@ -85,6 +90,9 @@ class MemoryUpdates implements UpdateService {
   @override
   Future<UpdateCheck> check() async {
     checks++;
+    if (result == UpdateCheck.downloaded) {
+      _downloaded.add(null);
+    }
     return result;
   }
 
@@ -100,6 +108,12 @@ class MemoryUpdates implements UpdateService {
   @override
   Stream<void> get downloaded => _downloaded.stream;
 
+  /// What [install] answers.
+  bool installWorks = true;
+
   @override
-  Future<void> install() async => installs++;
+  Future<bool> install() async {
+    installs++;
+    return installWorks;
+  }
 }

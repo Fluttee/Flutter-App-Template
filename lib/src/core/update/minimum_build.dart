@@ -9,3 +9,13 @@ String minimumBuildKey({required bool ios}) =>
 /// missing or non-positive minimum never blocks.
 bool isBelowMinimumBuild(int build, int? minimum) =>
     build > 0 && minimum != null && minimum > 0 && build < minimum;
+
+/// Whether the app shows only the Update screen. On iOS it needs
+/// [appStoreId]: when the lookup fails, Update has no page to open and the
+/// user would be locked out.
+bool mustUpdate({
+  required int build,
+  required int? minimum,
+  required bool ios,
+  required String appStoreId,
+}) => (!ios || appStoreId.isNotEmpty) && isBelowMinimumBuild(build, minimum);
