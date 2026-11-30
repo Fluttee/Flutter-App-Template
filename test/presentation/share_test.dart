@@ -33,6 +33,14 @@ void main() {
         shortLinkOf(shareLinkOf(page, ShareSource.link)),
         'example.com/app',
       );
+      expect(
+        '${shareLinkOf(Uri.parse('https://example.com/app?a=1&a=2'), ShareSource.link)}',
+        'https://example.com/app?a=1&a=2&utm_source=app_share',
+      );
+      expect(
+        shortLinkOf(Uri.parse('http://localhost:8080/app')),
+        'localhost:8080/app',
+      );
     });
 
     test('need an http(s) page with a host', () {
@@ -40,6 +48,7 @@ void main() {
       expect(sharePageOf(''), isNull);
       expect(sharePageOf('example.com/app'), isNull);
       expect(sharePageOf('mailto:email@example.com'), isNull);
+      expect(sharePageOf('https://example.com/${'a' * 500}'), isNull);
     });
   });
 
@@ -78,6 +87,26 @@ void main() {
     expect(find.text('Copy link'), findsOneWidget);
   });
 
+  testWidgets('the sheet says when copying fails', (tester) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async => call.method == 'Clipboard.setData'
+          ? throw PlatformException(code: 'error')
+          : null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await _openSheet(tester);
+    await tester.tap(find.text('Copy link'));
+    await tester.pump();
+    expect(find.text("Couldn't copy the link."), findsOneWidget);
+    expect(find.text('Copy link'), findsOneWidget);
+  });
+
   testWidgets('Share sends the link, and says when it fails', (tester) async {
     final sent = <String>[];
     var fail = false;
@@ -87,7 +116,10 @@ void main() {
         if (fail) {
           throw PlatformException(code: 'error');
         }
-        sent.add((call.arguments as Map)['text'] as String);
+        final arguments = call.arguments as Map;
+        // The iPad and macOS popover's anchor.
+        expect(arguments['originWidth'], greaterThan(0));
+        sent.add(arguments['text'] as String);
         return 'dev.fluttercommunity.plus/share/unavailable';
       },
     );

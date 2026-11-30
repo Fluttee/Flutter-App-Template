@@ -34,6 +34,7 @@ class _ShareAppSheetState extends State<ShareAppSheet> {
   late final _link = shareLinkOf(widget.page, ShareSource.link);
   late final _qrLink = shareLinkOf(widget.page, ShareSource.qr);
   bool _copied = false;
+  bool _sharing = false;
   Timer? _copiedTimer;
 
   /// Shown in the sheet: a snackbar would sit behind its barrier.
@@ -72,6 +73,9 @@ class _ShareAppSheetState extends State<ShareAppSheet> {
   }
 
   Future<void> _share() async {
+    if (_sharing) {
+      return;
+    }
     final l10n = context.l10n;
     // iPad and macOS open the share popover here: the sheet's top edge, so
     // it opens above the sheet and leaves the QR in sight.
@@ -79,7 +83,10 @@ class _ShareAppSheetState extends State<ShareAppSheet> {
     final origin = box is RenderBox && box.hasSize
         ? box.localToGlobal(Offset.zero) & Size(box.size.width, 1)
         : null;
-    setState(() => _error = null);
+    setState(() {
+      _error = null;
+      _sharing = true;
+    });
     try {
       await SharePlus.instance.share(
         ShareParams(
@@ -91,6 +98,10 @@ class _ShareAppSheetState extends State<ShareAppSheet> {
       debugPrint('Share failed: $error');
       if (mounted) {
         setState(() => _error = l10n.shareFailed);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _sharing = false);
       }
     }
   }
@@ -146,12 +157,15 @@ class _ShareAppSheetState extends State<ShareAppSheet> {
             Text(shortLinkOf(_link), style: muted),
             if (error != null) ...[
               const SizedBox(height: 12),
-              Text(
-                error,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.error,
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  error,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
               ),
             ],
             const SizedBox(height: 16),
@@ -167,7 +181,7 @@ class _ShareAppSheetState extends State<ShareAppSheet> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton.icon(
-                    onPressed: _share,
+                    onPressed: _sharing ? null : _share,
                     icon: const Icon(Icons.share_outlined),
                     label: Text(l10n.shareSend),
                   ),
