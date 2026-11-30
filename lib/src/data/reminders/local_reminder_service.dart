@@ -82,7 +82,7 @@ class LocalReminderService implements ReminderService {
       final exact = await _android?.canScheduleExactNotifications() ?? false;
       await _plugin.zonedSchedule(
         id: _dailyId,
-        scheduledDate: _next(time),
+        scheduledDate: nextReminderAt(tz.TZDateTime.now(tz.local), time),
         title: text.title,
         body: text.body,
         notificationDetails: NotificationDetails(
@@ -145,26 +145,27 @@ class LocalReminderService implements ReminderService {
       );
     }
   }
+}
 
-  static tz.TZDateTime _next(ReminderTime time) {
-    final now = tz.TZDateTime.now(tz.local);
-    final today = tz.TZDateTime(
-      tz.local,
-      now.year,
-      now.month,
-      now.day,
-      time.hour,
-      time.minute,
-    );
-    return today.isAfter(now)
-        ? today
-        : tz.TZDateTime(
-            tz.local,
-            now.year,
-            now.month,
-            now.day + 1,
-            time.hour,
-            time.minute,
-          );
-  }
+/// The first [time] after [now], in [now]'s zone.
+@visibleForTesting
+tz.TZDateTime nextReminderAt(tz.TZDateTime now, ReminderTime time) {
+  final today = tz.TZDateTime(
+    now.location,
+    now.year,
+    now.month,
+    now.day,
+    time.hour,
+    time.minute,
+  );
+  return today.isAfter(now)
+      ? today
+      : tz.TZDateTime(
+          now.location,
+          now.year,
+          now.month,
+          now.day + 1,
+          time.hour,
+          time.minute,
+        );
 }

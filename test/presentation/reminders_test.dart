@@ -73,6 +73,15 @@ void main() {
       expect(await daily().load(), isNull);
     });
 
+    test('a start does not set again what was just turned off', () async {
+      await store.write(DailyReminder.timeKey, '08:00');
+      final restoring = daily().restore(_text);
+      final off = daily().turnOff();
+      await Future.wait([restoring, off]);
+      expect(reminders.scheduled, isNull);
+      expect(await daily().load(), isNull);
+    });
+
     test('restores only a reminder that is on', () async {
       await daily().restore(_text);
       expect(reminders.scheduled, isNull);
@@ -105,6 +114,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(reminders.scheduled, isNull);
     expect(find.text('Allow notifications to get reminders.'), findsOneWidget);
+  });
+
+  testWidgets('a refusal offers the system settings', (tester) async {
+    final reminders = MemoryReminders(allowed: false, grants: false);
+    await _openSettings(tester, reminders);
+    await tester.tap(_switch);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(SnackBarAction, 'Settings'));
+    expect(reminders.settingsOpens, 1);
+  });
+
+  testWidgets('a reminder that could not be set stays off', (tester) async {
+    final reminders = MemoryReminders()..schedules = false;
+    await _openSettings(tester, reminders);
+    await tester.tap(_switch);
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't set the reminder."), findsOneWidget);
+    expect(tester.widget<Switch>(_switch).value, isFalse);
   });
 
   testWidgets('notifications off in the system open their settings', (

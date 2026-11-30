@@ -111,6 +111,7 @@
   "settingsReminder": "Nhắc hằng ngày",
   "reminderBlocked": "Thông báo đang tắt. Chạm để bật.",
   "reminderNotAllowed": "Hãy cho phép thông báo để nhận lời nhắc.",
+  "reminderSettings": "Cài đặt",
   "reminderFailed": "Không đặt được lời nhắc.",
   "reminderChannel": "Lời nhắc",
   "reminderBody": "Đến giờ nhắc hằng ngày của bạn."

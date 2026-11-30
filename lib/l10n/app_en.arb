@@ -116,6 +116,7 @@
   "settingsReminder": "Daily reminder",
   "reminderBlocked": "Notifications are off. Tap to allow.",
   "reminderNotAllowed": "Allow notifications to get reminders.",
+  "reminderSettings": "Settings",
   "reminderFailed": "Couldn't set the reminder.",
   "reminderChannel": "Reminders",
   "@reminderChannel": {"description": "The notification channel's name in Android's settings."},

@@ -89,16 +89,24 @@ class _ReminderTileState extends State<ReminderTile> {
         _allowed = true;
       }
     });
-    final message = switch (result) {
-      ReminderStart.on => null,
-      ReminderStart.notAllowed => l10n.reminderNotAllowed,
-      ReminderStart.failed => l10n.reminderFailed,
-    };
-    if (message != null) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+    if (result == ReminderStart.on) {
+      return;
     }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        result == ReminderStart.notAllowed
+            ? SnackBar(
+                content: Text(l10n.reminderNotAllowed),
+                // Android stops asking after two refusals: only the
+                // system settings can allow it then.
+                action: SnackBarAction(
+                  label: l10n.reminderSettings,
+                  onPressed: () => unawaited(_reminders.openSettings()),
+                ),
+              )
+            : SnackBar(content: Text(l10n.reminderFailed)),
+      );
   }
 
   Future<void> _turnOff() async {
