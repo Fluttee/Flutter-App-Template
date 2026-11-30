@@ -45,7 +45,12 @@ enum Feature {
 
   /// A daily reminder (local notification) with its switch and time in
   /// Settings. Android and iOS only.
-  reminders(mobileOnly: true);
+  reminders(mobileOnly: true),
+
+  /// Pushes through FCM: the token saved for the signed-in user (Supabase)
+  /// for the send-push function, taps that open an app screen, and a
+  /// Notifications row in Settings. Needs Firebase. Android and iOS only.
+  push(needsFirebase: true, mobileOnly: true);
 
   const Feature({
     this.needsFirebase = false,

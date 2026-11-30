@@ -70,6 +70,7 @@ void main() {
         Feature.review,
         Feature.update,
         Feature.reminders,
+        Feature.push,
       });
     });
 

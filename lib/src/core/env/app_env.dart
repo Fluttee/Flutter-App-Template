@@ -132,5 +132,7 @@ class AppEnv {
     Feature.update => true,
     // Local notifications need no account.
     Feature.reminders => true,
+    // Firebase's own files; Supabase only to reach users by id.
+    Feature.push => true,
   };
 }

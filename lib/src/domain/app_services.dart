@@ -4,6 +4,8 @@ import 'account/auth_service.dart';
 import 'account/profile_service.dart';
 import 'ads/ad_service.dart';
 import 'purchases/purchase_service.dart';
+import 'push/push_registration.dart';
+import 'push/push_service.dart';
 import 'reminders/daily_reminder.dart';
 import 'reminders/reminder_service.dart';
 import 'remote/remote_values.dart';
@@ -38,6 +40,8 @@ class AppServices {
     this.update = const NoUpdates(),
     this.updateRequired = false,
     this.reminders = const NoReminders(),
+    this.push = const NoPush(),
+    this.pushTokens = const NoPushTokens(),
   });
 
   final AppEnv env;
@@ -73,6 +77,19 @@ class AppServices {
 
   /// The daily reminder's switch and time.
   DailyReminder get dailyReminder => DailyReminder(reminders, settingsStore);
+
+  final PushService push;
+
+  /// Where [pushRegistration] saves the token.
+  final PushTokenStore pushTokens;
+
+  /// Keeps this device's token saved for the signed-in user. Started once,
+  /// by startApp.
+  PushRegistration get pushRegistration =>
+      PushRegistration(push, pushTokens, auth, settingsStore);
+
+  /// Asks to notify once, on the second start.
+  PushPrompt get pushPrompt => PushPrompt(push, settingsStore);
 
   /// What the "Share usage data" switch turns on and off.
   List<UsageCollector> get usageCollectors => [

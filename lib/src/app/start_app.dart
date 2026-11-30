@@ -26,6 +26,9 @@ Future<Widget> startApp() async {
     services.auth.dispose();
     rethrow;
   }
+  if (services.features.isOn(Feature.push)) {
+    services.pushRegistration.start();
+  }
   return App(
     services: services,
     settings: settings,

@@ -6,6 +6,7 @@ import 'package:flutter_app_template/src/domain/account/profile_service.dart';
 import 'package:flutter_app_template/src/domain/ads/ad_service.dart';
 import 'package:flutter_app_template/src/domain/app_services.dart';
 import 'package:flutter_app_template/src/domain/purchases/purchase_service.dart';
+import 'package:flutter_app_template/src/domain/push/push_service.dart';
 import 'package:flutter_app_template/src/domain/reminders/reminder_service.dart';
 import 'package:flutter_app_template/src/domain/review/review_service.dart';
 import 'package:flutter_app_template/src/domain/settings/settings_store.dart';
@@ -34,6 +35,7 @@ AppServices testServices({
   UpdateService update = const NoUpdates(),
   bool updateRequired = false,
   ReminderService reminders = const NoReminders(),
+  PushService push = const NoPush(),
 }) => AppServices(
   env: env,
   features:
@@ -53,6 +55,7 @@ AppServices testServices({
   update: update,
   updateRequired: updateRequired,
   reminders: reminders,
+  push: push,
 );
 
 /// Pumps the started app (no splash) at [location].

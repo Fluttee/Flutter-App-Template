@@ -21,6 +21,8 @@ import '../data/firebase/firebase_remote_values.dart';
 import '../data/firebase/firebase_starter.dart';
 import '../data/platform/app_version_reader.dart';
 import '../data/purchases/revenuecat_purchases.dart';
+import '../data/push/firebase_push_service.dart';
+import '../data/push/supabase_push_token_store.dart';
 import '../data/reminders/local_reminder_service.dart';
 import '../data/review/in_app_review_service.dart';
 import '../data/settings/shared_preferences_settings_store.dart';
@@ -30,6 +32,7 @@ import '../domain/account/profile_service.dart';
 import '../domain/ads/ad_service.dart';
 import '../domain/app_services.dart';
 import '../domain/purchases/purchase_service.dart';
+import '../domain/push/push_service.dart';
 import '../domain/reminders/reminder_service.dart';
 import '../domain/remote/remote_values.dart';
 import '../domain/review/review_service.dart';
@@ -155,6 +158,11 @@ Future<AppServices> createAppServices() async {
       : sampleDataBuild
       ? MemoryReminders()
       : LocalReminderService();
+  final push = !features.isOn(Feature.push)
+      ? const NoPush()
+      : sampleDataBuild
+      ? MemoryPush()
+      : FirebasePushService(ios: ios);
   // Nothing that can throw from here on: Try again would leave these
   // running (startApp disposes them on a later throw).
   removeAdsWhilePro(ads, purchases);
@@ -180,6 +188,11 @@ Future<AppServices> createAppServices() async {
     update: update,
     updateRequired: updateRequired,
     reminders: reminders,
+    push: push,
+    // Users are reached by id only through Supabase (send-push).
+    pushTokens: supabase
+        ? SupabasePushTokenStore(supabaseClient)
+        : const NoPushTokens(),
   );
 }
 
