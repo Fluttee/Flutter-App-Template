@@ -46,9 +46,11 @@ select tests.expect_count($$select 1 from information_schema.table_privileges
 select tests.expect_count($$select 1 from information_schema.column_privileges
   where table_schema = 'public' and grantee = 'authenticated'
     and privilege_type = 'UPDATE'$$, 1);
+-- Anon runs only unregister_push_token: a signed-out device forgets itself.
 select tests.expect_count($$select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname in ('public', 'private')
-    and has_function_privilege('anon', p.oid, 'execute')$$, 0);
+    and has_function_privilege('anon', p.oid, 'execute')
+    and p.oid <> 'public.unregister_push_token(text)'::regprocedure$$, 0);
 select tests.expect_count($$select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute')$$, 0);
 
@@ -136,4 +138,65 @@ begin;
 select tests.login('00000000-0000-0000-0000-00000000000a');
 select tests.expect_error($$insert into storage.objects (bucket_id, name)
   values ('avatars', '00000000-0000-0000-0000-00000000000a/3-a.jpg')$$, '42501');
+rollback;
+
+-- Push tokens: only through the functions.
+begin;
+select tests.login(null);
+select tests.expect_error($$select 1 from public.push_tokens$$, '42501');
+select tests.expect_error($$select public.register_push_token(repeat('t', 30), 'ios')$$, '42501');
+rollback;
+
+begin;
+select tests.login('00000000-0000-0000-0000-00000000000b');
+select tests.expect_error($$select 1 from public.push_tokens$$, '42501');
+select tests.expect_error($$insert into public.push_tokens (token, user_id, platform)
+  values (repeat('t', 30), '00000000-0000-0000-0000-00000000000b', 'ios')$$, '42501');
+select tests.expect_error($$select public.register_push_token('short', 'ios')$$, '22023');
+select tests.expect_error($$select public.register_push_token(repeat('t', 30), 'web')$$, '22023');
+select public.register_push_token(repeat('t', 30), 'ios');
+select public.register_push_token(repeat('t', 30), 'ios');
+reset role;
+select tests.expect_count($$select 1 from public.push_tokens
+  where user_id = '00000000-0000-0000-0000-00000000000b'$$, 1);
+rollback;
+
+-- A shared device: the token moves to whoever signed in last, and anon
+-- (signed out) forgets it.
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-00000000000c', 'email@example.com');
+begin;
+select tests.login('00000000-0000-0000-0000-00000000000b');
+select public.register_push_token(repeat('s', 30), 'android');
+select tests.login('00000000-0000-0000-0000-00000000000c');
+select public.register_push_token(repeat('s', 30), 'android');
+reset role;
+select tests.expect_count($$select 1 from public.push_tokens
+  where user_id = '00000000-0000-0000-0000-00000000000c'$$, 1);
+select tests.expect_count($$select 1 from public.push_tokens
+  where user_id = '00000000-0000-0000-0000-00000000000b'$$, 0);
+select tests.login(null);
+select public.unregister_push_token(repeat('s', 30));
+reset role;
+select tests.expect_count($$select 1 from public.push_tokens$$, 0);
+rollback;
+
+-- A user keeps the newest 10 devices.
+begin;
+select tests.login('00000000-0000-0000-0000-00000000000b');
+select public.register_push_token(repeat('d', 20) || i, 'android')
+from generate_series(1, 12) i;
+reset role;
+select tests.expect_count($$select 1 from public.push_tokens$$, 10);
+select tests.expect_count($$select 1 from public.push_tokens
+  where token = repeat('d', 20) || 12$$, 1);
+rollback;
+
+-- Deleting the user deletes their tokens.
+begin;
+select tests.login('00000000-0000-0000-0000-00000000000c');
+select public.register_push_token(repeat('u', 30), 'ios');
+reset role;
+delete from auth.users where id = '00000000-0000-0000-0000-00000000000c';
+select tests.expect_count($$select 1 from public.push_tokens$$, 0);
 rollback;
