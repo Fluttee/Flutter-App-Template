@@ -61,6 +61,15 @@ while Pro. Set up the products, an offering and the entitlement
 paywall lists the current offering's packages with the store's prices.
 Pro is saved on the device with its expiry, so it holds offline.
 
+Product IDs: one per plan on both stores, starting with the app id
+(`<bundle_id>.pro_monthly`, Play base plan `monthly-autorenew`), never a
+bare `monthly` or `lifetime`. App Store product IDs are unique across the
+whole developer account, not per app, and no ID can be renamed or reused
+after deletion on either store. A clash with another app on the account
+is refused at creation, and one with the account an app moves to blocks
+the App Transfer for good. Play takes periods too (40 characters at most
+for a subscription).
+
 ## Accounts
 
 Sign-in, profile (name and photo) and Delete account run on Supabase when
