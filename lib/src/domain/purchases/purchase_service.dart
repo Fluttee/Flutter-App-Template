@@ -36,9 +36,30 @@ class Plan {
   final String title;
 }
 
+/// A product bought again and again, like a pack of coins or credits.
+class Consumable {
+  const Consumable({
+    required this.id,
+    required this.productId,
+    required this.price,
+  });
+
+  /// Unique in its offering (RevenueCat's package id).
+  final String id;
+
+  /// The store's product id: it says what the purchase gives.
+  final String productId;
+
+  /// The store's price with its currency. Never set in code.
+  final String price;
+}
+
+/// Hands out what one consumable gives. Completes once it is saved.
+typedef DeliverConsumable = Future<void> Function(String productId);
+
 /// How a purchase or a restore ended.
 enum PurchaseResult {
-  /// Pro is on.
+  /// Paid: Pro is on, or a consumable was bought.
   purchased,
 
   /// Restored, Pro is on.
@@ -85,6 +106,23 @@ abstract interface class PurchaseService {
   /// Never throws.
   Future<PurchaseResult> restore();
 
+  /// The consumables in the store's [offering]. Empty when it has none or
+  /// the store cannot be reached. Never throws.
+  Future<List<Consumable>> loadConsumables(String offering);
+
+  /// [PurchaseResult.purchased] once paid. What it gives comes through
+  /// [deliverConsumables], not from here. Never throws.
+  Future<PurchaseResult> buyConsumable(Consumable consumable);
+
+  /// Gives each purchase of [productIds] to [deliver] once: after Buy, and
+  /// at a later start for one paid while the app was closed (a pending
+  /// payment) or before [deliver] finished. One that throws is tried
+  /// again later. Purchases not started on this install (before it, or on
+  /// another device of the same store account) are never given. One the
+  /// app was closed on, after [deliver] and before its save, is given
+  /// again at the next start.
+  void deliverConsumables(Set<String> productIds, DeliverConsumable deliver);
+
   void dispose();
 }
 
@@ -108,6 +146,16 @@ class NoPurchases implements PurchaseService {
   Future<PurchaseResult> restore() async => PurchaseResult.unavailable;
 
   @override
+  Future<List<Consumable>> loadConsumables(String offering) async => const [];
+
+  @override
+  Future<PurchaseResult> buyConsumable(Consumable consumable) async =>
+      PurchaseResult.unavailable;
+
+  @override
+  void deliverConsumables(Set<String> productIds, DeliverConsumable deliver) {}
+
+  @override
   void dispose() {}
 }
 
@@ -121,9 +169,15 @@ class MemoryPurchases implements PurchaseService {
     ],
     this._isPro = false,
     this.restorable = false,
+    this.consumables = const [],
   });
 
   final List<Plan> plans;
+
+  /// What [loadConsumables] gives, for any offering.
+  final List<Consumable> consumables;
+  Set<String> _deliverable = const {};
+  DeliverConsumable? _deliver;
 
   /// Whether [restore] finds a purchase.
   bool restorable;
@@ -160,6 +214,29 @@ class MemoryPurchases implements PurchaseService {
     }
     _setPro(pro: true);
     return PurchaseResult.restored;
+  }
+
+  @override
+  Future<List<Consumable>> loadConsumables(String offering) async =>
+      consumables;
+
+  @override
+  Future<PurchaseResult> buyConsumable(Consumable consumable) async {
+    final result = nextResult ?? PurchaseResult.purchased;
+    nextResult = null;
+    final deliver = _deliver;
+    if (result == PurchaseResult.purchased &&
+        deliver != null &&
+        _deliverable.contains(consumable.productId)) {
+      await deliver(consumable.productId);
+    }
+    return result;
+  }
+
+  @override
+  void deliverConsumables(Set<String> productIds, DeliverConsumable deliver) {
+    _deliverable = productIds;
+    _deliver = deliver;
   }
 
   void _setPro({required bool pro}) {

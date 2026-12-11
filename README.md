@@ -67,6 +67,19 @@ while Pro. Set up the products, an offering and the entitlement
 paywall lists the current offering's packages with the store's prices.
 Pro is saved on the device with its expiry, so it holds offline.
 
+A one-time Remove Ads is the same entitlement with one lifetime package in
+the offering. It needs no `TERMS_URL` (no renewal): drop it from
+`AppEnv._hasConfigFor` and the paywall.
+
+Consumables (packs of coins or credits): put their packages in an offering
+of their own, list them with `loadConsumables(offering)` and sell them with
+`buyConsumable`. What a purchase gives comes only through
+`deliverConsumables(productIds, deliver)`, set once in `createAppServices`:
+`deliver` saves the reward and is called once per purchase, also at a later
+start for one paid while the app was closed. A purchase is handed out only
+on the install that started it, never from a restore or another device.
+With no server, a reinstall loses what was bought. The handed out
+purchases are kept in the `purchases.` store, which Reset settings keeps.
 
 Product IDs: one per plan on both stores, starting with the app id
 (`<bundle_id>.pro_monthly`, Play base plan `monthly-autorenew`), never a

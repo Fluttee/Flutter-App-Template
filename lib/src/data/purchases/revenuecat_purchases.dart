@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
@@ -11,18 +12,31 @@ import '../../domain/settings/settings_store.dart';
 /// Pro through RevenueCat. Until RevenueCat answers (offline, or at start)
 /// Pro comes from the last answer saved on the device, with its expiry, so
 /// a Pro user sees no ads in that time and a lapsed one does not stay Pro.
+///
+/// Consumables come from the customer's non-subscription transactions. One
+/// is handed out once, and only for a Buy started on this install: a
+/// restore or a purchase on another device can bring that device's
+/// purchases into this customer, and they are never handed out here.
 class RevenueCatPurchases implements PurchaseService {
-  RevenueCatPurchases._(this._store, this._entitlement, this._isPro);
+  RevenueCatPurchases._(
+    this._store,
+    this._deliveries,
+    this._entitlement,
+    this._isPro,
+  );
 
   /// Reads the saved Pro state, then starts RevenueCat without waiting for
-  /// it. [apiKey] is the platform's public SDK key.
+  /// it. [apiKey] is the platform's public SDK key. [deliveries] keeps the
+  /// consumables handed out: a store that Reset settings leaves alone.
   static Future<RevenueCatPurchases> start({
     required String apiKey,
     required String entitlement,
     required SettingsStore store,
+    required SettingsStore deliveries,
   }) async {
     final purchases = RevenueCatPurchases._(
       store,
+      deliveries,
       entitlement,
       await readSavedPro(store),
     );
@@ -35,12 +49,21 @@ class RevenueCatPurchases implements PurchaseService {
   static const _lifetime = 'lifetime';
 
   final SettingsStore _store;
+  final SettingsStore _deliveries;
   final String _entitlement;
   final _changes = StreamController<bool>.broadcast();
   final Map<String, rc.Package> _packages = {};
   bool _isPro;
   bool _configured = false;
   bool _disposed = false;
+
+  final Map<String, rc.Package> _consumables = {};
+  Set<String> _deliverable = const {};
+  DeliverConsumable? _deliver;
+  rc.CustomerInfo? _lastInfo;
+
+  /// Deliveries run one after another, so none is handed out twice.
+  Future<void> _deliveryQueue = Future.value();
 
   @override
   bool get isPro => _isPro;
@@ -89,6 +112,8 @@ class RevenueCatPurchases implements PurchaseService {
     if (_disposed) {
       return false;
     }
+    _lastInfo = info;
+    _queueDelivery(info);
     final entitlement = info.entitlements.active[_entitlement];
     final pro = entitlement?.isActive ?? false;
     final String? saved;
@@ -195,6 +220,165 @@ class RevenueCatPurchases implements PurchaseService {
     }
   }
 
+  @override
+  Future<List<Consumable>> loadConsumables(String offering) async {
+    if (!_configured || _disposed) {
+      return const [];
+    }
+    try {
+      final found = (await rc.Purchases.getOfferings()).getOffering(offering);
+      return [
+        for (final package in found?.availablePackages ?? const <rc.Package>[])
+          _consumableOf(package),
+      ];
+    } on Object catch (error) {
+      debugPrint('Consumables not loaded: $error');
+      return const [];
+    }
+  }
+
+  Consumable _consumableOf(rc.Package package) {
+    _consumables[package.identifier] = package;
+    return Consumable(
+      id: package.identifier,
+      productId: package.storeProduct.identifier,
+      price: package.storeProduct.priceString,
+    );
+  }
+
+  @override
+  Future<PurchaseResult> buyConsumable(Consumable consumable) async {
+    final package = _consumables[consumable.id];
+    if (!_configured || _disposed || package == null) {
+      return PurchaseResult.unavailable;
+    }
+    final productId = consumable.productId;
+    // The line between old and new purchases comes before the first one.
+    if (!await _hasDeliveryLine()) {
+      return PurchaseResult.network;
+    }
+    final int before;
+    try {
+      // Saved before paying: a purchase this install did not start is
+      // never handed out.
+      before = await _locked(() async {
+        final delivered = (await _readDelivered())!;
+        await _saveDelivered(delivered.started(productId));
+        return delivered.waiting(productId);
+      });
+    } on Object catch (error) {
+      debugPrint('Purchase not started: $error');
+      return PurchaseResult.failed;
+    }
+    final PurchaseResult result;
+    try {
+      final bought = await rc.Purchases.purchase(
+        rc.PurchaseParams.package(package),
+      );
+      _customerInfoChanged(bought.customerInfo);
+      // Handed out before Buy answers, so the screen shows it at once.
+      final left = await _locked(_readDelivered);
+      return (left?.waiting(productId) ?? 0) > before
+          ? PurchaseResult.entitlementPending
+          : PurchaseResult.purchased;
+    } on PlatformException catch (error) {
+      result = resultOf(rc.PurchasesErrorHelper.getErrorCode(error));
+    } on Object catch (error) {
+      debugPrint('Purchase failed: $error');
+      result = PurchaseResult.failed;
+    }
+    // Not paid for sure: no longer waited for. Pending, a network error or
+    // an unknown failure may still be paid, so they keep waiting.
+    if (result
+        case PurchaseResult.cancelled ||
+            PurchaseResult.notAllowed ||
+            PurchaseResult.unavailable) {
+      await _locked(() async {
+        if (await _readDelivered() case final delivered?) {
+          await _saveDelivered(delivered.stopped(productId));
+        }
+      }).catchError((Object _) {});
+    }
+    return result;
+  }
+
+  @override
+  void deliverConsumables(Set<String> productIds, DeliverConsumable deliver) {
+    _deliverable = productIds;
+    _deliver = deliver;
+    if (_lastInfo case final info?) {
+      _queueDelivery(info);
+    }
+  }
+
+  /// The consumables handed out on this install, saved as JSON.
+  static const deliveredKey = 'consumables.delivered';
+
+  Future<bool> _hasDeliveryLine() async {
+    if (await _readDelivered() != null) {
+      return true;
+    }
+    try {
+      _customerInfoChanged(await rc.Purchases.getCustomerInfo());
+      return await _locked(_readDelivered) != null;
+    } on Object catch (error) {
+      debugPrint('No customer info: $error');
+      return false;
+    }
+  }
+
+  /// Runs [action] after the reads and writes of the deliveries before it.
+  Future<T> _locked<T>(Future<T> Function() action) {
+    final result = _deliveryQueue.then((_) => action());
+    _deliveryQueue = result.then(
+      (_) {},
+      onError: (Object error) {
+        debugPrint('Consumables: $error');
+      },
+    );
+    return result;
+  }
+
+  // One that fails is tried again with the next customer info.
+  void _queueDelivery(rc.CustomerInfo info) => unawaited(
+    _locked(() => _deliverNow(info)).then((_) {}, onError: (Object _) {}),
+  );
+
+  Future<void> _deliverNow(rc.CustomerInfo info) async {
+    if (_disposed) {
+      return;
+    }
+    final transactions = info.nonSubscriptionTransactions;
+    var delivered = await _readDelivered();
+    if (delivered == null) {
+      // The first answer on this install: what was bought before stays out.
+      await _saveDelivered(
+        DeliveredConsumables(
+          since: DateTime.tryParse(info.requestDate) ?? clock.now(),
+          ids: {for (final t in transactions) t.transactionIdentifier},
+        ),
+      );
+      return;
+    }
+    final deliver = _deliver;
+    if (deliver == null) {
+      return;
+    }
+    for (final transaction in delivered.owed(transactions, _deliverable)) {
+      await deliver(transaction.productIdentifier);
+      delivered = delivered!.handedOut(transaction);
+      await _saveDelivered(delivered);
+    }
+  }
+
+  Future<DeliveredConsumables?> _readDelivered() async {
+    final text = await _deliveries.read(deliveredKey);
+    return text == null ? null : DeliveredConsumables.parse(text);
+  }
+
+  Future<void> _saveDelivered(DeliveredConsumables delivered) =>
+      _deliveries.write(deliveredKey, delivered.toText());
+
   /// Google Play reports a declined payment as BILLING_UNAVAILABLE, which
   /// RevenueCat maps to purchaseNotAllowedError: [PurchaseResult.notAllowed]
   /// covers both.
@@ -221,4 +405,84 @@ class RevenueCatPurchases implements PurchaseService {
     }
     unawaited(_changes.close());
   }
+}
+
+/// The consumables of this install: the transactions handed out (or
+/// left out), the purchases started and not handed out yet, and the time of
+/// the install's first answer. Transactions before it, or with no purchase
+/// started here, came from another install and are never handed out.
+@visibleForTesting
+class DeliveredConsumables {
+  const DeliveredConsumables({
+    required this.since,
+    required this.ids,
+    this.waits = const [],
+  });
+
+  /// Null when [text] is not a saved one.
+  static DeliveredConsumables? parse(String text) {
+    try {
+      final json = jsonDecode(text) as Map<String, Object?>;
+      return DeliveredConsumables(
+        since: DateTime.parse(json['since']! as String),
+        ids: {...(json['ids']! as List<Object?>).cast<String>()},
+        waits: [...(json['waits'] as List<Object?>? ?? []).cast<String>()],
+      );
+    } on Object {
+      return null;
+    }
+  }
+
+  final DateTime since;
+  final Set<String> ids;
+
+  /// A product id for each purchase started and not handed out yet.
+  final List<String> waits;
+
+  /// How many purchases of [productId] wait.
+  int waiting(String productId) => waits.where((id) => id == productId).length;
+
+  DeliveredConsumables started(String productId) => DeliveredConsumables(
+    since: since,
+    ids: ids,
+    waits: [...waits, productId],
+  );
+
+  /// One purchase of [productId] that will not come (cancelled).
+  DeliveredConsumables stopped(String productId) {
+    final left = [...waits]..remove(productId);
+    return DeliveredConsumables(since: since, ids: ids, waits: left);
+  }
+
+  /// The ones in [transactions] to hand out now: of [productIds], not
+  /// handed out, from this install's time on, and at most as many of a
+  /// product as wait. One with a date that does not parse counts as new.
+  List<rc.StoreTransaction> owed(
+    List<rc.StoreTransaction> transactions,
+    Set<String> productIds,
+  ) {
+    final left = [...waits];
+    return [
+      for (final transaction in transactions)
+        if (productIds.contains(transaction.productIdentifier) &&
+            !ids.contains(transaction.transactionIdentifier) &&
+            !(DateTime.tryParse(transaction.purchaseDate)?.isBefore(since) ??
+                false) &&
+            left.remove(transaction.productIdentifier))
+          transaction,
+    ];
+  }
+
+  DeliveredConsumables handedOut(rc.StoreTransaction transaction) =>
+      DeliveredConsumables(
+        since: since,
+        ids: {...ids, transaction.transactionIdentifier},
+        waits: [...waits]..remove(transaction.productIdentifier),
+      );
+
+  String toText() => jsonEncode({
+    'since': since.toUtc().toIso8601String(),
+    'ids': [...ids],
+    'waits': waits,
+  });
 }

@@ -112,6 +112,10 @@ Future<AppServices> createAppServices() async {
           apiKey: revenueCatKey,
           entitlement: env.proEntitlement,
           store: settingsStore,
+          // Its own store: Reset settings must not hand a purchase out again.
+          deliveries: sampleDataBuild
+              ? MemorySettingsStore()
+              : SharedPreferencesSettingsStore.prefixed('purchases.'),
         )
       : const NoPurchases();
   final methods = signInMethodsOf(
