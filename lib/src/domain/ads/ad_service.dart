@@ -32,6 +32,10 @@ enum RewardResult {
 /// Full-screen ads and the consent around them. Banners and native ads
 /// are widgets, loaded through `AdViews` in presentation.
 abstract interface class AdService {
+  /// Whether this app runs ads at all: false for [NoAds]. Known from the
+  /// first frame, before [start], so a banner can keep its room.
+  bool get enabled;
+
   /// The SDK's state, [removed] or not: rewarded ads need it ready.
   AdStatus get status;
 
@@ -73,6 +77,9 @@ abstract interface class AdService {
 /// Ads off: web, desktop, tests, and `Feature.ads` off.
 class NoAds implements AdService {
   const NoAds();
+
+  @override
+  bool get enabled => false;
 
   @override
   AdStatus get status => AdStatus.off;
@@ -122,6 +129,9 @@ class MemoryAds implements AdService {
 
   /// What [showRewarded] returns.
   RewardResult nextReward;
+
+  @override
+  bool get enabled => true;
 
   /// How many times each was shown.
   int interstitials = 0;

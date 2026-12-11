@@ -49,6 +49,12 @@ messaging), then on iOS for tracking, then starts the ads and shows a
 banner. `AdNativeSlot` goes in a list; `showInterstitial` and
 `showRewarded` are on `AppScope.of(context).services.ads`.
 
+`AdBannerSlot` keeps a 50 pt room while ads are on, filled or not, so the
+screen never jumps when a banner comes or goes. Pro (or Remove Ads) removes
+banners, native ads and interstitials. Rewarded ads stay and the SDK still
+starts: a reward always needs the ad, or a paying user gets unlimited
+rewards.
+
 `.env` holds `KEY=value` lines only, with no comments: the iOS release
 build reads it as Xcode build settings for the AdMob app id.
 
@@ -60,6 +66,7 @@ while Pro. Set up the products, an offering and the entitlement
 (`REVENUECAT_ENTITLEMENT`, default `pro`) in RevenueCat first; the
 paywall lists the current offering's packages with the store's prices.
 Pro is saved on the device with its expiry, so it holds offline.
+
 
 Product IDs: one per plan on both stores, starting with the app id
 (`<bundle_id>.pro_monthly`, Play base plan `monthly-autorenew`), never a

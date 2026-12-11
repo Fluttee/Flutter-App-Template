@@ -1,5 +1,6 @@
 import 'package:flutter_app_template/src/domain/ads/ad_service.dart';
 import 'package:flutter_app_template/src/domain/settings/settings_store.dart';
+import 'package:flutter_app_template/src/presentation/ads/ad_banner_slot.dart';
 import 'package:flutter_app_template/src/presentation/ads/ad_native_slot.dart';
 import 'package:flutter_app_template/src/presentation/ads/ad_views.dart';
 import 'package:flutter_app_template/src/presentation/app_scope.dart';
@@ -65,15 +66,24 @@ void main() {
     expect(views.disposed, 1);
   });
 
-  testWidgets('no fill takes no room', (tester) async {
+  testWidgets('no fill shows no banner and keeps its room until Pro', (
+    tester,
+  ) async {
+    final ads = MemoryAds();
     final views = _FakeAdViews()..fill = false;
     await pumpTestApp(
       tester,
-      services: testServices(ads: MemoryAds()),
+      services: testServices(ads: ads),
       adViews: views,
     );
     expect(views.loads, 1);
     expect(find.byKey(const Key('banner')), findsNothing);
+    double slot() => tester.getSize(find.byType(AdBannerSlot)).height;
+    expect(slot(), AdBannerSlot.height, reason: 'no fill, room kept');
+
+    ads.setRemoved(removed: true);
+    await tester.pumpAndSettle();
+    expect(slot(), 0);
   });
 
   testWidgets('a native ad is replaced in the new colors', (tester) async {

@@ -71,6 +71,9 @@ class GoogleAds implements AdService {
   Future<void>? _rewardedLoad;
 
   @override
+  bool get enabled => true;
+
+  @override
   AdStatus get status => _status;
 
   @override
