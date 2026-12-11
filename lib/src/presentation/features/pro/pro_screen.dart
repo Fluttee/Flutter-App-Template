@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/features/feature.dart';
 import '../../../domain/purchases/purchase_service.dart';
+import '../../../domain/usage/app_events.dart';
 import '../../app_scope.dart';
 import '../../l10n.dart';
 import '../../open_link.dart';
@@ -20,6 +21,7 @@ class ProScreen extends StatefulWidget {
 
 class _ProScreenState extends State<ProScreen> {
   late final PurchaseService _purchases;
+  late final AppEvents _events;
   late final StreamSubscription<bool> _proChanges;
   List<Plan>? _plans;
   Plan? _picked;
@@ -28,7 +30,12 @@ class _ProScreenState extends State<ProScreen> {
   @override
   void initState() {
     super.initState();
-    _purchases = AppScope.read(context).services.purchases;
+    final services = AppScope.read(context).services;
+    _purchases = services.purchases;
+    _events = AppEvents(services.analytics);
+    if (!_purchases.isPro) {
+      unawaited(_events.proView());
+    }
     _proChanges = _purchases.proChanges.listen((_) => setState(() {}));
     unawaited(_loadPlans());
   }
@@ -50,7 +57,10 @@ class _ProScreenState extends State<ProScreen> {
     super.dispose();
   }
 
-  Future<void> _run(Future<PurchaseResult> Function() action) async {
+  Future<void> _run(
+    Future<PurchaseResult> Function() action,
+    Future<void> Function(PurchaseResult) log,
+  ) async {
     if (_busy) {
       return;
     }
@@ -58,6 +68,7 @@ class _ProScreenState extends State<ProScreen> {
     final l10n = context.l10n;
     setState(() => _busy = true);
     final result = await action();
+    unawaited(log(result));
     if (!mounted) {
       return;
     }
@@ -137,13 +148,15 @@ class _ProScreenState extends State<ProScreen> {
               FilledButton(
                 onPressed: _busy || picked == null
                     ? null
-                    : () => _run(() => _purchases.buy(picked)),
+                    : () => _run(() => _purchases.buy(picked), _events.proBuy),
                 child: Text(l10n.proContinue),
               ),
             ],
             const SizedBox(height: 8),
             TextButton(
-              onPressed: _busy ? null : () => _run(_purchases.restore),
+              onPressed: _busy
+                  ? null
+                  : () => _run(_purchases.restore, _events.proRestore),
               child: Text(l10n.proRestore),
             ),
             if (plans?.any((plan) => plan.kind.renews) ?? false)

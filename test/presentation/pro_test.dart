@@ -1,6 +1,7 @@
 import 'package:flutter_app_template/src/core/env/app_env.dart';
 import 'package:flutter_app_template/src/domain/ads/ad_service.dart';
 import 'package:flutter_app_template/src/domain/purchases/purchase_service.dart';
+import 'package:flutter_app_template/src/domain/usage/analytics.dart';
 import 'package:flutter_app_template/src/presentation/router/app_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -56,10 +57,15 @@ void main() {
     tester,
   ) async {
     final purchases = MemoryPurchases()..nextResult = PurchaseResult.cancelled;
+    final analytics = MemoryAnalytics();
     await pumpTestApp(
       tester,
       location: AppRoutes.pro,
-      services: testServices(env: _env, purchases: purchases),
+      services: testServices(
+        env: _env,
+        purchases: purchases,
+        analytics: analytics,
+      ),
     );
 
     await tester.tap(find.text('Continue'));
@@ -70,6 +76,14 @@ void main() {
     await tester.tap(find.text('Restore purchases'));
     await tester.pumpAndSettle();
     expect(find.text('No purchases to restore.'), findsOneWidget);
+    expect(
+      [for (final event in analytics.events) event.name],
+      ['pro_view', 'pro_buy', 'pro_restore'],
+    );
+    expect(
+      [for (final event in analytics.events) event.params['result']],
+      [null, 'cancelled', 'nothingToRestore'],
+    );
   });
 
   testWidgets('no plans: says so and tries again', (tester) async {

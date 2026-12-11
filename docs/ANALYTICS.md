@@ -1,0 +1,22 @@
+# Analytics events
+
+Sent to Firebase Analytics only from release builds and only while the user
+shares usage data (Settings). Only fixed names and numbers, never anything
+the user typed. Code: `AppEvents` (`lib/src/domain/usage/app_events.dart`).
+Add each new event to the code and to this table in the same change.
+
+| Event | When | Params |
+|---|---|---|
+| `pro_view` | The paywall opened while not Pro | none |
+| `pro_buy` | Buy on the paywall finished | `result` (`purchased`, `cancelled`, `pending`, ... from `PurchaseResult`) |
+| `pro_restore` | Restore on the paywall finished | `result` |
+
+Notes:
+
+- Screens are logged by `App` (`logScreen`, route patterns such as
+  `/settings`), not here.
+- Log what a decision needs, not every action: a count per tap is noise.
+  A summary at the end (a score, a total) beats one event per step.
+- Firebase limits: names up to 40 characters, 25 params each. A param shows
+  in reports only once registered as a custom dimension.
+- A purchase left pending and finished later is not logged.

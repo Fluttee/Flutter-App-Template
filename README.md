@@ -253,4 +253,5 @@ privacy and terms pages for `PRIVACY_URL` and `TERMS_URL`. See
 - `AGENTS.md`: layers, commands, how to add a service or a feature switch
 - `FEATURES.md`: each feature's config, packages and what to remove
 - `docs/STATE_MANAGEMENT.md`: plugging in Bloc or Riverpod
+- `docs/ANALYTICS.md`: the app's analytics events and their params
 - `docs/BOILERPLATE_PLAN.md`: plan and progress
