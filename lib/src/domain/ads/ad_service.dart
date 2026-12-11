@@ -2,7 +2,7 @@ import 'dart:async';
 
 /// Where the ads are.
 enum AdStatus {
-  /// Not started, ads off, or Pro.
+  /// Not started, or ads off.
   off,
 
   /// Asking for consent, then starting the SDK.
@@ -32,15 +32,16 @@ enum RewardResult {
 /// Full-screen ads and the consent around them. Banners and native ads
 /// are widgets, loaded through `AdViews` in presentation.
 abstract interface class AdService {
-  /// [AdStatus.off] while [removed].
+  /// The SDK's state, [removed] or not: rewarded ads need it ready.
   AdStatus get status;
 
   /// Whether the user can change their ad consent: Settings then shows
   /// Ad privacy. Known once [start] has asked.
   bool get privacyOptionsRequired;
 
-  /// Ads off for this user, while Pro. Banners and native ads go away.
-  /// When Pro ends after [start] was called, the ads start.
+  /// Ads removed for this user (Pro, or Remove Ads bought). Banners, native
+  /// ads and interstitials go away; rewarded ads stay, for the user to pick
+  /// for a reward.
   bool get removed;
 
   /// Fires when [status], [privacyOptionsRequired] or [removed] change.
@@ -48,19 +49,20 @@ abstract interface class AdService {
 
   /// Asks for consent (Google's form), then on iOS for tracking, then
   /// starts the SDK. Call it once the first real screen shows, so no prompt
-  /// covers a splash or sign-in. Does nothing while starting, ready or
-  /// [removed]. Never throws.
+  /// covers a splash or sign-in. Also while [removed], for rewarded ads.
+  /// Does nothing while starting or ready. Never throws.
   Future<void> start();
 
   /// Google's form to change the ad consent. Never throws.
   Future<void> showPrivacyOptions();
 
-  /// Shows an interstitial if one is loaded and the last one was over
-  /// `interstitialGap` ago. True when one showed. Never throws.
+  /// Shows an interstitial if one is loaded, the last one was over
+  /// `interstitialGap` ago and ads are not [removed]. True when one showed.
+  /// Never throws.
   Future<bool> showInterstitial();
 
-  /// Loads and shows a rewarded ad. [RewardResult.earned] while [removed]:
-  /// Pro gets the reward without the ad. Never throws.
+  /// Loads and shows a rewarded ad, [removed] or not: the reward is for
+  /// watching it, so a reward never comes without the ad. Never throws.
   Future<RewardResult> showRewarded();
 
   void setRemoved({required bool removed});
@@ -114,7 +116,6 @@ class MemoryAds implements AdService {
   final _changes = StreamController<void>.broadcast();
   AdStatus _status = AdStatus.off;
   bool _removed = false;
-  bool _startRequested = false;
 
   @override
   bool privacyOptionsRequired;
@@ -128,7 +129,7 @@ class MemoryAds implements AdService {
   int privacyFormsShown = 0;
 
   @override
-  AdStatus get status => _removed ? AdStatus.off : _status;
+  AdStatus get status => _status;
 
   @override
   bool get removed => _removed;
@@ -138,8 +139,7 @@ class MemoryAds implements AdService {
 
   @override
   Future<void> start() async {
-    _startRequested = true;
-    if (_removed || _status == AdStatus.ready) {
+    if (_status == AdStatus.ready) {
       return;
     }
     _status = AdStatus.ready;
@@ -153,7 +153,7 @@ class MemoryAds implements AdService {
 
   @override
   Future<bool> showInterstitial() async {
-    if (status != AdStatus.ready) {
+    if (_removed || status != AdStatus.ready) {
       return false;
     }
     interstitials++;
@@ -162,9 +162,6 @@ class MemoryAds implements AdService {
 
   @override
   Future<RewardResult> showRewarded() async {
-    if (_removed) {
-      return RewardResult.earned;
-    }
     if (status != AdStatus.ready) {
       return RewardResult.unavailable;
     }
@@ -179,9 +176,6 @@ class MemoryAds implements AdService {
     }
     _removed = removed;
     _changes.add(null);
-    if (!removed && _startRequested) {
-      unawaited(start());
-    }
   }
 
   @override

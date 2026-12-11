@@ -153,13 +153,16 @@ void main() {
     });
   });
 
-  test('ads start when Pro ends after a start Pro skipped', () async {
+  test('removed ads keep rewarded ads: the reward needs the ad', () async {
     final ads = MemoryAds()..setRemoved(removed: true);
     await ads.start();
-    expect(ads.status, AdStatus.off);
-    ads.setRemoved(removed: false);
-    await Future<void>.delayed(Duration.zero);
     expect(ads.status, AdStatus.ready);
+    expect(await ads.showInterstitial(), isFalse);
+    expect(await ads.showRewarded(), RewardResult.earned);
+    expect(ads.rewarded, 1);
+
+    ads.nextReward = RewardResult.notEarned;
+    expect(await ads.showRewarded(), RewardResult.notEarned);
   });
 
   test('the ads go while Pro and come back after', () async {

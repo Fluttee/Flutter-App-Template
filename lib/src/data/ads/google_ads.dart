@@ -55,8 +55,6 @@ class GoogleAds implements AdService {
 
   bool _starting = false;
 
-  /// [start] was called: the screen that asks for consent is up.
-  bool _startRequested = false;
   bool _consentPending = false;
   bool _retryAfterConsent = false;
   int _nextConsentId = 0;
@@ -73,7 +71,7 @@ class GoogleAds implements AdService {
   Future<void>? _rewardedLoad;
 
   @override
-  AdStatus get status => _removed ? AdStatus.off : _status;
+  AdStatus get status => _status;
 
   @override
   bool get privacyOptionsRequired => _privacyOptionsRequired;
@@ -101,21 +99,18 @@ class GoogleAds implements AdService {
     }
     _removed = removed;
     if (removed) {
-      _dropFullScreenAds();
+      // Rewarded ads stay: the user still picks them for a reward.
+      unawaited(_interstitial?.dispose());
+      _interstitial = null;
     } else if (_status == AdStatus.ready) {
       _preload();
-    } else if (_status == AdStatus.off && _startRequested) {
-      // Pro ended (expired, refunded) after a start that Pro skipped.
-      unawaited(start());
     }
     _changes.add(null);
   }
 
   @override
   Future<void> start() async {
-    _startRequested = true;
     if (_disposed ||
-        _removed ||
         _starting ||
         _consentPending ||
         _status == AdStatus.ready) {
@@ -472,13 +467,15 @@ class GoogleAds implements AdService {
   }
 
   void _preload() {
-    unawaited(_loadInterstitial());
+    if (!_removed) {
+      unawaited(_loadInterstitial());
+    }
     unawaited(_loadRewarded());
   }
 
   @override
   Future<bool> showInterstitial() async {
-    if (!_ready) {
+    if (_removed || !_ready) {
       return false;
     }
     final last = _lastInterstitialAt;
@@ -518,9 +515,6 @@ class GoogleAds implements AdService {
 
   @override
   Future<RewardResult> showRewarded() async {
-    if (_removed) {
-      return RewardResult.earned;
-    }
     if (_disposed) {
       return RewardResult.unavailable;
     }
@@ -576,7 +570,7 @@ class GoogleAds implements AdService {
   }
 
   Future<void> _loadInterstitial() {
-    if (!_ready || _interstitial != null) {
+    if (_removed || !_ready || _interstitial != null) {
       return Future.value();
     }
     return _interstitialLoad ??= _loadFullScreen(
@@ -588,7 +582,7 @@ class GoogleAds implements AdService {
           onAdFailedToLoad: (_) => callback(null, null),
         ),
       ),
-      keep: () => _interstitial == null,
+      keep: () => !_removed && _interstitial == null,
     ).whenComplete(() => _interstitialLoad = null);
   }
 

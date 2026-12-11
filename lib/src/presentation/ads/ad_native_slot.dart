@@ -44,6 +44,11 @@ class AdNativeSlot extends StatefulWidget {
 class _AdNativeSlotState extends State<AdNativeSlot>
     with AutomaticKeepAliveClientMixin {
   late final AdService _ads;
+
+  /// Ads can load here: the SDK is ready and the user did not remove ads.
+  /// Rewarded ads stay on after Remove Ads; banners and native ads do not.
+  bool get _on => !_ads.removed && _ads.status == AdStatus.ready;
+
   late final AdViews _views;
   late final StreamSubscription<void> _changes;
   late final AppLifecycleListener _lifecycle;
@@ -90,7 +95,7 @@ class _AdNativeSlotState extends State<AdNativeSlot>
   }
 
   void _statusChanged() {
-    if (_ads.status == AdStatus.ready) {
+    if (_on) {
       _load();
     } else {
       setState(_drop);
@@ -113,7 +118,7 @@ class _AdNativeSlotState extends State<AdNativeSlot>
         _loading ||
         (_ad != null && !replace) ||
         (_noFill && !replace) ||
-        _ads.status != AdStatus.ready) {
+        !_on) {
       return;
     }
     _loading = true;
@@ -181,9 +186,7 @@ class _AdNativeSlotState extends State<AdNativeSlot>
     super.build(context);
     final ad = _ad;
     final colors = _colors;
-    if (_ads.status != AdStatus.ready ||
-        (ad == null && _noFill) ||
-        colors == null) {
+    if (!_on || (ad == null && _noFill) || colors == null) {
       return const SizedBox.shrink();
     }
     final border = Theme.of(context).colorScheme.outlineVariant;
