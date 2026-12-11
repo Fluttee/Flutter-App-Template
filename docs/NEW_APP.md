@@ -31,9 +31,11 @@ Review `git diff`, then commit.
 
 ## 3. Make it yours
 
-1. Keep only the features the app uses in `lib/src/core/features/app_features.dart`, then remove their packages and native parts (`FEATURES.md`).
+0. Write `docs/DESCRIPTION.md` (idea, scope, what never to build, phases with exit criteria) and `docs/TASKS.md` (this phase's tasks, what waits for the owner) before any screen.
+1. Keep only the features the app uses in `lib/src/core/features/app_features.dart`, then remove what each one leaves behind (`AGENTS.md`, Drop a feature).
 2. Fill `.env` with public values only (`.env.example` lists the keys).
 3. Set up each service you kept: README sections Firebase, Ads, Purchases, Accounts and Push. Firebase apps must use the new ids.
 4. Rewrite `README.md`, the title of `AGENTS.md`, the descriptions in `pubspec.yaml` and `web/index.html`, and the macOS copyright (`PRODUCT_COPYRIGHT` in `macos/Runner/Configs/AppInfo.xcconfig`).
 5. Before the first real screen, pick state management (`docs/STATE_MANAGEMENT.md`).
-6. App icon and splash: `assets/branding/README.md`, then `tool/branding.sh`.
+6. App icon and splash: `assets/branding/README.md`, then `tool/branding.sh`. One theme on every device (no dark): drop `color_dark` from `flutter_native_splash.yaml` and the Android `*night*` folders; `native_splash_test.dart` then checks none is left.
+7. List the app's analytics events in `AppEvents` and `docs/ANALYTICS.md`.

@@ -95,6 +95,12 @@ Each phase builds, passes its tests and lands in small commits.
       consent form, the ATT prompt, test ads, a sandbox purchase and restore
 - [x] Vietnamese ATT prompt and display name: `vi.lproj/InfoPlist.strings`
       in the Runner target (the ATT text itself not seen on a device yet)
+- [x] From the first app built on the template (2026-12-11): Pro keeps
+      rewarded ads (a reward without the ad made rewards unlimited), the
+      banner keeps its room so the screen does not jump, consumables with
+      a per-install delivery log, a one-time Remove Ads documented
+- [ ] Consumables still to check on devices: a purchase moved between two
+      phones on one store account (sandbox), a pending payment on Play
 
 ### Phase 4: Supabase
 
@@ -143,4 +149,8 @@ Each phase builds, passes its tests and lands in small commits.
 - [x] Store screenshot tool (`tool/screenshots.sh`); Android not run yet
 - [x] Landing site skeleton (`landing/`): home, download page, privacy,
       terms, 404; design and legal text per app
+- [x] From the first app built on the template (2026-12-11):
+      `tool/new_app.sh` renames `package:` imports in `tool/` too, a Drop a
+      feature checklist and App data in `AGENTS.md`, `AppEvents` with
+      `docs/ANALYTICS.md`, a native splash test that allows one theme
 - [ ] Desktop (later)

@@ -57,6 +57,42 @@ A feature runs only when it is in `appFeatures`, its `.env` values are set (and
 Firebase started, if it needs it), and Remote Config did not switch it off
 (`off_<feature>`). Remote Config can only switch off.
 
+## Drop a feature
+
+Off in `appFeatures` is enough to try an app. Before the first store
+submission, remove what it leaves behind, one commit per feature:
+
+1. Its row in `FEATURES.md`: packages, `lib/src` folders, native parts,
+   store forms. Then delete the row.
+2. `Feature` and `appFeatures`; its keys in `AppEnv`, `_hasConfigFor`,
+   `.env` and `.env.example`; a `configuredFeatures` parameter, if any.
+3. Its field on `AppServices`, its wiring in `create_app_services.dart`
+   and `start_app.dart`, its parts of Home, Settings and the router
+   (`link_routes.dart` too).
+4. Tests: its own files, then `test/helpers/test_app.dart`,
+   `test/core/feature_flags_test.dart`, `test/app/create_app_services_test.dart`.
+5. Its vendor packages in `analysis_options.yaml`, its strings in both
+   `.arb` files, its README section and its mentions in `AGENTS.md`,
+   `docs/NEW_APP.md`, `landing/privacy.html` and `landing/terms.html`.
+6. `flutter pub get`, then build iOS once: `GeneratedPluginRegistrant` and
+   `Package.resolved` change with it. Commit those too.
+7. `dart analyze` and `flutter test`; `rg` the feature's name for leftovers.
+
+## App data
+
+Settings live in `SharedPreferencesSettingsStore` (keys `settings.`), which
+Reset settings clears. Data that must outlive a reset (saved work, purchases
+handed out) goes in a store of its own:
+`SharedPreferencesSettingsStore.prefixed('<area>.')`. Android Auto Backup
+keeps it too (check it with `adb shell bmgr backupnow <package>`, then a
+reinstall). On iOS, deleting the app deletes it.
+
+## Analytics events
+
+Every event the app logs goes through `AppEvents`
+(`lib/src/domain/usage/app_events.dart`) and is listed in
+`docs/ANALYTICS.md`, in the same change.
+
 ## State management
 
 Not fixed by the template. Before the first real screen, run the
