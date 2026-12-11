@@ -27,4 +27,18 @@ void main() {
     expect(await store.read('language'), isNull);
     expect(await preferences.getString('other_package'), 'kept');
   });
+
+  test('a prefixed store and the settings never clear each other', () async {
+    final settings = SharedPreferencesSettingsStore();
+    final data = SharedPreferencesSettingsStore.prefixed('data.');
+    await settings.write('language', 'vi');
+    await data.write('language', 'saved work');
+    expect(await settings.read('language'), 'vi');
+
+    await settings.clear();
+    expect(await data.read('language'), 'saved work');
+    await settings.write('language', 'vi');
+    await data.clear();
+    expect(await settings.read('language'), 'vi');
+  });
 }

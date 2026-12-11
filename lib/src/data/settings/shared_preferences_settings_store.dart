@@ -8,10 +8,22 @@ import '../../domain/settings/settings_store.dart';
 /// is left out (res/xml/data_extraction_rules.xml).
 class SharedPreferencesSettingsStore implements SettingsStore {
   SharedPreferencesSettingsStore([SharedPreferencesAsync? preferences])
-    : _preferences = preferences ?? SharedPreferencesAsync();
+    : this.prefixed(settingsPrefix, preferences);
 
-  /// Every key starts with it, so [clear] leaves other packages' keys alone.
-  static const _prefix = 'settings.';
+  /// A store of its own, for app data that Reset settings must keep (saved
+  /// work, purchases handed out): its keys start with [prefix], so the
+  /// settings' [clear] never touches them, nor its [clear] the settings.
+  /// No prefix may start with another one, such as `settings.x.`.
+  SharedPreferencesSettingsStore.prefixed(
+    String prefix, [
+    SharedPreferencesAsync? preferences,
+  ]) : _prefix = prefix,
+       _preferences = preferences ?? SharedPreferencesAsync();
+
+  static const settingsPrefix = 'settings.';
+
+  /// Every key starts with it, so [clear] leaves other keys alone.
+  final String _prefix;
 
   final SharedPreferencesAsync _preferences;
 
