@@ -98,7 +98,7 @@ replace() {
 export NEW_DART="$dart_name" NEW_TITLE="$title"
 replace "name: $old_dart" 's/^name: \Q'"$old_dart"'\E$/name: $ENV{NEW_DART}/' pubspec.yaml
 replace "package:$old_dart/" 's{package:\Q'"$old_dart"'\E/}{package:$ENV{NEW_DART}/}g' \
-  lib test integration_test test_driver
+  lib test integration_test test_driver tool
 replace "$old_title" 's/\Q'"$old_title"'\E/$ENV{NEW_TITLE}/g' lib/l10n ios/Runner/vi.lproj
 replace "\"$old_dart\"" 's/^project_id = "\Q'"$old_dart"'\E"/project_id = "$ENV{NEW_DART}"/' supabase/config.toml
 replace "$old_dart" 's/\Q'"$old_dart"'\E/$ENV{NEW_TITLE}/g' web/index.html web/manifest.json
