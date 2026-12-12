@@ -116,5 +116,7 @@ or a signing key. Signing files and `google-services.json` stay out of git.
 
 ## Skills
 
-`.claude/skills` holds skills copied from 1AppFlow (listed in `SKILLS.txt`).
-Skills for this repo only go next to them, not in the list.
+`.claude/skills` holds skills copied from
+[indie-app-skills](https://github.com/sown-oss/indie-app-skills) (local folder
+`1AppFlow`, listed in `SKILLS.txt`). Skills for this repo only go next to them,
+not in the list.

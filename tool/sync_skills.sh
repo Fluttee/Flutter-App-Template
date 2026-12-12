@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Copies the skills listed in .claude/skills/SKILLS.txt from the committed
-# HEAD of the 1AppFlow repo (never its unfinished edits), replacing the old
+# HEAD of the skills repo (never its unfinished edits), replacing the old
 # copy. Other skills in .claude/skills stay.
+#
+# The skills repo is github.com/sown-oss/indie-app-skills, kept locally in a
+# folder named 1AppFlow:
+#   git clone https://github.com/sown-oss/indie-app-skills.git ../1AppFlow
 #
 #   tool/sync_skills.sh                      # 1AppFlow next to this repo
 #   APPFLOW_DIR=/path/to/1AppFlow tool/sync_skills.sh

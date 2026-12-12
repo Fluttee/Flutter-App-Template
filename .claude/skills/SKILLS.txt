@@ -1,4 +1,4 @@
-# Skills copied from 1AppFlow (skills/<name>). Run tool/sync_skills.sh to refresh.
+# Skills copied from sown-oss/indie-app-skills (local folder 1AppFlow, skills/<name>). Run tool/sync_skills.sh to refresh.
 # Skills made for this project only live next to these and are not listed here.
 
 # Architecture and Flutter basics
