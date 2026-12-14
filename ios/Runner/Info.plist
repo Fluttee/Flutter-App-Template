@@ -58,6 +58,11 @@
 	<false/>
 	<key>firebase_performance_collection_enabled</key>
 	<false/>
+	<!-- Export compliance: the app uses only the system's HTTPS and
+	     Keychain, which are exempt. Set true, and answer Apple's questions,
+	     if the app adds encryption of its own. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Used to show you more relevant ads.</string>
 	<!-- Google AdMob (google_ads.dart). The app ID comes from .env through the

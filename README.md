@@ -202,12 +202,18 @@ Once per app:
    storeFile=/Users/<you>/keys/<app>-upload.jks
    ```
 
-2. iOS: in Xcode, Runner, Signing & Capabilities, pick the team with
-   automatic signing, and sign in to that team's Apple ID in Xcode's
-   settings. Create the app in App Store Connect with the bundle id.
-3. Export compliance: when the app only uses the system's HTTPS, set
-   `ITSAppUsesNonExemptEncryption` to false in `ios/Runner/Info.plist`, or
-   App Store Connect asks on every build.
+2. iOS: in Xcode, Runner, Signing & Capabilities, pick your team with
+   automatic signing (the template has none set), and sign in to that
+   team's Apple ID in Xcode's settings. Create the app in App Store
+   Connect with the bundle id.
+3. Export compliance: `ios/Runner/Info.plist` sets
+   `ITSAppUsesNonExemptEncryption` to false, right while the app only uses
+   the system's HTTPS and Keychain. Encryption of its own needs true and
+   Apple's questions answered.
+4. Privacy manifest: `ios/Runner/PrivacyInfo.xcprivacy` lists what the
+   app's own code sends (accounts, usage data). Drop the entries of the
+   features you removed, then match App Privacy in App Store Connect with
+   Xcode's privacy report (Archive, Generate Privacy Report).
 
 Each release, raise the build number after `+` in `pubspec.yaml`, commit,
 then:
