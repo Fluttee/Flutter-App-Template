@@ -33,15 +33,16 @@ class ReviewPrompter {
   static const momentsKey = 'review.moments';
   static const askedKey = 'review.asked';
 
-  /// The running [moment], app wide: two at once would both read the old
-  /// counts.
-  static Future<void> _last = Future.value();
+  /// The running [moment] per store, across instances: two at once would
+  /// both read the old counts. Keyed by store, not static, so a test's
+  /// unfinished run never holds up the next test.
+  static final _last = Expando<Future<void>>();
 
   /// Counts a good moment, and asks for a rating once the counts allow it.
   /// True when it asked (the store may still show nothing).
   Future<bool> moment() {
-    final run = _last.then((_) => _moment());
-    _last = run.then((_) {}, onError: (_) {});
+    final run = (_last[_store] ?? Future<void>.value()).then((_) => _moment());
+    _last[_store] = run.then((_) {}, onError: (_) {});
     return run;
   }
 

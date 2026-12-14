@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_app_template/src/domain/review/review_prompter.dart';
 import 'package:flutter_app_template/src/domain/review/review_service.dart';
 import 'package:flutter_app_template/src/domain/settings/settings_store.dart';
@@ -64,6 +66,13 @@ void main() {
       await Future.wait([for (var i = 0; i < 3; i++) prompter().moment()]);
       expect(await store.read(ReviewPrompter.momentsKey), '3');
     });
+
+    test('a stuck store does not hold up another store', () async {
+      // Never finishes, as a test that ends with a moment still running.
+      unawaited(ReviewPrompter(review, _StuckStore()).moment());
+      expect(await prompter().moment(), isFalse);
+      expect(await store.read(ReviewPrompter.momentsKey), '1');
+    });
   });
 
   testWidgets('Rate app opens the store page', (tester) async {
@@ -86,4 +95,9 @@ void main() {
     );
     expect(find.text('Rate app'), findsNothing);
   });
+}
+
+class _StuckStore extends MemorySettingsStore {
+  @override
+  Future<String?> read(String key) => Completer<String?>().future;
 }
