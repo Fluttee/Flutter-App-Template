@@ -24,4 +24,6 @@ while read -r name; do
   git -C "$src" archive HEAD "skills/$name" |
     tar -x -C "$root/.claude" 
 done < "$root/.claude/skills/SKILLS.txt"
+# The skills are MIT: their license travels with the copies.
+git -C "$src" show HEAD:LICENSE >"$root/.claude/skills/LICENSE"
 echo "Synced from $src at $(git -C "$src" rev-parse --short HEAD)"

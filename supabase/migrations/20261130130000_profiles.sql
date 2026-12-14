@@ -1,6 +1,6 @@
 -- Accounts (Feature.account): a profile per user and a profile photo.
 -- lib/src/data/account/supabase_profile_service.dart reads and writes it.
--- Checked on plain Postgres with tools/schema/check.sh.
+-- Checked on plain Postgres with tool/schema/check.sh.
 
 -- Server-only helpers live here, out of the API's reach.
 create schema if not exists private;

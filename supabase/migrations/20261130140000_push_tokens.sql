@@ -1,7 +1,7 @@
 -- Push (Feature.push): the FCM tokens of each signed-in device.
 -- lib/src/data/push/supabase_push_token_store.dart calls the two functions;
 -- functions/send-push reads and prunes the rows with the secret key.
--- Checked on plain Postgres with tools/schema/check.sh.
+-- Checked on plain Postgres with tool/schema/check.sh.
 
 create table public.push_tokens (
   -- One row per device: a token that moves to another user (a shared

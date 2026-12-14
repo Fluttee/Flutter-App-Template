@@ -1,7 +1,7 @@
 #!/bin/sh
 # Loads every migration in supabase/migrations into a throwaway Postgres and
 # runs the RLS checks. No Docker and no Supabase project needed.
-# Usage: tools/schema/check.sh   (initdb, pg_ctl and psql on PATH, or PG_BIN)
+# Usage: tool/schema/check.sh   (initdb, pg_ctl and psql on PATH, or PG_BIN)
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -23,7 +23,7 @@ run() {
   "$BIN/psql" -h "$TMP" -p "$PORT" -U postgres -d postgres -X -q -o /dev/null \
     -v ON_ERROR_STOP=1 -f "$1"
 }
-run "$ROOT/tools/schema/supabase_stub.sql"
+run "$ROOT/tool/schema/supabase_stub.sql"
 for f in "$ROOT"/supabase/migrations/*.sql; do run "$f"; done
-run "$ROOT/tools/schema/rls_tests.sql"
+run "$ROOT/tool/schema/rls_tests.sql"
 echo "Schema checks passed."

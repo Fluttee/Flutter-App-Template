@@ -120,8 +120,8 @@ release builds have accounts off. Settings shows Sign in, then Account.
    Auth, Apple, add the bundle id to Client IDs. Apple is shown on iOS
    only, and always with Google there (App Store guideline 4.8).
 
-Checks: `tools/schema/check.sh` loads the migrations into a throwaway
-Postgres and runs the RLS tests in `tools/schema/rls_tests.sql` (needs
+Checks: `tool/schema/check.sh` loads the migrations into a throwaway
+Postgres and runs the RLS tests in `tool/schema/rls_tests.sql` (needs
 `initdb`, `pg_ctl` and `psql`, or `PG_BIN`). `deno test` in
 `supabase/functions/delete-account` tests the function.
 
