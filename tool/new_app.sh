@@ -107,6 +107,9 @@ export NEW_ANDROID="$android_id" NEW_APPLE="$apple_id"
 replace "App Name" 's/App Name/$ENV{NEW_TITLE}/g' landing ':!landing/README.md'
 replace "com.example.app" 's/\Qcom.example.app\E\b/$ENV{NEW_ANDROID}/g' landing ':!landing/README.md'
 replace "com.example.iosApp" 's/\Qcom.example.iosApp\E\b/$ENV{NEW_APPLE}/g' landing ':!landing/README.md'
+# Cloudflare names: lowercase, digits and dashes.
+export NEW_SITE="${dart_name//_/-}-site"
+replace "app-name-site" 's/\Qapp-name-site\E/$ENV{NEW_SITE}/g' landing/wrangler.jsonc
 
 flutter pub get >/dev/null
 # The new name sorts the package: imports in another place.

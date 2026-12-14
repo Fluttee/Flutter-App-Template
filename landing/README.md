@@ -13,17 +13,21 @@ with `landing-page-seo`.
 | `terms.html` | `/terms` | `TERMS_URL` |
 | `open.html` | `/open` | `APP_LINK_HOST`: links that open the app; without the app, this page sends to `/app` |
 | `.well-known/assetlinks.json`, `.well-known/apple-app-site-association` | the same | `APP_LINK_HOST`: Android and iOS check these before they open links in the app |
+| `app-ads.txt` | the same | AdMob reads it on the website of the store listing; without it, ads can be limited (`Feature.ads`) |
+| `wrangler.jsonc`, `.assetsignore` | not served | the Cloudflare deploy |
 
 ## Fill in
 
 `tool/new_app.sh` already put in the app name and the Android id. Replace the
-rest in every file (`rg -n "App Name|example.com|com.example.app|id0000000000|todo" landing`):
+rest in every file (`rg -n "App Name|example.com|com.example.app|id0000000000|pub-0000000000000000|todo" landing`):
 
 - `App Name`, `example.com`, `email@example.com`
 - `com.example.app` (the Android id) and `id0000000000` (`APP_STORE_ID`)
 - Each `class="todo"` part, then delete the sections of features the app
   does not use (marked `Feature.x`)
 - The year in the footer and `lastmod` in `sitemap.xml`
+- `pub-0000000000000000` in `app-ads.txt`: the publisher id (AdMob,
+  Settings), or delete the file in an app without ads
 - App links (`Feature.appLinks`), or delete `open.html` and `.well-known`:
   - `assetlinks.json`: the SHA-256 of every key that signs an installed
     build (upload key, debug keystores, Play App Signing's key from Play
@@ -39,9 +43,11 @@ The privacy and terms pages are a starting point, not legal advice.
    `index.html` and `app.html`) greys the store buttons and shows "Coming
    soon". Remove it on launch day.
 2. Host on any static host that serves `/privacy` from `privacy.html` and
-   `404.html` for unknown paths: Cloudflare Pages and GitHub Pages do both
-   as is. Firebase Hosting needs `"cleanUrls": true`. Serve it at the root
-   of its domain (not `user.github.io/repo/`): `404.html` links from `/`.
+   `404.html` for unknown paths. Cloudflare: `npx wrangler@4 deploy` in this
+   folder, with the domain in `wrangler.jsonc` (`routes`); it reads
+   `_headers` too. GitHub Pages also works as is. Firebase Hosting needs
+   `"cleanUrls": true`. Serve it at the root of its domain (not
+   `user.github.io/repo/`): `404.html` links from `/`.
 3. Open `/does-not-exist` and check it answers 404, not the home page.
 4. With app links: `/.well-known/apple-app-site-association` must answer
    200 with no redirect, as `application/json`. `_headers` sets that type

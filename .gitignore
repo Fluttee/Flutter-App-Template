@@ -446,3 +446,6 @@ hs_err_pid*
 
 # gen-l10n output, written by flutter pub get (generate: true)
 lib/l10n/generated/
+
+# Cloudflare deploys of landing/ (wrangler)
+.wrangler/
