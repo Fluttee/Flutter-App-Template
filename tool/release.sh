@@ -16,8 +16,8 @@ die() { echo "$*" >&2; exit 1; }
 # 15+ devices): every LOAD segment at 2**14 or more. 32-bit ones may stay.
 check_16kb_pages() {
   local sdk objdump libs so bad=""
-  sdk=${ANDROID_HOME:-$(sed -n 's/^sdk\.dir=//p' android/local.properties 2>/dev/null)}
-  objdump=$(ls "$sdk"/ndk/*/toolchains/llvm/prebuilt/*/bin/llvm-objdump 2>/dev/null | sort -V | tail -1)
+  sdk=${ANDROID_HOME:-$(sed -n "s/^sdk\.dir=//p" android/local.properties 2>/dev/null || true)}
+  objdump=$(ls "$sdk"/ndk/*/toolchains/llvm/prebuilt/*/bin/llvm-objdump 2>/dev/null | sort -V | tail -1 || true)
   if [[ -z $objdump ]]; then
     echo "warning: no NDK in $sdk, the 16 KB page check is skipped." >&2
     return

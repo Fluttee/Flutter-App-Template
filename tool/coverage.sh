@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the tests with coverage and makes an HTML report in coverage/html.
-# Needs lcov (brew install lcov, or apt install lcov).
+# Needs lcov 2 or newer (brew install lcov).
 #
 #   tool/coverage.sh               # every test
 #   tool/coverage.sh test/domain   # one folder or file
