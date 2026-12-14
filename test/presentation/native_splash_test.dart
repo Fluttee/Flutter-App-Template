@@ -6,8 +6,9 @@ import 'package:material_ui/material_ui.dart';
 
 /// The native splash and the Android window must use the surface the
 /// Flutter splash paints, or the start flashes another color. An app with
-/// one theme on every device drops `color_dark` from the yaml and the night
-/// resources: the dark checks then make sure none is left.
+/// one theme on every device drops `color_dark` from the yaml, the night
+/// resources and the dark `theme-color` in `web/index.html`: the dark checks
+/// then make sure none is left.
 void main() {
   String surface(Brightness brightness) {
     final rgb = appTheme(brightness).colorScheme.surface.toARGB32() & 0xFFFFFF;
@@ -63,6 +64,18 @@ void main() {
         surface(Brightness.dark),
       ]);
     }
+  });
+
+  test('web uses the theme surface', () {
+    expect(
+      values('web/manifest.json', r'"(?:background|theme)_color": "(#\w+)"'),
+      [surface(Brightness.light), surface(Brightness.light)],
+    );
+    const meta = r'name="theme-color" content="(#\w+)" media';
+    expect(values('web/index.html', meta), [
+      surface(Brightness.light),
+      if (dark) surface(Brightness.dark),
+    ]);
   });
 
   test('no dark splash: no night resources either', () {

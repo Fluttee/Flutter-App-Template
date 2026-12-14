@@ -38,6 +38,6 @@ Review `git diff`, then commit.
 3. Set up each service you kept: README sections Firebase, Ads, Purchases, Accounts and Push. Firebase apps must use the new ids. iOS: pick your team in Xcode (Runner, Signing & Capabilities); the template has none.
 4. Rewrite `README.md`, the title of `AGENTS.md`, the descriptions in `pubspec.yaml` and `web/index.html`, and the macOS copyright (`PRODUCT_COPYRIGHT` in `macos/Runner/Configs/AppInfo.xcconfig`).
 5. Before the first real screen, pick state management (`docs/STATE_MANAGEMENT.md`).
-6. App icon and splash: `assets/branding/README.md`, then `tool/branding.sh`. One theme on every device (no dark): drop `color_dark` from `flutter_native_splash.yaml` and the Android `*night*` folders; `native_splash_test.dart` then checks none is left.
+6. App icon and splash: `assets/branding/README.md`, then `tool/branding.sh`. One theme on every device (no dark): drop `color_dark` from `flutter_native_splash.yaml`, the Android `*night*` folders and the dark `theme-color` in `web/index.html`; `native_splash_test.dart` then checks none is left.
 7. List the app's analytics events in `AppEvents` and `docs/ANALYTICS.md`.
 8. Landing site: `landing/README.md`, Fill in.

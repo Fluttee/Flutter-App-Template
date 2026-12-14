@@ -69,11 +69,10 @@ Each phase builds, passes its tests and lands in small commits.
       light and dark on an Android 13 phone with 3 buttons (2026-11-30)
 - [ ] Navigation bar still to check: Android 15+ with 3 buttons, gesture
       navigation, the share and account sheets on a device
-- [ ] Web colors, waits on the owner: `web/manifest.json` keeps Flutter's
-      blue (`#0175C2`) as `theme_color` and `background_color`, and
-      `web/index.html` has no `theme-color` meta. Proposed: the page color,
-      with a dark `theme-color` for `prefers-color-scheme: dark`.
-      `tool/branding.sh` keeps `manifest.json` as is, so edit it by hand
+- [x] Web colors (2026-12-14): the theme surface in `web/manifest.json` and
+      a light and a dark `theme-color` in `web/index.html`, checked by
+      `native_splash_test.dart`. `tool/branding.sh` keeps `manifest.json` as
+      is, so a color change edits it by hand
 
 ### Phase 2: Firebase
 
