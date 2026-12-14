@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      # Also writes lib/l10n/generated (generate: true).
+      - run: flutter pub get
+      # dart analyze, not flutter analyze: it runs the import_rules plugin.
+      - run: dart analyze --fatal-infos
+      - run: flutter test
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: delete-account tests
+        working-directory: supabase/functions/delete-account
+        run: deno test -A
+      - name: send-push tests
+        working-directory: supabase/functions/send-push
+        run: deno test -A
+      # The runner image comes with Postgres.
+      - name: Migrations and RLS tests
+        run: PG_BIN="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)" tool/schema/check.sh

@@ -12,6 +12,31 @@ set -euo pipefail
 
 die() { echo "$*" >&2; exit 1; }
 
+# Play needs the 64-bit native libraries aligned to 16 KB pages (Android
+# 15+ devices): every LOAD segment at 2**14 or more. 32-bit ones may stay.
+check_16kb_pages() {
+  local sdk objdump libs so bad=""
+  sdk=${ANDROID_HOME:-$(sed -n 's/^sdk\.dir=//p' android/local.properties 2>/dev/null)}
+  objdump=$(ls "$sdk"/ndk/*/toolchains/llvm/prebuilt/*/bin/llvm-objdump 2>/dev/null | sort -V | tail -1)
+  if [[ -z $objdump ]]; then
+    echo "warning: no NDK in $sdk, the 16 KB page check is skipped." >&2
+    return
+  fi
+  libs=$(mktemp -d)
+  unzip -q "$1" 'base/lib/arm64-v8a/*' 'base/lib/x86_64/*' -d "$libs" 2>/dev/null || true
+  for so in "$libs"/base/lib/*/*.so; do
+    [[ -e $so ]] || continue
+    if "$objdump" -p "$so" |
+      awk '/LOAD/ { split($NF, a, /\*\*/); if (a[2] < 14) low = 1 } END { exit !low }'; then
+      bad+=" ${so#"$libs"/base/}"
+    fi
+  done
+  rm -rf "$libs"
+  [[ -z $bad ]] ||
+    die "Not aligned to 16 KB pages:$bad. Update the plugin that ships it (android-16kb-page-size skill)."
+  echo "Native libraries aligned to 16 KB pages."
+}
+
 platform=${1:-}
 upload=${2:-}
 [[ ($platform == android || $platform == ios) && (-z $upload || $upload == --upload) ]] ||
@@ -38,6 +63,7 @@ if [[ $platform == android ]]; then
   # Play refuses a bundle signed with the debug key.
   ! keytool -printcert -jarfile "$aab" 2>/dev/null | grep -q "CN=Android Debug" ||
     die "$aab is signed with the debug key: check android/key.properties."
+  check_16kb_pages "$aab"
   echo
   echo "Upload $aab in Play Console."
 else
