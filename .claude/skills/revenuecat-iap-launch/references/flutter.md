@@ -1,11 +1,18 @@
 # Flutter: purchases_flutter
 
-Checked against `purchases_flutter` 10.13.2 (10.x line). Re-check the package source of the version in use before relying on the notes below.
+Checked against `purchases_flutter` 10.13.2 (10.x line), and the sections marked 12.x against 12.x (2026-11-30). Re-check the package source of the version in use before relying on the notes below.
+
+## Upgrading to 12.x
+
+From the 12.x CHANGELOG and package source (2026-11-30):
+- iOS and macOS need Swift Package Manager: CocoaPods support is dropped. Flutter 3.44 and later enable SPM unless the app turns it off; 3.41 to 3.43 must enable it. Stay on 11.x until the app can use SPM. Not built on iOS yet.
+- Android `minSdkVersion 24` in the plugin's Gradle file. An app with a lower `minSdk` fails to build.
 
 ## How the app should read plans
 
 - `Purchases.getOfferings()` then `offerings.current`. Keep only packages whose product ID is in the app config.
 - Price: `package.storeProduct.priceString`. Never hardcode prices. The value comes from the store behind the API key (Play, App Store, or the RevenueCat Test Store for `test_` keys).
+- Yearly "per month" line: use `storeProduct.pricePerMonthString` (purchases_flutter 12.0.0, null for non-subscriptions), formatted by the store like `priceString`. Dividing `price` by 12 and formatting with intl gives a different style from the store prices (for example `3,33 $` next to `$39.99`). Checked 2026-12-01 in unit tests; the device value was not seen yet because the test account was already Pro.
 - Pro check: `customerInfo.entitlements.active.containsKey(entitlementId)`.
 - Purchase with the original `Package`, not a rebuilt product.
 
@@ -92,6 +99,38 @@ canOfferPro   = canInitialize && purchaseEnabled
 - **Clear stale errors.** Clear the error when the user picks another plan or starts a new purchase, so an old failure does not sit under the new choice.
 - **Purchase without entitlement.** When the store returns success but the entitlement is not active, tell the user the store recorded the payment and to reopen the app or tap Restore. Do not call it a failure. See `revenuecat.md`, "Test purchase succeeds but no entitlement".
 - Verify these on a device: cancel the sheet, use a declined test card, then switch plans.
+
+## Accounts (12.x)
+
+For apps with their own sign-in, where a server reads purchases by user id:
+- Call `Purchases.logIn(userId)` after sign-in and `logOut()` on sign-out (skip `logOut` when `Purchases.isAnonymous`, it throws).
+- Do not allow a purchase until `logIn` has succeeded for the current user. A purchase made before it (offline at start, a failed login) lands on the anonymous `$RCAnonymousID`, and the webhook cannot match it to an account. Keep the wanted user and the logged-in user apart, and log in again before each purchase if they differ.
+- Listen to `addCustomerInfoUpdateListener` before the first `logIn`, and push `logIn`'s returned `customerInfo` too, so a Pro from another device shows at once.
+- On account switch, a cached Pro of the previous user must not count. With Riverpod, an `AsyncValue` keeps the old value while it reloads for the new user: read `value.isReloading ? null : value.value` (a plain refresh of the same user keeps its value). Checked with Riverpod 3.x.
+- Run `logIn` and `logOut` one after another through one chain (`_chain = _chain.then(...)`): a sign-out then a quick sign-in can otherwise finish out of order and leave the SDK on the wrong id. Keep the wanted user id, and drop any `CustomerInfo` (from the listener or `logIn`) that arrives while the SDK is not logged in as that id, so another account's Pro never shows. `logIn` returns false offline: then show no store Pro at all (the stream stays unanswered) rather than a cached one. Checked 2026-12-03 on purchases_flutter 12.1.0 in unit tests with a fake SDK, not on a device.
+- With a PIN or lock screen before the account loads, log in only once the app's auth state is "signed in", and log out only on a real sign-out: the states in between (starting, locked) must do neither.
+
+## Server plan and store Pro together
+
+For apps where the server holds the plan (a `plan` row with an end date, filled by a webhook or a REST sync). Checked 2026-12-03 on purchases_flutter 12.1.0 and riverpod 3.4.3 in unit and widget tests, not on a device.
+
+- Pro in the app = the store's active entitlement on this device, or the server's plan up to its end plus the same grace the server uses. The store part opens Pro right after a purchase, before the server knows. Re-evaluate when the grace ends with a timer (cap it at a day; a long `Timer` can overflow on some platforms).
+- Cache the server plan with the user id, and check the id when reading it back.
+- A "Pro ended" notice waits until the server has been read in this session and the store has answered. A plan cached on the device may miss a renewal, and the store may have a purchase the server has not synced yet: either one shows the notice to someone who still pays. Offline, it says nothing. Remember a closed notice per account and end date, and stop showing it some weeks after the end.
+- The delete account dialog says that deleting does not cancel the store subscription (only when Pro comes from a store, not a plan given by hand).
+
+## Offers on the paywall (12.x)
+
+- Play: `storeProduct.defaultOption` is the offer Play picked for this user (only eligible offers come back). Its `introPhase` / `freePhase` give the offer price and cycles.
+- App Store: `storeProduct.introductoryPrice` is listed for everyone, eligible or not. Call `Purchases.checkTrialOrIntroductoryPriceEligibility(ids)` and show the offer only for `introEligibilityStatusEligible`; treat unknown as not eligible, so the paywall never promises a price it will not charge. Not tested on a real App Store sandbox yet.
+- Show the offer price, how long it lasts and the normal price after it (store rules).
+
+## UI after a purchase
+
+- When Pro flips, a screen that switches from paywall to Pro screen unmounts the paywall mid-`await`. Capture `ScaffoldMessenger.of(context)` (and anything else from `context`) before the `await`, and show the result through it.
+- A purchase from a modal bottom sheet: back and a tap outside respect `PopScope(canPop: !buying)`, but a drag-to-dismiss calls `Navigator.pop` directly and skips it (Flutter 3.50.1 `_ModalBottomSheet`). After the `await`, capture `ModalRoute.of(context)` before it and pop only `if (route.isCurrent)`, or a blind pop closes the page under the sheet.
+- Disable Buy while any store call runs (a restore too), not only while buying, or the tap silently does nothing.
+- The server learns of a purchase through the webhook, seconds later. Re-read server state once after a short delay (a few seconds) after a purchase or restore. In widget tests that delay is a pending `Timer`: end the test with `await tester.pump(<longer than the delay>)`, or the test fails with "A Timer is still pending".
 
 ## Entitlement cache
 

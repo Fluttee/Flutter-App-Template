@@ -1,0 +1,60 @@
+# Filling Play Console in the browser
+
+Checked 2026-12-03 while filling a new app on an organization Play account (store listing in two languages, Data safety, app-level trader status, production countries), driving Chrome with page scripts and clicks. Filling and saving needs the user's request (see Approval points in SKILL.md); sending for review stays with the user.
+
+## General
+
+- Read state with `document.body.innerText` and click by visible label text from a page script. Coordinate clicks break when a dialog or side panel shifts the layout, and element refs from an accessibility finder can point at the wrong checkbox: check the result after each click (zoom or read the page text again).
+- Page helpers defined in a script are lost on every full navigation; define them again.
+- Text fields are Angular inputs: set the value with the native setter (`Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set`) and dispatch `input`, `change` and `blur`, then read the character counter to confirm Play took it.
+- "Save" on these pages puts changes in Publishing overview. Nothing reaches users until someone sends the changes for review there.
+
+## Store listing and translations
+
+- Add a language: the language menu at the top of the listing, "Manage languages", tick the language, Apply. The menu then lists the languages to switch between.
+- In a translation, graphics that are inherited from the default language show greyed out. That is only the console marking them as inherited: the store shows the default images in full color. A user asked why the icon looked grey; this is the answer.
+- Upload a localized graphic in the translation's own slot and it replaces the inherited set for that language only. One upload replaced the 3 inherited phone screenshots, so upload every screenshot of the set, in order.
+- Asset library (side panel opened by a slot's "Open asset library"): a file uploaded through the panel's file input while a slot is active lands in that slot directly, in upload order. Upload one file at a time and wait for "Processing" to finish to keep the order. Files uploaded in one batch did not all show up in the library.
+- The library is shared by every language and slot. Give localized copies a locale suffix (`feature-graphic-vi.png`) so two files with the same name cannot be mixed up. Copy them under the new name in a temp folder, not in the repo.
+- To change a graphic that is set: remove it from the slot (the X only unassigns it, the file stays in the library), then upload the new one while the slot is active.
+- Tablet and Chromebook screenshots were not required to save the listing.
+
+## In-app product translations
+
+Checked 2026-12-13 on one-time products. Open the product's edit page, "Manage translations", tick the languages, Apply. A language dropdown (`dropdown-button`, text "<Language> – <code>") then switches the Name and Description fields.
+
+- Set Name and Description for one language, switch, and check both after switching back. In a fast scripted loop only the first language kept its description; the rest came back empty and Save failed with "Your changes couldn't be saved". What worked: focus the field, native value setter, `InputEvent('input', {inputType: 'insertText'})`, `change`, blur, and wait about 1.5 s after each switch.
+- Save once for all languages. Products need no review: Save makes them live.
+
+## New production release with a large AAB
+
+Checked 2026-12-13. A browser automation file upload capped at 10 MB cannot send an AAB (about 70 MB). The user drops the AAB into the release page. An upload made in another tab sits in the bundle library: on the release page use "Add from library" and pick the version code.
+
+- Release notes take the tag format, one block per language: `<en-US>` text `</en-US>`. The counter "Release notes provided for N of N languages" confirms all were read.
+- Next, then Save puts the release in Publishing overview with the listing changes. "Send changes for review" there sends all of them at once.
+
+## Data safety
+
+- After each data type dialog's Save, also press the page's "Save draft". Leaving the step without it lost the dialog answers.
+- Purpose checkboxes come in two groups of the same labels (collected, then shared). Match a checkbox to its label from the DOM, not by position.
+- The steps cannot be clicked in the stepper: press Next to get to Preview. Preview lists what users will see: check it against the answer table before "Save".
+- CSV route (used 2026-12-13 on a new app): "Export to CSV" on the empty form gives every question as a row (`Question ID`, `Response ID`, `Response value`, `Answer requirement`, label; about 780 rows). Fill `Response value` with `true` for each chosen choice, `true`/`false` for yes/no questions, a URL for URL fields, and leave the rest empty; per data type the rows are `PSL_DATA_USAGE_RESPONSES:<TYPE>:<sub>` (collected/shared, ephemeral, user control, collection purpose, sharing purpose). "Import from CSV" checks the file before importing and names each bad row. Two rejections met: `PSL_DATA_DELETION_URL` must be filled when the deletion answer is Yes, and `PSL_HAS_OUTSIDE_APP_ACCOUNTS` must stay empty. Keep the filled CSV in the repo so the next app or update imports it again.
+- The export downloads a file: ask the user first. Chrome may leave it as `.crdownload` while the page waits; the content was already complete.
+- Data safety "Save" stays disabled until Target audience is done; "Save draft" keeps the imported answers meanwhile.
+- What AdMob adds to the answers: see data-safety.md.
+
+## Order of App content items
+
+On a new app (2026-12-13): Target audience and content opens only after Sign in details is saved, and Data safety cannot be saved before Target audience. Sign in details needs the reviewer account's password, which the user types. Do Privacy policy, Ads, Advertising ID, Content rating, Government, Financial, Health, trader status, listing, store settings and countries first, then hand over.
+
+## Creating the app
+
+The package name is fixed when the app is created (Create app has a "Package name" field with "Check availability"), not at the first upload. Changing the package means a new app and filling everything again.
+
+## App-level trader status
+
+When the developer account is declared as a trader, each app gets an App content item "App-level trader status and Terms of Service". "Yes, my trader status applies to this app" is preselected. The optional Terms of Service URL is shown publicly on Google Play and must be a public, non-PDF page that applies to this app. Save.
+
+## Production countries
+
+Production, Countries / regions, "Add countries / regions": the checkbox in the table header ticks every country (175 on 2026-12-03), then Save. Countries can be set before any AAB is uploaded.

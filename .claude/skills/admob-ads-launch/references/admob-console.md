@@ -19,6 +19,12 @@ Help pages:
 
 The page must not load consent-requiring scripts. Without the URL, the European message cannot be published.
 
+Seen 2026-12-13: an app added to AdMob before it is on a store can show `about:blank` in that column, and a message for it was still Published with that value. So read the column for every app in the message, not only new ones, and replace `about:blank`.
+
+One message per account is enough: a single European regulations message can hold every app (`%%APP_NAME%%` fills the name, the privacy URL is per app). To merge, add the apps to the message you keep and Publish: AdMob asks "You're already showing this message type on one or more of the apps you've selected", and **Confirm** turns the other messages for those apps into Draft (not deleted). Keep the languages in the kept message (Additional languages, select all).
+
+Browser automation: the message list and editor render in a cross-origin iframe. In one Chromium browser (Microsoft Edge) the extension's screenshot and page reading returned "Blocked" on these pages while Google Chrome with the same extension worked. If the page looks blank or blocked, switch browsers before concluding the page is broken.
+
 ## 1. European regulations (all apps)
 
 **Privacy & messaging** > **European regulations** > **Create**:
@@ -83,6 +89,7 @@ For devices that deny tracking, or for testers you cannot ask, use the hashed ID
 ## After release
 
 - Link the iOS app to its App Store listing (App settings). Unlinked new apps get very little fill.
+- Android, App settings > App store details > Add: on the day the app went public on Play, searching by package name found nothing, while pasting the full listing URL (`https://play.google.com/store/apps/details?id=<package>`) found it (2026-12-13). The steps: pick the app, confirm the package name, Save. The verify step then said app-ads.txt did not match even though the file was right: that is the crawl delay below, check again after 24 hours. App settings > **Verify app** the next morning (about 13 hours later) passed (2026-12-14). Apps public for weeks with the file already live verified at once when linked. An app with no store linked stays "Requires review, Limited ad serving, Add store to lift limit" for good: AdMob does not link it by itself, so link every app as soon as its listing is public. After verifying, AdMob reviews the app (2 to 3 days).
 - Check app-ads.txt on the developer website matches the publisher ID (AdMob > Apps > app-ads.txt).
 
 ## Max ad content rating (Blocking controls)

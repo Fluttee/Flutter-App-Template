@@ -10,17 +10,17 @@ Put one `<script type="application/ld+json">` in the home page `<head>` with a s
   "@graph": [
     {
       "@type": "WebSite",
-      "@id": "https://memstats.example.dev/#website",
-      "name": "MemStats",
-      "alternateName": ["Mem Stats", "memstats"],
-      "url": "https://memstats.example.dev/"
+      "@id": "https://app.example.dev/#website",
+      "name": "RamBrand",
+      "alternateName": ["Ram Brand", "rambrand"],
+      "url": "https://app.example.dev/"
     },
     {
       "@type": "SoftwareApplication",
-      "name": "MemStats",
-      "alternateName": ["Mem Stats", "memstats"],
-      "url": "https://memstats.example.dev/",
-      "image": "https://memstats.example.dev/assets/icon.png",
+      "name": "RamBrand",
+      "alternateName": ["Ram Brand", "rambrand"],
+      "url": "https://app.example.dev/",
+      "image": "https://app.example.dev/assets/icon.png",
       "description": "Menu bar memory monitor that splits RAM usage by user account.",
       "operatingSystem": "macOS 14 Sonoma or later",
       "applicationCategory": "UtilitiesApplication",
@@ -41,8 +41,8 @@ Put one `<script type="application/ld+json">` in the home page `<head>` with a s
 ```json
 {
   "@type": "MobileApplication",
-  "name": "Ôn thi bằng lái",
-  "alternateName": "On thi bang lai",
+  "name": "Ví dụ Lái xe",
+  "alternateName": "Vi du Lai xe",
   "url": "https://app.example.vn/",
   "image": "https://app.example.vn/assets/icon-512.png",
   "operatingSystem": "iOS, Android",
@@ -76,8 +76,8 @@ Rules:
 ## alternateName
 
 Use it when the brand:
-- has spelling variants (`MemStats`, `Mem Stats`, `memstats`),
-- uses diacritics (`Ôn thi bằng lái` and `On thi bang lai`),
+- has spelling variants (`RamBrand`, `Ram Brand`, `rambrand`),
+- uses diacritics (`Ví dụ Lái xe` and `Vi du Lai xe`),
 - is a generic phrase or collides with other terms (add the domain, for example `app.example.vn`).
 
 Do not add competitor names or generic category phrases that other apps use as their names.
@@ -107,6 +107,8 @@ Add it to the same `@graph` when the page shows the video itself. Google lists `
 ```
 
 Use the poster as `thumbnailUrl`, and a versioned file name for both, since assets are usually cached for days.
+
+When the page shows the same clip as a YouTube embed, add `"embedUrl": "https://www.youtube.com/embed/<id>"` and keep `contentUrl` if the MP4 is still hosted. Google accepts either field and both together: checked 2026-12-01 in the Rich Results Test on a live page, still a valid "Videos" item with no issues.
 
 ## Do not
 

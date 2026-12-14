@@ -16,7 +16,7 @@ Enroll in the **App Store Small Business Program** (15% instead of 30%). It is o
 |---|---|
 | Type | **Non-Consumable** |
 | Reference Name | internal, e.g. `Pro Lifetime` |
-| Product ID | `lifetime` (same as Play and the app config). Deleted IDs cannot be reused. |
+| Product ID | `<bundle_id>.lifetime`. Unique across the whole developer account, not per app; deleted IDs are never freed; a clash with the recipient account blocks an App Transfer for good (`SKILL.md`, "Plan the catalog"). |
 | Price | local price tier |
 | Localization | display name and short description in the app language |
 | Review Information | paywall screenshot + note for the reviewer |
@@ -30,6 +30,8 @@ How to submit them together (checked Nov 2026): the version page had no In-App P
 3. On the version page (build selected) press **Add for Review** into the same draft
 4. The Draft Submission panel lists every item and enables **Submit for Review** once nothing is missing
 
+Before step 3, check the version number. For a new app, App Store Connect starts the version page at **1.0** ("1.0 Prepare for Submission", seen 2026-12-04). The page lists only builds with the same version string (`CFBundleShortVersionString`). If the builds carry a shared app version such as `1.1.0`, edit the version number on the page to match before selecting the build. The page can be edited until the first submission. The rename itself was not tried here yet.
+
 The API `state` of a product can still read `MISSING_METADATA` while the page shows Prepare for Submission. Trust the page.
 
 Cancelling a submission (App Review > the submission > Cancel Submission) pulls every item out of it: the products and the group turn **Developer Rejected** and the version too. Pressing Add for Review on the version page alone then sends only the app. To resubmit after a cancel (for example to change a review screenshot), redo steps 1 to 4 for every product, the group and the version, and check the draft lists all of them before Submit for Review. If an app-only submission already went out, cancel it and redo the full draft.
@@ -37,9 +39,22 @@ Cancelling a submission (App Review > the submission > Cancel Submission) pulls 
 ## Subscriptions
 
 1. **Monetization > Subscriptions**: create a Subscription Group (e.g. `Pro`) with a localization.
-2. In the group, one Auto-Renewable subscription per period: `monthly` (1 month), `weekly` (1 week) if sold. Each needs price, localization and a review screenshot.
-3. Plans in one group are mutually exclusive, Apple handles upgrades and downgrades.
+2. In the group, one Auto-Renewable subscription per period: `<bundle_id>.monthly` (1 month), `<bundle_id>.weekly` (1 week) if sold. Never a bare `monthly`: another app on the account may hold it (Create fails with "already used by another subscription or in-app purchase associated with this provider"), and it blocks a later App Transfer to an account that has it. Each needs price, localization and a review screenshot. The Subscription Duration is a native select that ignores clicks from browser automation: set it through the select's value setter and a `change` event.
+3. Plans in one group are mutually exclusive, Apple handles upgrades and downgrades. Monthly and yearly of the same tier go on the **same level**: a switch between them is then a crossgrade. Levels are for tiers (Basic below Pro).
+   - A yearly plan: pick the Subscription Duration **1 year** (charged once a year, up front). App Store Connect also offers a plan billed monthly with a 12-month commitment; do not pick it for a paywall that sells one yearly charge (decided 2026-12-04).
+   - With price, availability, localization and review screenshot all filled, the status still reads **Prepare for Submission** (seen 2026-12-04). It changes only once the products are added to a version's review.
+   - Review screenshot: capture the paywall from an account without the subscription (an account with it shows no Buy). The upload saves at once: the Save button stays disabled afterwards, and the image is still there after a reload. Keep the capture and how it was made in the app repo.
 4. Auto-renewable subscriptions need a **Terms of Use (EULA)** link: add the terms URL to the app description, or fill App Information > License Agreement.
+
+## Rejections around purchases
+
+From third-party release notes, collected 2026-12-01, not seen in a rejection here yet:
+
+- **Guideline 3.1.2(c), missing Terms of Use**: Apple wants the EULA link in the **App Store metadata**, not only on the paywall. Add it to the description of **every** localization, with the Privacy Policy link and each plan's title, length, price, trial and auto-renew terms. Apple's standard EULA works as the link: `https://www.apple.com/legal/internet-services/itunes/dev/stdeula/`. The description can be edited while the version waits for review.
+- **Guideline 2.1(b), purchases not submitted**: the version went alone, the products stayed Ready to Submit. Cancel and redo the full draft as above. A new build is not needed unless the code changed.
+- The description, the terms page and the paywall must name the same plans as App Store Connect. No "no subscription" while selling one, no Lifetime tier that does not exist: a product ID missing from the store is dropped from the offering without an error, so the paywall shows one plan fewer than the text promises.
+- `curl` getting 403 on the whole terms site, home page included, is usually bot blocking, not a dead link. Open it in a browser before changing it.
+- Reply to App Review after the fix is submitted, not before. If they ask for a recording, show the paywall with every plan's title, length, price and the Terms and Privacy links.
 
 ## Prices in other storefronts (checked Nov 2026)
 
@@ -64,8 +79,10 @@ The simulator could not sign in to a sandbox account (Anisette provisioning fail
 ## Keys for RevenueCat
 
 - **Users and Access > Integrations > In-App Purchase:** create a key, download the `.p8` (one download only), note Key ID and Issuer ID.
+  - The key belongs to the developer account, not to one app. Before making a new one, check the account's other RevenueCat apps: on 2026-12-13 one key showed "Valid credentials" on three apps of the same account. Reuse it rather than piling up keys. After an App Transfer the app needs a key from the new account.
 - Optional: **Integrations > App Store Connect API**, Team Key with App Manager role, lets RevenueCat import products.
-- **App Store Server Notifications:** App Information > paste the RevenueCat URL, Version 2.
+- **App Store Server Notifications:** App Information > Set Up URL, paste the RevenueCat URL in both Production and Sandbox. On 2026-12-13 the dialog had only the URL field, no version choice (Version 2 is the only one for new setups).
+  - RevenueCat shows the URL masked; **Reveal** asks for the RevenueCat account password (seen 2026-12-13). That step is the owner's: the agent cannot type a password. Ask the owner to reveal and paste it, or to reveal it so the agent pastes it in App Store Connect. After the owner enters it once, Reveal works without asking again for a while in that browser, also on the account's other projects (seen 2026-12-13): do every app that needs the URL in that window.
 
 ## Sandbox testing
 

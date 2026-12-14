@@ -2,6 +2,8 @@
 # Skills made for this project only live next to these and are not listed here.
 
 # Architecture and Flutter basics
+flutter-new-app-from-template
+product-idea-research
 flutter-state-management-choice
 flutter-layer-import-rules
 flutter-sdk-upgrade-breakages
@@ -20,6 +22,7 @@ flutter-network-image-cache
 flutter-notify-from-dispose
 flutter-snackbar-actions
 flutter-widget-test-gotchas
+flutter-integration-test-screenshots
 flutter-vm-drive
 ios-simulator-axe
 
@@ -28,14 +31,18 @@ flutter-firebase-usage-data-opt-in
 flutter-crashlytics-privacy
 flutterfire-ios-spm-versions
 app-store-remote-config-review
+flutter-firebase-remote-config
 
 # Ads and purchases
 admob-ads-launch
 revenuecat-iap-launch
+flutter-ad-banner-room
 
 # Supabase
 flutter-supabase-apple-sign-in
 flutter-supabase-google-sign-in
+flutter-supabase-session-storage
+account-deletion-flow
 supabase-auth-emails
 supabase-dart-query-gotchas
 supabase-free-plan-capacity
@@ -59,6 +66,7 @@ app-icon-update
 
 # Release and store
 android-16kb-page-size
+flutter-android-release-signing
 android-play-implied-hardware-features
 ios-export-compliance
 flutter-ios-testflight-upload

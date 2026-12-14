@@ -28,10 +28,59 @@ xcrun simctl io $U screenshot <out>.png                   # capture; shrink with
 xcrun simctl openurl $U "<scheme>://<path>"               # deep link
 ```
 
+## Drag along a path
+
+`swipe` goes in a straight line from start to end. For a path through several points (a chain on a game board, a drawn shape), send one touch down per point, then a single touch up. The app sees one finger moving:
+
+```bash
+for p in 288,276 352,339 288,339 224,339; do
+  axe touch -x ${p%,*} -y ${p#*,} --down --udid $U
+done
+axe touch -x 224 -y 339 --up --udid $U
+```
+
+- In zsh, list the points inline or in an array. A string of points in one variable is not split.
+- Each call takes a moment, so the drag is slow. Add points between two cells for a diagonal step, so the path does not cut across a corner.
+- Checked with AXe on an iOS simulator, 2026-12-10.
+
+## Check a short animation
+
+An effect that lasts under a second (a merge, confetti, a card flip) is gone before a screenshot is taken. Record the screen, then look at the frames:
+
+```bash
+xcrun simctl io $U recordVideo --codec=h264 --force out.mp4 & R=$!
+sleep 1.5                     # recording starts late
+# ... the taps or drag ...
+sleep 5                       # the app may act on the last input well after it is sent
+kill -INT $R; wait $R         # SIGINT, so the file is finished
+ffmpeg -loglevel error -i out.mp4 -vf "fps=10,scale=200:-1" fr/f%03d.png
+ffmpeg -loglevel error -i fr/f%03d.png -vf "select='not(mod(n\,3))',tile=8x3" -frames:v 1 sheet.png
+```
+
+- First look at a contact sheet of every few frames to find the moment, then tile the frames around it (`-start_number N`, `tile=6x2`).
+- Encoded frames always differ a little, so comparing file hashes does not find the changes.
+- Checked 2026-12-10 with Xcode for iOS 27 and ffmpeg from Homebrew.
+
 ## Gotchas
 
 - A row with a subtitle has one label with both lines: `--label $'<title>\n<subtitle>'` (Flutter's `ListTile` merges them).
 - An element under the keyboard reports a `0x0` frame and `tap --label` fails with "invalid frame size". Tap an empty area to close the keyboard, or read the element's `AXFrame` from `describe-ui` and tap its center by point.
 - `describe-ui` returns only the accessibility tree: a snackbar that has gone, or a spinner that lasted less than the capture delay, may not show. Take a screenshot right after the tap to catch short states.
 - The first `simctl openurl` to an app shows "Open in <app>?": tap `Open` before the app gets the link.
+- The Share sheet and a third-party keyboard are drawn by other processes: they are not in `describe-ui`. Take a screenshot and tap by point (screenshot pixels times screen points over image width) (2026-12-08, iOS 27)
+- The app's own Share Extension sheet is not in `describe-ui` either, only "dismiss popup". To check a countdown or a closing message in it, take a screenshot about every 0.8 s right after the tap and join them with `magick montage *.png -resize 160x -tile 9x2 -geometry +3+3 sheet.png`. For timing, `xcrun simctl spawn $U log show --predicate 'process == "<Extension>"'` gives the extension's start and its network requests (2026-12-09, iOS 27)
+- In Safari the "Page Menu" label changes as the page loads ("Page Menu, Translate Available"), so `tap --label` may miss it: tap its frame center from `describe-ui`. Share is in that menu (2026-12-09)
+- A Settings switch (a keyboard's Allow Full Access) did not flip on a tap at its center; a short `swipe` across it did, then its confirm alert came (2026-12-08)
+- Changing a privacy setting of an app (Full Access of its keyboard) ends the running app: a `flutter run` session loses the device. Start it again after (2026-12-08)
+- Text put with `xcrun simctl pbcopy` read as no text to a keyboard extension (`UIPasteboard.hasStrings` false). Copy inside the simulator instead: `axe type '<text>'` into a field, then `axe key-combo --modifiers 227 --key 4` (Cmd A) and `--key 6` (Cmd C). The keyboard's read then shows iOS's Allow Paste alert (2026-12-08)
+- Add a keyboard: Settings, General, Keyboard, Keyboards, Add New Keyboard. The "Keyboards, N" row is in the tree several times, so `tap --label` refuses it: tap the center of its first frame from `describe-ui`
+- A Flutter debug app in the background (Safari in front): a VM service call timed out. `xcrun simctl launch $U <bundle id>` brings it forward first (2026-12-08)
+- Seed an app's saved data (`UserDefaults`, Flutter `shared_preferences`) to reach a screen without playing to it. `xcrun simctl spawn $U defaults write <bundle id> ...` writes the simulator's shared domain, not the app's own file, so a key the app already wrote keeps its old value. Write the app's file by its path, with the app stopped, then launch it:
+  ```bash
+  xcrun simctl terminate $U <bundle id>
+  P=$(xcrun simctl get_app_container $U <bundle id> data)/Library/Preferences/<bundle id>
+  xcrun simctl spawn $U defaults write "$P" <key> -string '<value>'
+  xcrun simctl launch $U <bundle id>
+  ```
+  `plutil -p "$P.plist"` lists the keys (Flutter's async prefs API has no `flutter.` prefix). Writing while the app runs is not seen: it keeps what it read. A `flutter run` session ends with the terminate: start it again (2026-12-10)
 - Not verified: `swipe` was refused once ("The input was refused") while the keyboard was open; closing the keyboard first worked.

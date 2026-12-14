@@ -1,0 +1,109 @@
+---
+name: product-idea-research
+description: Research a product idea before building it, or decide whether to pivot or close an existing project. Runs a structured market check in 4 parallel tracks (competitors and free substitutes, demand and willingness to pay, technical feasibility and unit economics, alternative directions), tags every claim by evidence strength, scores the idea, and ends with a go, pivot or close verdict plus a cheap validation plan with kill criteria. Use when the user says "research this idea", "is this worth building", "should I release or close this project", "can this make money", "what else could this app become", "nghiên cứu thị trường", "có nên làm/release không", "có kiếm được tiền không", or before starting any new app, SaaS or feature that costs real money per use.
+---
+
+# Product idea research
+
+Most small-team projects fail on distribution or on a free substitute, not on code. This skill answers "should we build (or keep) this?" before more code is written. It produces one report with a clear verdict, not a survey.
+
+## Activation triggers
+
+- A new project, app or paid feature is about to start.
+- An existing project is unreleased or stalled and the user asks whether to release, pivot or close it.
+- The user asks whether an idea can make money, or what a codebase could be turned into.
+
+Not for: store listing work (store-listing-aso), launch posts and SEO (seo-indexing-and-launch), pricing a live product with real usage data.
+
+## Required inputs
+
+Ask only what the repo and the conversation cannot answer, in one question round:
+
+1. The idea in one sentence: who, what job, what output. If a codebase exists, read its docs (description, plan) instead of asking.
+2. Target market: country or language, consumer or business.
+3. Team: solo or small team, skills, hours per week.
+4. Distribution the user is willing to do: app store search (ASO), short-video content (TikTok, Reels), B2B direct sales, paid ads, an existing audience. This decides more than the idea itself.
+5. Budget for per-use costs (AI API, SMS, storage) during validation.
+
+## Workflow
+
+### 1. Frame the question
+
+Write the decision in one line, for example "Build <idea> for <user> in <market>, or pivot, or close". List what is already known from the conversation so research does not repeat it.
+
+### 2. Run 4 research tracks in parallel
+
+Use the deep-research skill when the session has it (it handles subagents, notes and the report). Otherwise spawn one research subagent per track in a single message. Track briefs and must-answer questions: [references/research-tracks.md](references/research-tracks.md).
+
+| Track | Core question |
+|---|---|
+| A. Competitors and free substitutes | Who already does this, at what price, and does a platform giant give it away? |
+| B. Demand and willingness to pay | Who has the pain, how many of them, what do they pay today? |
+| C. Feasibility and unit economics | Can current tech do it well enough, and what does one use cost? |
+| D. Alternative directions | What else could the same assets (code, tech, audience) become? |
+
+Give each track the date, the market, and the evidence tags below. Expect each track to need 25 to 35 tool calls when it covers many products; split a track rather than starving it.
+
+### 3. Mandatory checks (the report must answer each)
+
+1. **Free giant check.** Does Google, Apple, Microsoft, OpenAI, Meta, Amazon, Canva, or the target marketplace or OS ship this free or bundled? Check the latest announcements, not last year's knowledge. If yes, the idea needs a clear edge the giant will not copy (workflow, niche data, local market, B2B integration).
+2. **Platform-native check.** Does the platform where the user's customer works (marketplace seller center, Shopify, the OS camera) do it inside their workflow? Inside-workflow tools beat standalone tools even at higher prices.
+3. **Unit economics.** Cost per use from official pricing pages (with access date), plus hidden costs: input tokens, reasoning or thinking tokens, retries (assume 20 to 30 percent until measured), storage, payment and store fees (15 to 30 percent). Compare with competitor price per use. If cost per use is above what competitors charge, stop here.
+4. **Distribution fit.** Name the one channel that can bring the first 100 paying users, and whether the user is willing to run it. No channel the user will run means close or change the idea.
+5. **Policy and legal risk.** Copyright (for example translating or redistributing others' content), app store review rules (account deletion, AI content, user-generated content), regulated output (labels, medical, legal, finance).
+6. **Model and API freshness.** For AI products, confirm current model IDs, deprecation dates and parameters on the official docs. Model lineups change every few months.
+
+### 4. Tag every claim
+
+| Tag | Meaning |
+|---|---|
+| [fetched] | The researcher opened and read the page |
+| [snippet] | Only seen in a search result summary |
+| [vendor] | The seller's own claim (users, revenue, quality) |
+| [estimate] | A third-party estimate (Sensor Tower, Appfigures, Sacra) |
+| [inference] | The researcher's reasoning, no direct source |
+
+Every price and number carries a date. A verdict must not rest only on [snippet] or [vendor] items; say so when it does.
+
+### 5. Score and decide
+
+Score with [references/scorecard.md](references/scorecard.md). The verdict is one of:
+
+- **Go**: build or release as planned, with the fixes the research found.
+- **Pivot**: name one direction (not a list), why it beats the current one, and what to reuse.
+- **Close**: say what to keep (code, lessons, reusable modules) and stop.
+
+When the evidence is weak, still give a verdict, but make the validation plan decide it.
+
+### 6. Cheap validation plan (before more code)
+
+Pick 2 or 3 steps that take days, not weeks, and set a kill criterion for each:
+
+- **Manual quality test**: run 20 to 30 real samples from the target user through the core tech by hand (playground, script). Kill if fewer than about 80 percent are usable without edits.
+- **Talk to users**: 5 to 10 target users, ask what they use and pay today. Do not pitch. Kill if none has paid for a workaround.
+- **Fake door or pre-sale**: landing page or a post in the target community with a price. Kill if signups or deposits stay below a number set beforehand.
+- **Concierge**: deliver the result by hand to 3 to 5 users for money before automating.
+
+### 7. Report
+
+Verdict first, then: the decision table (scorecard), competitors and prices table, demand evidence, feasibility and cost per use, alternative directions compared, risks, validation plan with kill criteria, and gaps that could change the verdict. Keep sources linked and tagged. Write in the user's language.
+
+## Approval points
+
+- Research only. Do not change code, close repositories, delete projects or cancel services; the user decides after reading the report.
+- Ask before spending money on validation (ads, paid API runs beyond a few test calls, domains).
+
+## Known pitfalls (checked 2026-11)
+
+- Web search tools often return no Reddit or Facebook group threads. Note it as a gap and ask the user to read the communities directly; do not treat "not found" as "no demand".
+- Marketplace features are often reported only by seller blogs. Look for the official announcement before resting a verdict on it, and mark it unverified if none is found.
+- Revenue figures for apps are almost always third-party estimates or founder claims. Use them as order of magnitude only.
+- A research subagent's "competitor X does not have feature Y" is often wrong when it read only a third-party listing. Before an absence claim decides a scorecard row (especially Edge), open the competitor's own integrations, pricing and docs pages, or its `llms.txt` and `sitemap.xml`, and confirm it yourself (seen 2026-11: a listing site omitted an integration the vendor's own site showed).
+- Check an existing design doc's "market" section against fresh research before building: such sections go stale within months as small competitors launch.
+- AI price tables list output cost only. Real cost per use is often 1.5 to 2 times higher after input, reasoning tokens and retries [inference].
+- A consumer utility that a free OS or super-app feature covers rarely earns enough to cover per-use AI costs. B2B or workflow-embedded versions of the same tech usually have better odds [inference].
+- Run this skill before the first design doc, not after code exists. A quick look at one competitor plus one second opinion is not a substitute: it skips demand, unit economics and alternatives, and those are the tracks that change the verdict (seen 2026-12: a project was built for a day before the research, which then moved the score and the edge).
+- Marketing and social tools: the free giant check must include each platform's native scheduler and the stores' own campaign analytics. Checked 2026-12-02: Meta Business Suite schedules Facebook and Instagram up to 29 days ahead, TikTok Studio up to 10 days [snippet]; Play Console filters store listing conversions by `utm_source` and `utm_campaign`, groups small sources as "Other"; App Store Connect campaign links show a metric only at 5 or more in the date range and count first downloads within 24 hours of the tap [fetched]. Per-post install numbers are too thin for small apps.
+- Selling SaaS from Vietnam (checked 2026-12-02): Stripe does not support Vietnam directly and Lemon Squeezy has closed new signups [fetched]. Polar (merchant of record) lists Vietnam for payouts through Stripe Connect Express with a domestic bank account, 5% + 0.50 USD plus 1.5% for non-US cards [fetched]. Individual seller onboarding not verified yet. Paddle and Creem payouts to Vietnam unconfirmed.
+- Selling a human service (consulting, done-for-you work) rather than software, checked 2026-12-02: Polar's acceptable use lists "human services" as prohibited and Paddle bans "pure consulting or advisory services" [fetched], so merchant-of-record platforms usually do not fit. Realistic routes are Fiverr (about 20% seller fee) or Upwork (0 to 15%) [snippet], or a direct invoice. A deliverable sold inside an Android app (a report shown in the app) can go through Google Play Billing instead, which also solves payouts for a seller whose country Stripe does not support [inference, not verified with Play policy support]. Score the hours per job in unit economics: a service with no per-use cost can still fail on the owner's weekly hours.
+- Done-for-you work inside customers' store accounts: Google terminates "related" developer accounts together and does not publish the linking signals [fetched, Play help 2491922]. Prefer offers that need no account access (async review reports), and treat hands-on access as a capped add-on with a dedicated Google identity and least-privilege invites.

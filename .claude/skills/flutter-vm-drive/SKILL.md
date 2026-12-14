@@ -58,6 +58,30 @@ A Bloc or Cubit is reached the same way: the provider's element has the bloc typ
 (() { dynamic c; void v(Element e) { if (c == null && e.widget.runtimeType.toString().contains("<Name>Cubit") && ModalRoute.of(e)?.isCurrent == true) { try { c = (e as dynamic).value; } catch (_) {} } e.visitChildren(v); } WidgetsBinding.instance.rootElement!.visitChildren(v); return "${c.runtimeType}"; })()
 ```
 
+### Evaluate in another library's scope
+
+`evaluate` takes any library as its target, not only the root one. Pick a library that imports both the widgets and the names you need (a screen file that uses the provider), and its imports are in scope (verified 2026-12-08, Flutter 3.50.1, Riverpod 3, Android phone and iOS simulator):
+
+```python
+import sys; sys.path.insert(0, '<skill dir>/scripts'); import flutter_vm_drive as d
+d.connect()
+libs = d.call("getIsolate", isolateId=d._iso)["libraries"]
+d._root = next(l for l in libs if l["uri"].endswith("<path/to/a_screen.dart>"))["id"]
+print(d.ev("<expression>"))
+```
+
+A Riverpod container is then reached from the tree, and any provider read or called (deferred, as below):
+
+```dart
+(() { ProviderContainer? c; void v(Element e) { if (c == null && e.widget is UncontrolledProviderScope) c = (e.widget as UncontrolledProviderScope).container; if (c == null) e.visitChildren(v); } WidgetsBinding.instance.rootElement!.visitChildren(v); Future.delayed(Duration.zero, () => c!.read(<provider>.notifier).<method>(<args>)); return 'ok'; })()
+```
+
+A library that does not import `package:flutter/widgets.dart` (a view model) fails with "'Element' isn't a type".
+
+### A QR the other device's camera would read
+
+To pair two devices without a camera, read the QR widget's data on the device that shows it (`(e.widget as dynamic).data` on the QR view), then open that URL on the other device as its camera app would. Android: `adb shell "am start -a android.intent.action.VIEW -d '<url>' <package>"` (quoted for the device shell, or `&` in the URL splits the command). The app gets it as an app link (verified 2026-12-08, Android 13).
+
 ### Call a method without expression evaluation
 
 When `evaluate` is not available (an app already running, started without `flutter run`, so only its own VM service from the device log is reachable), `invoke` still works: it calls a method on a live object and compiles nothing. Plain HTTP GET calls to the VM service URL are enough (verified 2026-11-27, Android 13 debug APK started from the launcher):
@@ -88,16 +112,25 @@ curl -s "${B}getObject?isolateId=<isolate>&objectId=<returned Future id>"    # f
 - **A `TabBar` label tap did not switch tabs** once while the same synthetic tap worked on buttons (cause not confirmed, 2026-11-25). Switching through the controller works: find the `TabBar` element, then `((e.widget as TabBar).controller ?? DefaultTabController.of(e)).animateTo(i)`, deferred as above.
 - **A Material 3 `NavigationBar` ignored synthetic taps** on its destinations (verified 2026-11-26, Flutter 3.50, iOS simulator). Call its callback instead: find the `NavigationBar` element, then `Future.delayed(Duration.zero, () => (e.widget as NavigationBar).onDestinationSelected?.call(i))`.
 - **A key inside a lazy list is not found until its row is built.** Jump the page's scrollable first (find it under the page widget type, then `position.jumpTo(...)`), then look up the key again (verified 2026-11-26).
+- **A wirelessly paired iPad may never give a VM service.** `flutter run` built, installed and launched the app (it ran and logged), then waited about 650 s and ended with `Did not find a Dart VM Service advertised for <bundle id>`, three times in a row with the iPad unlocked (verified 2026-12-10, Flutter 3.50.1, iOS 17.7). Nothing can be driven or captured then. Plug in the cable, or let the user check the screen by hand.
 - **Native UI cannot be closed from Dart:** consent forms, ATT, interstitial ads, share sheets, system permission dialogs. Ask the user to tap them. An in-app Safari view closes with url_launcher `closeInAppWebView()`.
+- **Grant a permission before `flutter run`, not during it.** `xcrun simctl privacy <udid> grant camera <bundle id>` while the app ran terminated the app, so `flutter run` ended and the VM service went away (verified 2026-12-05, iOS 27 simulator). Grant first, then run; the permission dialog then never shows.
 - **Rotation on the iOS simulator:** send Cmd+Left or Cmd+Right to Simulator (`osascript`, key codes 123 and 124). `SystemChrome.setPreferredOrientations` is ignored on iPad.
 - **A `PageView` keeps the next and previous pages built beside the screen,** with the same keys and texts. Find targets only where the centre is on screen (`0 < dx < width`), or a tap lands off screen (verified 2026-11-25).
 - **Apps that save progress replay it on the next take:** a reopened session can show the answer picked in the last take. Reset that saved state through the app's own repository (reached as above) before each take.
+- **Set or clear saved prefs on the iOS simulator with the app stopped** (`shared_preferences` keys live in `<data container>/Library/Preferences/<bundle id>.plist`, find it with `xcrun simctl get_app_container <udid> <bundle id> data`). Go through the simulator's prefs daemon: `xcrun simctl spawn <udid> defaults write|delete <that path without .plist> <key> ...`. Writing the plist file directly worked once, then was overwritten by the cached copy on the next launch. `defaults` with the bundle id as domain did not see the app's keys (verified 2026-12-14, Xcode 27.1).
 - **Hot restart with SIGUSR2** sent to `flutter run` once ended `flutter run` and left the iOS simulator hanging (`simctl terminate` timed out) until `xcrun simctl shutdown` and a boot of the same simulator (seen once 2026-11-25, Xcode 27.1, Flutter 3.50; cause not confirmed). Prefer hot reload (SIGUSR1) during captures.
 - **Hot restart on Android lost the `shared_preferences` plugin:** `main` threw `No instance with no name has been registered` (shared_preferences_android, from `Supabase.initialize`), and the app then read no saved session and showed onboarding as if signed out (seen 2026-11-27, Flutter 3.50, Android 13 phone). The session was still on disk: stop `flutter run`, `adb shell am force-stop <package>`, and run again. Prefer hot reload, or a full run, for apps that read prefs at start.
 - **A screenshot right after `flutter run` installs can show the old process.** The previous app process kept drawing until the new one started, so the first capture showed old code (seen 2026-11-27, Android). Wait for the `vmservice-out-file` to be written before judging a capture.
 - Do not install AXe, idb or similar to tap the simulator when this works.
 - **Only the first error has details in the log.** Flutter prints the full report (widget, ancestors, stack) for the first error, then each later one as one line `Another exception was thrown: <message>`. A hot reload (SIGUSR1) resets this, so reload, then repeat the step to get the full report again (verified 2026-11-29, Flutter 3.50.1).
+- **Another session can share the booted simulator.** A capture showed a different app on top (its splash, with "◀ <your app>" in the status bar): a second `flutter run` from another agent had launched its own app on the same simulator (seen 2026-11-30, iOS simulator). Before a capture run, check `xcrun simctl spawn booted launchctl list | rg UIKitApplication` and `ps aux | rg "flutter_tools"` for another run. Do not fight over the screen: wait, ask the user, or use another existing device.
+- **A chip or tab scrolled out of a horizontal row is found but the tap misses.** `tap "<text>"` reported a position past the screen width (x=921 on a 440 wide screen) and nothing happened (verified 2026-11-30, Flutter 3.50.1). Scroll the row first, or drive the controller the chip drives (for example `PageController.animateToPage`, deferred as above).
 - **Redirect `flutter run` output straight to a file** (`> run.log 2>&1`). Piped through `rg` or `grep` the lines are block-buffered and the log looked empty for minutes.
+- **"Build succeeded but the expected app at build/ios/iphoneos/Runner.app not found":** `flutter run` on an iOS simulator then launched the app already installed and the new code was not running (a field added in this change was missing in `evaluate`). A hot restart (SIGUSR2) loaded the new code (seen 3 times on 2026-12-13, iOS simulator; cause not confirmed). After a run, check that a symbol from the change exists before trusting what the screen shows.
+- **Seed a state that is hard to reach by playing** (a rare tile, a late level) by editing the app's saved data, not by building objects in `evaluate` (classes `main.dart` does not import are out of scope). On iOS `shared_preferences` lives in `<data container>/Library/Preferences/<bundle id>.plist`: stop `flutter run`, `xcrun simctl terminate <udid> <bundle id>`, edit the plist (Python `plistlib`, binary format), then run again. Get the container with `xcrun simctl get_app_container <udid> <bundle id> data` each time: it moved after a reinstall, with the data copied over. `simctl spawn ... defaults read/write` did not reach the app's domain (verified 2026-12-13, iOS simulator).
+- **The script name in a shell variable fails in zsh.** `D="python3 <script>"; $D texts` gives "no such file or directory": zsh does not split an unquoted variable into words. The same applies to `set -- $pair` for two arguments. Put the command in a small wrapper script instead (verified 2026-12-13, zsh on macOS).
+- **A saved app language from `evaluate`:** reach the settings object the app passes to its widgets (pattern above) and call its own setter with `Locale.fromSubtags(languageCode: ..., scriptCode: ...)`, deferred. Set it back to the system language (often `null`) when done.
 
 ### macOS desktop through the VM service (the user keeps the mouse)
 
@@ -133,6 +166,8 @@ A macOS Flutter window can be clicked from outside with a tiny Swift script that
 - Android: `adb exec-out screencap -p > <file>.png` (set `ANDROID=1` for `shot`).
 - For store images with captions, see the store-listing-aso skill.
 - Hide the DEBUG banner without a code change: evaluate `WidgetsApp.debugAllowBannerOverride = false`, then hot reload so the app rebuilds. A hot restart resets it, set it again after one (verified 2026-11-21, Flutter 3.47, iOS simulator).
+- When the working tree holds someone else's uncommitted code, a hot reload would compile it into the app. Rebuild without new code instead: evaluate `WidgetsApp.debugAllowBannerOverride = false; WidgetsBinding.instance.reassembleApplication();` (verified 2026-12-03, Flutter 3.50.1, iOS simulator).
+- `xcrun simctl launch booted <bundle id>` on an app already running under `flutter run` brings it to the front without restarting it, and the VM service stays connected (verified 2026-12-03, iOS simulator).
 
 ## 5. Screen recordings (verified 2026-11-21, Xcode 26, iOS simulator)
 
@@ -145,6 +180,8 @@ A macOS Flutter window can be clicked from outside with a tiny Swift script that
 - **Wait for async content** before recording: poll `position.hasContentDimensions && position.maxScrollExtent > <some px>` instead of a fixed sleep.
 - An image viewer that only dims the background (no zoom) looks like nothing happened on video. Scroll slowly over the image and zoom in the editor instead.
 - **Close a dropdown menu or other popup:** it is a `PopupRoute` on top. Find an element whose `ModalRoute.of(e)` is a `PopupRoute` and `isCurrent`, then `Navigator.of(e).pop()`. Its list is the current route's scrollable while it is open.
+  - Pop once and stop the walk. Every element inside the popup matches, so a visitor that keeps going after the first match schedules many pops. They closed the sheet and the pages under it, and the app then showed a black screen with "Duplicate GlobalKey detected in widget tree" until `flutter run` was started again (seen 2026-12-04, Flutter 3.50.1, go_router, iOS simulator). Keep a `done` flag: `var done = false; void v(Element e) { if (done) return; ... if (match) { done = true; final nav = Navigator.of(e); Future.delayed(Duration.zero, () => nav.pop()); return; } e.visitChildren(v); }`.
+- **Close a modal bottom sheet before a hot reload.** After a hot reload with a sheet open, the next back press showed the red error screen with a root `Navigator` assertion in `InheritedElement.notifyClients` (`check that it really is our descendant`). A fresh `flutter run` with the same code and the same taps (open the sheet, close it, back) had no error (seen 2026-12-04, Flutter 3.50.1, go_router, iOS simulator; seen once, exact cause not confirmed). Before judging such an error as a bug in the app, repeat the steps on a fresh run.
 - **For a 9:16 social video,** scale the phone recording to the frame width and crop the height. This drops the status bar and the home bar, so no status bar override is needed and there are no side bars. Padding the narrower phone screen to 9:16 looks like a broken frame.
 - **Scroll a widget into view smoothly:** `Scrollable.ensureVisible(element, alignment: 1.0, duration: ..., curve: Curves.easeInOut)` picks the right scrollable by itself (verified 2026-11-25).
 - **Recordings include the Dynamic Island** as a black pill at the top, unlike `simctl io screenshot` (verified 2026-11-25, Xcode 27.1). The 9:16 crop drops it with the status bar.

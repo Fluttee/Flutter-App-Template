@@ -21,6 +21,7 @@ The skill is project-agnostic. Examples use the IDs `lifetime` (one-time), `mont
 - "Build the AAB and upload to internal testing, is that enough?"
 - "Test purchase went through but Pro did not unlock", "refunded but the user is still Pro", "set up real-time developer notifications".
 - "Firebase shows revenue but RevenueCat does not", "remove sandbox purchases from Analytics".
+- "The server must know who is Pro", "sell a credits / points pack", "set up the RevenueCat webhook".
 
 Not for: App Review rejections about remote config or hidden features (use `app-store-remote-config-review`), server-side receipt validation without RevenueCat, or ad monetization (use `admob-ads-launch`).
 
@@ -55,15 +56,18 @@ rg -n "${EX[@]}" -i "appl_|goog_|test_[A-Za-z0-9]{10,}|revenuecat|entitlement_id
 - Skip weekly unless the market already uses it: weekly auto-renew draws 1-star reviews and refund requests in price-sensitive markets.
 - Lifetime only is the simplest launch: no renewal, expiry, EULA or base plan handling.
 - Use the **same product ID on both stores** when the app config has one ID per plan.
+- **App Store product IDs are unique across the whole developer account**, not per app (Play's are per app). Short IDs like `monthly`, `pro_yearly` or `lifetime` collide with any other app on that account, and Apple refuses them at Create ("already used by another subscription or in-app purchase associated with this provider"). Seen 2026-12-04 on a company account with many apps.
+- **A clash also blocks an App Transfer for good.** Apple's App transfer criteria: "In-App Purchase product IDs on the app can't be the same as product IDs on any apps in the recipient's account." IDs cannot be renamed and a deleted ID is never freed, so the only ways out are keeping the app on its account or a new app that users install again. This matters most for an app on a borrowed (company or client) account that should move to the owner later (`apple-app-transfer`).
+- **Rule: every App Store product ID starts with the bundle id**, e.g. `<bundle_id>.pro_monthly`. Play can keep short IDs (per app). The app and the server map both stores' IDs to one plan. Before fixing the catalog, list the IDs already on the Apple account and on any account the app may move to. When one app teaches a rule like this, tell the owner at once about every other app on the same account, not only in that app's TODO.
 - No free trials or intro offers unless the paywall can show the offer price and period. Apple rejects paywalls that hide trial terms.
 - Pricing method and plan order: `references/pricing.md`.
 
 ### 2. Store setup
 
-Product IDs and base plan IDs can never be reused after deletion. Give the user exact values to type.
+Product IDs and base plan IDs can never be reused after deletion. Give the user exact values to type. App Store IDs start with the bundle id (see "Plan the catalog"): check them against every app on the account before Create.
 
 - Google Play: `references/google-play.md` (one-time product, purchase option, subscription and base plan, license testing, internal testing).
-- App Store Connect: `references/app-store-connect.md` (agreements, non-consumable, subscription group, prices per storefront, review screenshots in the local currency, `.p8` key, sandbox, EULA).
+- App Store Connect: `references/app-store-connect.md` (agreements, non-consumable, subscription group, prices per storefront, review screenshots in the local currency, `.p8` key, sandbox, EULA, rejections 2.1(b) and 3.1.2(c)).
 - Write store names, descriptions and benefits from the paywall copy so the store and the app say the same thing.
 
 ### 3. Google Cloud service account (Android)
@@ -82,11 +86,30 @@ Follow `references/revenuecat.md`. The traps:
 - Entitlement identifier must equal the app config string character for character.
 - The offering must be **current/default**, and the first package is usually the preselected one on the paywall. Put lifetime first when it is the main offer.
 - Reuse objects that already exist from the Test Store setup; do not create duplicates.
+- Adding a package to the current offering reaches every installed build at once, including one in App Review. Before adding a new plan, check that the shipped code maps packages by known product IDs and skips the rest; a paywall that lists every package would show a plan the old build cannot unlock.
+- Dashboard, new project (checked 2026-12-03): the project comes with a Test Store app and its `test_` SDK key (API keys page, masked until Show key). The get-started wizard suggests products `monthly`, `yearly`, `lifetime` and an entitlement named after the app: when the app expects other IDs, take "Go to dashboard" and create them by hand.
+- Test Store product price and duration cannot be edited after saving: a wrong one means a new product ID. The price field follows the browser locale (`2,99` with a comma locale), so read the input's value before Create Product.
+- A Test Store subscription runs on a short clock: a yearly bought at 10:25 UTC showed "Active · renews in 1 hour" in the customer profile (checked 2026-12-03), so the app shows today as the renewal date. Not a bug. Test purchases are hidden until "Show sandbox data" on the customer page.
+- A Test Store purchase reaches the REST v1 subscriber (`GET /v1/subscribers/{id}`), so a server sync can be tested end to end before any store exists: with the sync's sandbox filter off, it wrote the store row within seconds (checked 2026-12-03). Not checked: whether the purchase is flagged `is_sandbox`, so test with the filter off and turn it back on before selling. Better: let sandbox count only for a list of test account ids, since the Test Store key in the app lets anyone make such a purchase (`references/server-webhook.md`). A promotional grant has no store transaction, so it does not test a sync keyed on transactions.
+- New project defaults (checked 2026-12-03): Project settings, General, "Handling multiple app user IDs" was "Transfer to new App User ID"; an app that ties one purchase to one account wants "Keep with original App User ID" (the sandbox override toggle under it stays off). The secret key for a server sync: API keys, New secret API key, API version **V1** for the `/v1/subscribers` endpoint.
+- In the offering editor, New Package adds the package at the top. The first offering created was marked current (a check icon in the list); confirm it, and do not rely on package order if the app orders plans itself.
+- A Test Store purchase on the iOS simulator opens a native "Test Store Purchase" alert (product ID, title, price; Test valid purchase, Test failed purchase, Cancel). A Flutter driver that only sees the widget tree cannot tap it: tap it with a simulator HID tool (for example `axe tap -x <x> -y <y> --udid <udid>`, points not pixels). After a valid purchase the entitlement was active at once for a non-consumable (checked 2026-12-09). Run the buy flow on a Free account and read every screen that shows the plan: it found a "plan ended" banner still showing and an out-of-date feature note that the unit tests had missed.
+- A second paid plan next to an existing one (for example a one-time plan beside a subscription): list every place the app checks the first plan's entitlement (feature locks, limit retries, upgrade offers, banners) and decide each one for the new plan. Derive limits from one provider (plan to device limit, plan to locks) instead of `isPro` checks spread around. On the plan page show the plan in force first, then only the plans that still add something to it, then what is included and the usage against its limits (found 2026-12-09: a one-time plan meant to include the subscription's perks still had the free history lock and was still offered the subscription).
+- A pack of credits or points bought again and again is **Consumable**, with no entitlement. The server adds the credits from the webhook or a REST sync, never the app.
+- An app with no server and no account (an offline game) hands out consumables itself from `CustomerInfo.nonSubscriptionTransactions`: once per transaction, and only for a Buy started on this install. Follow `references/consumables-without-server.md`.
+
+### 4b. Server-side Pro (apps with accounts)
+
+When Pro changes rules on the server (matching, quotas, what other users see), the server must decide who is Pro, not the app. Follow `references/server-webhook.md`: the webhook, event mapping, idempotency, refunds of consumables, the sandbox filter, and what the app trusts before the webhook lands.
+
+Webhooks need RevenueCat's paid Pro plan (docs and dashboard, checked 2026-11-30). On the free plan, use the REST sync in the same reference ("Without webhooks"): the app asks the server to read its purchases from `GET /v1/subscribers/{id}` and apply them. Ask the owner which one before building.
 
 ### 5. Wire the keys
 
 - Public SDK keys (`goog_`, `appl_`) are safe in the binary and the repo.
-- Remote config should only be able to turn IAP **off**, never on (the binary must hold real keys and products to turn it on), and must not be able to hide Restore. Propose it, implement only when asked.
+- Remote config must not turn IAP, buying or Restore on or off (decided 2026-11-30 after a review of two apps). Turned off remotely, an "integration" switch makes paying users lose Pro when the app falls back to a no-op service that says not Pro, and a "buying" switch hides the Pro entry and with it the paywall's Restore. Keep those switches in the build config. Remote config may hide one extra, such as a consumable pack. To stop selling, pull the product in the store console or on RevenueCat.
+- Restore goes on the paywall, where a user who reinstalled lands before buying again. A separate Restore row in Settings or on the "you have Pro" screen is redundant when the Pro entry in Settings always leads to the paywall. Keep the Pro entry visible wherever a store exists.
+- Reinstall with anonymous users (no `logIn`), per RevenueCat's restoring-purchases doc (read 2026-12-11): a reinstall gets a new App User ID with no purchases. The purchase is never lost, but Pro comes back only after Restore, or `syncPurchases()` if the owner wants it silent. Keep the project's Restore behavior on "Transfer to new App User ID" (the default). Not verified: whether Android Auto Backup also brings back the SDK's anonymous ID. If the app caches Pro in its own backed-up prefs (an expiry key), that cache comes back first and turns ads off at launch. If the ID did not come back, the first CustomerInfo says not Pro, the cache is cleared and ads come back until the user taps Restore. For keeping game progress and consumable balances, see `mobile-game-cloud-save`.
 
 ### 6. Code fixes the rollout usually needs
 
@@ -94,7 +117,11 @@ See `references/flutter.md` for code. Check each and propose before editing:
 - **Play subscription ID matching.** `storeProduct.identifier` is `monthly:monthly-autorenew` on Play, so `== 'monthly'` drops the plan silently. Strip the `:basePlanId` before matching, keep purchasing with the original `Package`.
 - **Paywall terms** must cover every plan type shown: auto-renew terms for subscriptions, "one-time, does not renew" for lifetime, price comes from the store.
 - **Entitlement cache without expiry** keeps a lapsed subscriber Pro while offline. Low risk once subscriptions are sold: store the expiry with the flag (`references/flutter.md`, "Entitlement cache").
+- **Log in before selling.** With accounts, call `Purchases.logIn(userId)` and block purchases until it succeeds, or the purchase lands on an anonymous id the server never sees (`references/flutter.md`, "Accounts").
+- **Server plan with store Pro.** When the server holds the plan, Pro in the app is the store's entitlement or the server plan with its grace. Serialize `logIn` and `logOut`, and wait for both sources before saying Pro ended (`references/flutter.md`, "Accounts" and "Server plan and store Pro together").
+- **Intro offers on iOS** show for everyone: check eligibility before showing the offer price (`references/flutter.md`, "Offers on the paywall").
 - **Purchase error copy and placement.** A declined payment on Play maps to "not allowed to purchase", which blames the device. Show one error surface, and clear it when the user picks another plan (`references/flutter.md`, "Purchase errors on the paywall").
+- **Remove Ads must not make rewards free** (found in a game, 2026-12-11). A common shortcut, `showRewarded()` returning "earned" at once while ads are removed, turns every rewarded-ad reward (boosters, extra lives, unlocks) into an unlimited free item for buyers. Make "removed" turn off banners, native ads and interstitials only. Keep the ads SDK starting (consent included) after the purchase, keep rewarded ads loading, and give the reward only when the ad was watched. If buyers should get something in place of those rewards, give a bounded perk instead, such as boosters refilled over time up to a cap. Count the refill only while the entitlement is active, and drop its timer on a refund so buying again does not pay back the gap. Sell only the one-time (lifetime) package as "Remove Ads", never fall back to a renewing plan from the offering.
 
 ### 7. Internal testing
 
@@ -182,6 +209,9 @@ Ask before:
 - [ ] No service account JSON in the repo, `.gitignore` covers wherever it was dropped.
 - [ ] Paywall shows store prices, renewal and one-time terms, Restore, Terms and Privacy.
 - [ ] Google developer notifications connected and a Play test notification received in RevenueCat.
+- [ ] App Store Server Notifications: the RevenueCat URL is in App Store Connect > App Information, both Production and Sandbox.
+- [ ] Final sweep before calling IAP done, on every RevenueCat app of the project (iOS and Android): credentials show "Valid", and the notifications line shows "Last received" or "Connected to Google", not "No notifications received" on a store that already sells. Open App Store Connect too: RevenueCat cannot tell a missing URL from a quiet app. On 2026-12-13 one app with live subscriptions had no App Store URL for weeks: the step was in its plan, got blocked on the Reveal password, and was never handed to the owner.
+- [ ] A step the agent cannot finish (a password, a file only the owner has) goes into the project's task list as the owner's step at once, with the exact menu path. Never leave it only in chat.
 - [ ] RevenueCat Sandbox testing access lets the tester buy (revisit before iOS ships).
 - [ ] A real purchase, restore and refund were tested from the store-installed build.
 - [ ] Data safety / App Privacy declare Purchase history.

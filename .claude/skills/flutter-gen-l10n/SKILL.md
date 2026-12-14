@@ -21,9 +21,13 @@ nullable-getter: false           # AppLocalizations.of(context) is not nullable
 untranslated-messages-file: build/l10n_untranslated.json
 ```
 
-- Generated code can be gitignored; `flutter test`, `flutter analyze` and builds run gen-l10n first. CI that runs `dart analyze` alone needs `flutter gen-l10n` before it.
+- Generated code can be gitignored; `flutter test` and builds run gen-l10n first, `flutter analyze` does not (checked 2026-12-09, Flutter 3.50.1). After a pull or rebase that adds ARB keys, analyze reports the new getters as undefined until `flutter gen-l10n` runs. CI that analyzes needs `flutter gen-l10n` before it.
 - Put `en` first in the supported list (`preferred-supported-locales: [en]` in `l10n.yaml`): Flutter's default locale resolution falls back to the first supported locale, and gen-l10n sorts the list alphabetically.
 - Default resolution matches by language when the country does not match: pt-PT gets the `pt` file, zh-TW gets `zh`. Name the file's variant in the language list (Português (Brasil), 简体中文) if that matters.
+- **Chinese by script** (checked 2026-12-13, Flutter 3.50, unit and widget tests): ship `app_zh.arb` (Simplified, also the fallback for any `zh`) and `app_zh_Hant.arb`. The generated lookup returns the Hant class for `Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant')`. A custom resolver must map by script first, then by region when the system gives none: `zh_TW`, `zh_HK`, `zh_MO` (Android often sends no script) go to Hant, `zh_CN`, `zh_SG`, `zh-Hans-*` and bare `zh` to Simplified. Save the setting as `zh_Hant` (language plus script) and build the locale with `Locale.fromSubtags`, not `Locale(code)`; a picker that compares only `languageCode` shows the wrong row as checked.
+  - Which one first: when the app is not sold in China mainland (App Store China needs a game license for games with in-app purchases; Google Play is not there), most Chinese readers left are in Taiwan, Hong Kong and Macau, who read Traditional. Do Traditional first, Simplified second (Singapore, Malaysia).
+  - iOS folders are `zh-Hans.lproj` and `zh-Hant.lproj`, in `CFBundleLocalizations` and the project's `knownRegions` (quoted, `"zh-Hant"`, because of the dash).
+  - Not verified: intl's `DateFormat` given `'zh_Hant'` (from `Localizations.localeOf(context).toString()`) has no data under that name and is expected to fall back to `zh`. Month, day and weekday characters are the same in both scripts, so it should not show.
 - `build/l10n_untranslated.json` lists keys a language lacks; empty means complete.
 
 ## 2. The Language setting
@@ -54,7 +58,8 @@ Core and domain return an enum or a kind (a rule broken, a notice, a result), ne
 
 - One key per full sentence with placeholders; never concatenate translated pieces (word order changes).
 - Plurals per CLDR: ru `one few many other`, ar `zero one two few many other`, fr/es/pt/de/hi `one other`, zh/ja/ko/vi/id `other` only. Every plural keeps `other`.
-- Do not put `=1{...}` and `one{...}` in the same plural: gen-l10n maps both to the same `one` case and only one survives (seen 2026-11-09 in de, hi and ru drafts). Pick one.
+- Do not put `=1{...}` and `one{...}` in the same plural: gen-l10n maps both to the same `one` case and only one survives (seen 2026-11-09 in de, hi and ru drafts). Pick one. gen-l10n prints "The plural part specified below is overridden by a later plural part" for it (Flutter 3.50.1, 2026-12-01). In ru, `one` already covers 1 (and 21, 31): write the 1 case there.
+- Two plurals in one message (`{a, plural, ...} {b, plural, ...}`) generate fine (Flutter 3.50.1, 2026-12-01).
 - A lone ASCII `'` starts ICU quoting and can swallow a `{placeholder}`. Use the typographic `’` in text (French `l’image`).
 - Placeholders of a plural need `"type": "int"` in the template's `@key`.
 - Add an `@key` `description` for every one-word label, verb vs noun, and what a placeholder holds: translators (human or model) read it.
@@ -86,13 +91,27 @@ A script that adds keys must not `json.load` and `json.dump` an ARB that people 
 - **Sweep the whole suite per language** after adding languages (checked 2026-11-26, Flutter 3.50.1): change the default `locale` of the shared pump helper to `de`, then `ru`, `fr`, `hi`, run all tests, and search the output for `overflowed by` with the `Row:file:///...` line under it. Tests that find English text fail and can be ignored. Overflows still show up, mostly in the existing "fits at 320dp / 2x text" tests. Restore the helper afterwards. Typical fixes:
   - a button beside an `Expanded` text: cap it at a share of the row (`LayoutBuilder`, `maxWidth: constraints.maxWidth * 0.45`) with a one-line ellipsized label
   - `Text + Spacer + Text` (dates such as `DateFormat.MMMd` give "26. Nov." in de): two `Flexible` ellipsized texts with `spaceBetween`
+  - a one-word button label (ru "Отправить") cannot wrap, as Flutter does not hyphenate, and an ellipsis cuts the only word: put it under the cap in `FittedBox(fit: BoxFit.scaleDown)` so it shrinks only when it does not fit (checked 2026-12-04, Flutter 3.50, widget test at text scale 2 on 360 px)
+  - a row of icon buttons with names under them (a toolbar, a power-up bar) laid out with `spaceAround`: each name widens its column until the row overflows (de "Rückgängig", es "Deshacer"). Give each button an `Expanded` cell and put its one-line name in `FittedBox(fit: BoxFit.scaleDown)`. On a tablet the cells spread over the whole row, so keep the row inside the app's max content width (checked 2026-12-13, Flutter 3.50)
+  - `Spacer` then Skip and Next buttons: swap the `Spacer` for `Expanded(child: Align(alignment: AlignmentDirectional.centerEnd, child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, ...))))`. The buttons shrink only in the language that needs it. Their tap area shrinks with them, so shorten the word if it shrinks a lot
+  - a trailing value in a settings row ("Bahasa Indonesia" beside "Bahasa"): the title is `Expanded` and gets the width left over, so a long value squeezes it to one letter per line. Cap the value (`ConstrainedBox(maxWidth: ...)`, one line, ellipsis)
+- **Keep the sweep in the suite**: let the large-text tests loop over `AppLocalizations.supportedLocales` instead of a hand-picked list. A list of three (en, de, ar) missed a Russian overflow that the full list caught at once; 13 languages took the large-text tests from about 30 s to 100 s (checked 2026-12-04)
 - A test that catches its own overflow with `expect(tester.takeException(), isNull)` prints no widget path. Comment that line out for one run to get the `Row:file:` location.
 
-## 10. Moving from intl_utils
+## 10. Before and after adding languages
+
+- **The bundled font must have the script.** A display font bundled for its look (rounded game fonts and the like) often has only Latin, and maybe Vietnamese or Devanagari. Text in a script it lacks falls back to a system font, so a Japanese or Russian UI is drawn in two fonts. Check before choosing the languages: `python3 -c "from fontTools.ttLib import TTFont; m=TTFont('assets/fonts/X.ttf').getBestCmap(); print([c for c in 'ãçßœİışğДあ한中' if ord(c) not in m])"`. Do the languages the font covers first, and decide how to handle the others (system font, or an extra font per script) before you translate them. Checked 2026-12-13: Baloo 2 has Latin Extended (es, pt, de, fr, it, id, tr) but no Cyrillic, kana, Hangul or Han.
+  - The cheap option is no extra font: Flutter falls back per glyph to the system font (iOS Hiragino, Apple SD Gothic Neo, PingFang; Android Noto CJK and Roboto), and digits and Latin letters stay in the bundled font. Bundled CJK fonts cost about 3 to 10 MB per weight per script. Not verified on devices yet: how the heavy weights (700, 800) look in the fallback (Android may fake bold) and how the baselines line up next to the display font. Widget tests have no CJK font, so only device screenshots show it. If the look is not good enough, bundle one rounded weight for the script that needs it (Cyrillic: Nunito, a few hundred KB, as `fontFamilyFallback`).
+- **A longer language list in a bottom sheet**: past about 12 languages the last rows sit below a 740 px test view. A test that taps one needs `tester.ensureVisible(...)` and `pumpAndSettle()` first, or the tap misses with only a warning.
+- **A title between two icon buttons** (a screen header in a `Row` with `spaceBetween`) overflows with a long translation (ru "Ежедневная #12" on 360 px). Wrap it in `Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: ...))`, and shorten the translation if it shrinks a lot (checked 2026-12-13, Flutter 3.50).
+- **Store listings follow the build that has the language.** On the App Store, a version's localizations cannot be edited while it is Waiting for Review: changing them means pulling the build from review (only Promotional Text can be edited at any time). On Play, a translated listing goes live as soon as it is approved, so it can advertise a language the live build does not have yet. Write the listing files in the repo now, and paste them in with the next version. Fix the line in the old listings that names the languages, and the "What's new" text, at the same time.
+- A store shows the default language's screenshots for a language that has none. Localized screenshots are an improvement, not a blocker.
+
+## 11. Moving from intl_utils
 
 `intl_utils` and the Flutter Intl plugins are discontinued (October 2026). The migration keeps the `intl_*.arb` files. Read [references/migrate-from-intl-utils.md](references/migrate-from-intl-utils.md) before switching. It covers placeholders sorted alphabetically (silent swapped arguments), translated placeholder names that gen-l10n rejects, the base-language file rule, keeping `S.current` and runtime overrides, and widget tests with deferred loading.
 
-## 11. Not covered by gen-l10n
+## 12. Not covered by gen-l10n
 
 - Native texts: Android `res/values-<code>/strings.xml` with the per-app language (Android 13), iOS string catalogs in the app and each extension. Services, widgets and a keyboard do not get the per-app language on their own: see [references/native-text.md](references/native-text.md)
 - Server auth errors: map the error's code to ARB keys, then the plain message for older servers that send no code, and keep the server's words for anything unknown. For Supabase Auth (`AuthException.code`, `gotrue` 2.18): `invalid_credentials`, `otp_expired`, `over_email_send_rate_limit`, `over_request_rate_limit`, `weak_password`, `same_password`, `email_address_invalid`, `signup_disabled`, `user_banned`, `reauthentication_needed`, `session_expired` / `session_not_found` / `refresh_token_not_found`. Old-server messages: "Invalid login credentials", "Token has expired or is invalid", "Signups not allowed…". Checked by unit tests 2026-11-09; not every code checked against a live server. Callers that branch on the raw message (a resend wait, an hourly email limit) must still see the exception, not the mapped text
@@ -100,4 +119,4 @@ A script that adds keys must not `json.load` and `json.dump` an ARB that people 
 - A notice already on screen keeps its language until it is rebuilt. A view model that stores the text: keep how to word it (the enum, or a `String Function(AppLocalizations)`) and re-word it from a `ref.listen` on the localizations provider, only while the shown text is still the one it made (not a server's words). Generated sample rows: rebuild them with the time they were first made, keeping pins and deletions by id
 - A web page the app serves (an OAuth loopback page): set `<html lang dir>`. `AppLocalizations.localeName` uses `_` (`pt_BR`); HTML wants `-`
 
-Not verified yet: OS setting labels quoted in text (for example macOS Login Items, iOS keyboard Full Access) in each language on real devices.
+Not verified yet: OS setting labels quoted in text (for example iOS keyboard Full Access) in each language on real devices. macOS Login Items names per locale: see `macos-login-items-path`.
