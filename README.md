@@ -1,12 +1,40 @@
 # Flutter App Template
 
-A starting point for new Flutter apps (Android, iOS, web) with the common
-parts already wired: config from `.env`, feature switches, splash and
-start-up error screen, theme and language settings, gen-l10n (English,
-Vietnamese), go_router, layer rules and tests. More features land phase by
-phase: see `docs/BOILERPLATE_PLAN.md`.
+[![CI](https://github.com/Fluttee/Flutter-App-Template/actions/workflows/ci.yml/badge.svg)](https://github.com/Fluttee/Flutter-App-Template/actions/workflows/ci.yml)
 
-## Start
+A starting point for Flutter apps on Android, iOS and web, with the parts
+most store apps need already wired, each behind a switch. Keep what the app
+uses, switch off the rest, and remove it before the first release
+(`FEATURES.md`). Built from the shared parts of shipped apps.
+
+## What's inside
+
+| Area | Parts |
+|---|---|
+| Base | Layers checked by the analyzer (`import_rules`), `.env` config, feature switches, splash and start-up error screen with Try again, theme and language (English, Vietnamese), go_router, welcome pages, a Dev tools page in debug builds |
+| Firebase | Crash reports, analytics and performance behind one "Share usage data" switch; Remote Config that can only switch features off; In-App Messaging; FCM push |
+| Money | AdMob (banner, interstitial, rewarded, native) with Google's consent form and the iOS tracking prompt; RevenueCat Pro, Remove Ads and consumables |
+| Accounts | Supabase: email code, Google and Apple sign-in, profile and photo, Delete account (Edge Function that also revokes Apple tokens), RLS tests |
+| Growth | In-app and forced update, review prompt, share sheet with a QR, daily reminder, app icon shortcuts, app links, feedback with device details, a No connection bar |
+| Tools | `tool/new_app.sh` (rename once), `tool/release.sh`, store screenshots, icons and splash, a landing site with privacy and terms, skills for coding agents |
+
+Every service has a version that does nothing or keeps data in memory, so
+the app runs with an empty `.env` and the tests need no network.
+
+## Requirements
+
+- Flutter 3.50.1 (Dart 3.14) or newer, stable channel
+- Xcode for iOS; the Android SDK, with the NDK for the release checks
+- Only for the backend: the Supabase CLI, Deno (function tests) and
+  Postgres (`tool/schema/check.sh`)
+
+## Start a new app
+
+Press **Use this template** on GitHub, then follow `docs/NEW_APP.md`:
+`tool/new_app.sh` renames the ids once, then you keep only the features the
+app uses.
+
+To try the template itself:
 
 ```sh
 flutter pub get
@@ -58,6 +86,9 @@ rewards.
 `.env` holds `KEY=value` lines only, with no comments: the iOS release
 build reads it as Xcode build settings for the AdMob app id.
 
+AdMob console steps (one European regulations message can serve every
+app, `landing/app-ads.txt`, test devices): the `admob-ads-launch` skill.
+
 ## Purchases
 
 Pro runs through RevenueCat when the platform's public SDK key is in
@@ -89,6 +120,12 @@ after deletion on either store. A clash with another app on the account
 is refused at creation, and one with the account an app moves to blocks
 the App Transfer for good. Play takes periods too (40 characters at most
 for a subscription).
+
+Remote Config cannot switch purchases off: people who paid would lose Pro
+and Restore. To stop selling, remove the product in the store.
+
+Store and RevenueCat setup (products, the Play service account, developer
+notifications, license testers): the `revenuecat-iap-launch` skill.
 
 ## Accounts
 
@@ -223,9 +260,22 @@ tool/release.sh android          # upload the .aab in Play Console
 tool/release.sh ios --upload     # to TestFlight
 ```
 
-Both run `dart analyze` and `flutter test` first. Run the iOS upload in
-your own terminal: an agent's sandbox cannot reach the Keychain that
-holds the Xcode sign-in.
+Both run `dart analyze` and `flutter test` first. The Android one also
+checks that the native libraries fit 16 KB memory pages, as Play requires
+(it needs the NDK). Run the iOS upload in your own terminal: an agent's
+sandbox cannot reach the Keychain that holds the Xcode sign-in.
+
+After the first Play upload, Play signs the app with its own key, so its
+fingerprints must go where your upload key's did. In Play Console, Test
+and release, App integrity, App signing, copy the key's:
+
+1. SHA-1: into the Firebase Android app (Project settings) and into a
+   Google Cloud Android client for Google sign-in (Accounts, step 5).
+2. SHA-256: into `landing/.well-known/assetlinks.json` for app links,
+   then deploy the site.
+
+Without them, Google sign-in and app links work in your own builds but not
+in the one from Play.
 
 ## Store screenshots
 
@@ -260,4 +310,18 @@ privacy and terms pages for `PRIVACY_URL` and `TERMS_URL`. See
 - `FEATURES.md`: each feature's config, packages and what to remove
 - `docs/STATE_MANAGEMENT.md`: plugging in Bloc or Riverpod
 - `docs/ANALYTICS.md`: the app's analytics events and their params
-- `docs/BOILERPLATE_PLAN.md`: plan and progress
+- `docs/BOILERPLATE_PLAN.md`: plan and progress, with what is not yet
+  tried on a device with real accounts
+- `test/README.md`: running the tests and coverage
+
+## Coding agents
+
+`AGENTS.md` (read by Claude Code through `CLAUDE.md`) holds the rules an
+agent needs. `.claude/skills` holds skills copied from
+[indie-app-skills](https://github.com/sown-oss/indie-app-skills) (MIT,
+`.claude/skills/LICENSE`): the store, ads, purchases and Supabase steps
+behind each feature.
+
+## License
+
+MIT, see `LICENSE`.

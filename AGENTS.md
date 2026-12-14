@@ -10,12 +10,17 @@ rest off. Plan and progress: `docs/BOILERPLATE_PLAN.md`.
 flutter pub get                 # also writes lib/l10n/generated (generate: true)
 dart analyze                    # not `flutter analyze`: it skips the import_rules plugin
 flutter test
+tool/coverage.sh                # tests with an HTML coverage report (lcov)
+tool/schema/check.sh            # migrations and RLS tests on a local Postgres
 flutter run                     # reads .env
 flutter run --dart-define=SAMPLE_DATA=true   # ignores .env, everything in memory
 tool/sync_skills.sh             # refresh .claude/skills from 1AppFlow
 tool/branding.sh                # icons and native splash from assets/branding
 tool/new_app.sh habit_log com.example "Habit Log"   # once, in a new app (docs/NEW_APP.md)
 ```
+
+CI (`.github/workflows/ci.yml`) runs the analyzer and the tests, the Edge
+Function tests and the schema check on every push and pull request.
 
 ## Layers
 

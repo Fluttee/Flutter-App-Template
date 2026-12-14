@@ -21,6 +21,7 @@ tool/new_app.sh habit_log com.example "Habit Log"
 | Dart package (`pubspec.yaml`, `package:` imports) | `habit_log` |
 | App name: Android label, iOS display name, web title, `appTitle` in the `.arb` files | `Habit Log` |
 | macOS app name, iOS `CFBundleName`, Supabase `project_id` | `habit_log` |
+| Landing: app name, Android and iOS ids, Cloudflare site name | `Habit Log`, the ids, `habit-log-site` |
 
 - Platform files are changed by [package_rename](https://pub.dev/packages/package_rename), pinned in the script and run with `dart pub global`, so the app gets no extra dependency. The rest is plain `perl` in the script.
 - It needs a clean git tree and runs once. At the end it lists any file that still holds a template id, and fails if there is one. A run that stops half way is undone with `git restore . && git clean -fd`.
@@ -32,10 +33,11 @@ Review `git diff`, then commit.
 ## 3. Make it yours
 
 0. Write `docs/DESCRIPTION.md` (idea, scope, what never to build, phases with exit criteria) and `docs/TASKS.md` (this phase's tasks, what waits for the owner) before any screen.
-1. Keep only the features the app uses in `lib/src/core/features/app_features.dart`, then remove what each one leaves behind (`AGENTS.md`, Drop a feature).
+1. Keep only the features the app uses in `lib/src/core/features/app_features.dart`, then remove what each one leaves behind (`AGENTS.md`, Drop a feature). The welcome pages (`onboarding`) and reminders are features too: a game often drops them.
 2. Fill `.env` with public values only (`.env.example` lists the keys).
-3. Set up each service you kept: README sections Firebase, Ads, Purchases, Accounts and Push. Firebase apps must use the new ids.
+3. Set up each service you kept: README sections Firebase, Ads, Purchases, Accounts and Push. Firebase apps must use the new ids. iOS: pick your team in Xcode (Runner, Signing & Capabilities); the template has none.
 4. Rewrite `README.md`, the title of `AGENTS.md`, the descriptions in `pubspec.yaml` and `web/index.html`, and the macOS copyright (`PRODUCT_COPYRIGHT` in `macos/Runner/Configs/AppInfo.xcconfig`).
 5. Before the first real screen, pick state management (`docs/STATE_MANAGEMENT.md`).
 6. App icon and splash: `assets/branding/README.md`, then `tool/branding.sh`. One theme on every device (no dark): drop `color_dark` from `flutter_native_splash.yaml` and the Android `*night*` folders; `native_splash_test.dart` then checks none is left.
 7. List the app's analytics events in `AppEvents` and `docs/ANALYTICS.md`.
+8. Landing site: `landing/README.md`, Fill in.

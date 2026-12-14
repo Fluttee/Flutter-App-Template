@@ -154,3 +154,33 @@ Each phase builds, passes its tests and lands in small commits.
       feature checklist and App data in `AGENTS.md`, `AppEvents` with
       `docs/ANALYTICS.md`, a native splash test that allows one theme
 - [ ] Desktop (later)
+
+### Phase 7: public repo (2026-12-14)
+
+From the apps built since the template (an offline Bloc app, two online
+Riverpod apps, a game built on the template) and the skills repo:
+
+- [x] MIT `LICENSE`, the skills' license next to the copied skills
+- [x] No Apple team in the Xcode project: each app picks its own
+- [x] One tool folder (`tool/schema`), `tool/coverage.sh`, no leftover
+      code generator config
+- [x] CI: analyzer, tests, Edge Function tests, schema check
+- [x] README for people new to the template: what's inside, requirements,
+      coding agents, license
+- [x] Remote Config can no longer switch purchases off (payers lost Pro and
+      Restore in a shipped app)
+- [x] `ReviewPrompter` queues per store: a static queue hung later tests
+- [x] Ads: consent withdrawn in the privacy options form stops the ads;
+      the interstitial gap starts when one is shown
+- [x] iOS: `ITSAppUsesNonExemptEncryption` false, `PrivacyInfo.xcprivacy`
+      for what the app's own code sends
+- [x] Landing: `wrangler.jsonc` for Cloudflare, `app-ads.txt` placeholder
+- [x] `tool/release.sh android` checks 16 KB page alignment
+- [x] README: fingerprints of Play's signing key after the first upload,
+      the skills for AdMob and RevenueCat console steps
+- [ ] iOS privacy manifest: compare Xcode's privacy report of an archive
+      with a real app's App Privacy answers
+- [ ] Candidates, not built: a What's New sheet after an update (skill
+      `flutter-whats-new-sheet`), `?from=app` on site links when the site
+      has a donate link, a reviewer sign-in recipe for Play app access,
+      "signed out because" notice with return to the screen after sign-in
