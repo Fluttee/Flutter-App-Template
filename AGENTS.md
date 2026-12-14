@@ -55,7 +55,7 @@ Avoid folder names `l10n/` and `generated/` in `lib/src`: the analyzer (and so
 
 A feature runs only when it is in `appFeatures`, its `.env` values are set (and
 Firebase started, if it needs it), and Remote Config did not switch it off
-(`off_<feature>`). Remote Config can only switch off.
+(`off_<feature>`). Remote Config can only switch off, and never purchases.
 
 ## Drop a feature
 

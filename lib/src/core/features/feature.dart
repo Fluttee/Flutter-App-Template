@@ -19,8 +19,10 @@ enum Feature {
 
   /// Pro through RevenueCat: a paywall, and no ads while Pro. Android and
   /// iOS only. Needs the platform's key (`REVENUECAT_ANDROID_KEY` or
-  /// `REVENUECAT_IOS_KEY`), `PRIVACY_URL` and `TERMS_URL`.
-  purchases(mobileOnly: true),
+  /// `REVENUECAT_IOS_KEY`), `PRIVACY_URL` and `TERMS_URL`. Remote Config
+  /// cannot switch it off: that would take Pro and Restore from people who
+  /// paid. To stop selling, remove the product in the store.
+  purchases(mobileOnly: true, remoteSwitch: false),
 
   /// Sign-in (email code, Google, Apple), profile and account deletion on
   /// Supabase. Needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`; until

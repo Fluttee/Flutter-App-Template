@@ -14,6 +14,7 @@ void main() {
         'off_feedback': true,
         'off_usageData': false,
         'off_remoteConfig': true,
+        'off_purchases': true,
       }),
     );
     expect(off, {Feature.feedback});
