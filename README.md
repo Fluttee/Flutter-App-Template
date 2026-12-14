@@ -15,7 +15,7 @@ uses, switch off the rest, and remove it before the first release
 | Firebase | Crash reports, analytics and performance behind one "Share usage data" switch; Remote Config that can only switch features off; In-App Messaging; FCM push |
 | Money | AdMob (banner, interstitial, rewarded, native) with Google's consent form and the iOS tracking prompt; RevenueCat Pro, Remove Ads and consumables |
 | Accounts | Supabase: email code, Google and Apple sign-in, profile and photo, Delete account (Edge Function that also revokes Apple tokens), RLS tests |
-| Growth | In-app and forced update, review prompt, share sheet with a QR, daily reminder, app icon shortcuts, app links, feedback with device details, a No connection bar |
+| Growth | In-app (waits for a stale update) and forced update, review prompt, share sheet with a QR, daily reminder, app icon shortcuts, app links, feedback with device details, a No connection bar |
 | Tools | `tool/new_app.sh` (rename once), `tool/release.sh`, store screenshots, icons and splash, a landing site with privacy and terms, skills for coding agents |
 
 Every service has a version that does nothing or keeps data in memory, so

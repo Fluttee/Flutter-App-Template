@@ -39,8 +39,9 @@ enum Feature {
   /// `APP_STORE_ID`. Android and iOS only.
   review(mobileOnly: true),
 
-  /// Check for updates in Settings, a daily check with a download in the
-  /// background on Android, and a blocking Update screen for builds below
+  /// Check for updates in Settings, an automatic check on Android (waits
+  /// for a stale update and after a "No thanks") with a download in the
+  /// background, and a blocking Update screen for builds below
   /// the Remote Config minimum (`min_build_android`, `min_build_ios`).
   /// Android and iOS only.
   update(mobileOnly: true),

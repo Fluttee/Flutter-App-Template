@@ -18,7 +18,7 @@ import 'review/review_prompter.dart';
 import 'review/review_service.dart';
 import 'settings/settings_store.dart';
 import 'shortcuts/shortcut_service.dart';
-import 'update/daily_update_check.dart';
+import 'update/startup_update_check.dart';
 import 'update/update_service.dart';
 import 'usage/analytics.dart';
 import 'usage/crash_reporter.dart';
@@ -77,8 +77,7 @@ class AppServices {
 
   final UpdateService update;
 
-  DailyUpdateCheck get dailyUpdateCheck =>
-      DailyUpdateCheck(update, settingsStore);
+  StartupUpdateCheck get startupUpdateCheck => StartupUpdateCheck(update);
 
   /// This build is below the Remote Config minimum: the app shows only the
   /// Update screen.

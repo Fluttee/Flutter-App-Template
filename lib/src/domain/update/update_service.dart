@@ -9,6 +9,13 @@ enum UpdateCheck {
   /// restart. [UpdateService.downloaded] fires too.
   downloaded,
 
+  /// Android: the update is downloading or installing. Nothing to ask.
+  inProgress,
+
+  /// Android, automatic check only: a newer version exists but the check
+  /// waits (see `UpdateWait`). Nothing is shown.
+  postponed,
+
   /// Offline, the store did not answer, or an install the store does not
   /// know (a debug build on Android).
   failed,
@@ -26,11 +33,13 @@ enum UpdateStart {
 /// Updates from the store: Play's in-app updates on Android, the App
 /// Store page over the app on iOS.
 abstract interface class UpdateService {
-  /// Play checks by itself once a day. The App Store updates apps by itself,
-  /// so iOS checks only when asked.
+  /// Play checks by itself on each start. The App Store updates apps by
+  /// itself, so iOS checks only when asked.
   bool get checksByItself;
 
-  Future<UpdateCheck> check();
+  /// [automatic] is the check at start: Play may answer
+  /// [UpdateCheck.postponed]. A manual one never waits.
+  Future<UpdateCheck> check({bool automatic = false});
 
   /// Android: Play's full-screen update, or with [background] a download
   /// that keeps the app usable, then [downloaded]. iOS: the App Store page.
@@ -52,7 +61,8 @@ class NoUpdates implements UpdateService {
   bool get checksByItself => false;
 
   @override
-  Future<UpdateCheck> check() async => UpdateCheck.upToDate;
+  Future<UpdateCheck> check({bool automatic = false}) async =>
+      UpdateCheck.upToDate;
 
   @override
   Future<UpdateStart> update({bool background = false}) async =>
@@ -79,6 +89,9 @@ class MemoryUpdates implements UpdateService {
   UpdateStart start = UpdateStart.started;
 
   int checks = 0;
+
+  /// The `automatic` flag of each [check].
+  final automaticChecks = <bool>[];
   final updates = <bool>[];
   int installs = 0;
 
@@ -88,8 +101,9 @@ class MemoryUpdates implements UpdateService {
   final _downloaded = StreamController<void>.broadcast();
 
   @override
-  Future<UpdateCheck> check() async {
+  Future<UpdateCheck> check({bool automatic = false}) async {
     checks++;
+    automaticChecks.add(automatic);
     if (result == UpdateCheck.downloaded) {
       _downloaded.add(null);
     }

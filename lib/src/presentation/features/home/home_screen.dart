@@ -95,8 +95,8 @@ class _HomeScreenState extends State<HomeScreen> {
       _updateDownloads = services.update.downloaded.listen(
         (_) => _offerRestart(),
       );
-      // Play only: once a day, an update downloads while the app runs.
-      unawaited(services.dailyUpdateCheck.run());
+      // Play only: an old enough update downloads while the app runs.
+      unawaited(services.startupUpdateCheck.run());
     }
   }
 

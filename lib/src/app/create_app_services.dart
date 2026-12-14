@@ -50,6 +50,7 @@ import '../domain/review/review_service.dart';
 import '../domain/settings/settings_store.dart';
 import '../domain/shortcuts/shortcut_service.dart';
 import '../domain/update/update_service.dart';
+import '../domain/update/update_wait.dart';
 import '../domain/usage/analytics.dart';
 import '../domain/usage/crash_reporter.dart';
 import '../domain/usage/performance_tracer.dart';
@@ -160,7 +161,10 @@ Future<AppServices> createAppServices() async {
       ? const NoUpdates()
       : ios
       ? AppStoreUpdateService(appStoreId: env.appStoreId)
-      : PlayUpdateService(packageName: version.packageName);
+      : PlayUpdateService(
+          packageName: version.packageName,
+          wait: UpdateWait.fromRemote(settingsStore, remoteValues),
+        );
   final updateRequired =
       updatesOn &&
       mustUpdate(

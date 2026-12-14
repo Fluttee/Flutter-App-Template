@@ -181,8 +181,11 @@ Future<void> _checkForUpdate(BuildContext context) async {
       if (await update.update() == UpdateStart.failed) {
         show(l10n.updateFailed);
       }
-    case UpdateCheck.downloaded:
-      // Home offers the restart.
+    case UpdateCheck.downloaded || UpdateCheck.inProgress:
+      // Home offers the restart; Play shows the progress.
+      break;
+    case UpdateCheck.postponed:
+      // Only the automatic check waits.
       break;
     case UpdateCheck.upToDate:
       show(l10n.updateLatest);
