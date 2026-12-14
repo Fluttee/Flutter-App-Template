@@ -336,11 +336,20 @@ class GoogleAds implements AdService {
     }
     try {
       await ConsentForm.showPrivacyOptionsForm((_) {});
-      if (!_disposed) {
-        await _readPrivacyOptionsRequirement();
+      if (_disposed) {
+        return;
       }
-      // Consent given now: the ads can start.
-      if (!_disposed && _status == AdStatus.unavailable) {
+      await _readPrivacyOptionsRequirement();
+      final allowed = await ConsentInformation.instance.canRequestAds();
+      if (_disposed) {
+        return;
+      }
+      if (!allowed && _status == AdStatus.ready) {
+        // Consent withdrawn: no more requests, and no ad loaded before.
+        _dropFullScreenAds();
+        _setStatus(AdStatus.unavailable);
+      } else if (allowed && _status == AdStatus.unavailable) {
+        // Consent given now: the ads can start.
         unawaited(start());
       }
     } on Object catch (error) {
@@ -492,7 +501,6 @@ class GoogleAds implements AdService {
       return false;
     }
     _interstitial = null;
-    _lastInterstitialAt = clock.now();
     var done = false;
     void finish() {
       if (done) {
@@ -504,6 +512,8 @@ class GoogleAds implements AdService {
     }
 
     ad.fullScreenContentCallback = FullScreenContentCallback<InterstitialAd>(
+      // The gap starts once one was seen: a failed show does not count.
+      onAdShowedFullScreenContent: (_) => _lastInterstitialAt = clock.now(),
       onAdDismissedFullScreenContent: (_) => finish(),
       onAdFailedToShowFullScreenContent: (_, _) => finish(),
     );
