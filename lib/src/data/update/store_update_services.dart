@@ -6,6 +6,7 @@ import 'package:in_app_update_flutter/in_app_update_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../domain/update/update_service.dart';
+import '../../domain/update/update_wait.dart';
 
 /// Offline lookups can hang.
 const _checkTimeout = Duration(seconds: 15);
@@ -14,10 +15,15 @@ const _checkTimeout = Duration(seconds: 15);
 /// a debug or side-loaded build fails the check.
 class PlayUpdateService implements UpdateService {
   /// [packageName] opens the Play page when the in-app update cannot run.
-  PlayUpdateService({required this.packageName, InAppUpdateFlutter? plugin})
-    : _plugin = plugin ?? InAppUpdateFlutter();
+  /// [wait] holds the automatic check back (see `UpdateWait`).
+  PlayUpdateService({
+    required this.packageName,
+    required this.wait,
+    InAppUpdateFlutter? plugin,
+  }) : _plugin = plugin ?? InAppUpdateFlutter();
 
   final String packageName;
+  final UpdateWait wait;
   final InAppUpdateFlutter _plugin;
   final _downloaded = StreamController<void>.broadcast();
   // ignore: cancel_subscriptions, the service lives as long as the app.
@@ -27,7 +33,7 @@ class PlayUpdateService implements UpdateService {
   bool get checksByItself => true;
 
   @override
-  Future<UpdateCheck> check() async {
+  Future<UpdateCheck> check({bool automatic = false}) async {
     try {
       final info = await _plugin.checkUpdateAndroid().timeout(_checkTimeout);
       if (info.installStatus == InstallStatusAndroid.downloaded) {
@@ -36,8 +42,20 @@ class PlayUpdateService implements UpdateService {
         _downloaded.add(null);
         return UpdateCheck.downloaded;
       }
+      if (info.installStatus == InstallStatusAndroid.downloading ||
+          info.installStatus == InstallStatusAndroid.pending ||
+          info.installStatus == InstallStatusAndroid.installing) {
+        return UpdateCheck.inProgress;
+      }
       return switch (info.updateAvailability) {
-        UpdateAvailabilityAndroid.updateAvailable ||
+        // Let Play's own auto-update land first, and respect a "No thanks".
+        UpdateAvailabilityAndroid.updateAvailable =>
+          automatic &&
+                  (!wait.isStaleEnough(info.clientVersionStalenessDays) ||
+                      await wait.isPaused())
+              ? UpdateCheck.postponed
+              : UpdateCheck.available,
+        // Resuming a stalled update never waits.
         UpdateAvailabilityAndroid.developerTriggeredUpdateInProgress =>
           UpdateCheck.available,
         UpdateAvailabilityAndroid.updateNotAvailable => UpdateCheck.upToDate,
@@ -60,7 +78,11 @@ class PlayUpdateService implements UpdateService {
             _downloaded.add(null);
           }
         }, onError: (Object error) => debugPrint('Install state: $error'));
-        return _startOf(await _plugin.startFlexibleUpdateAndroid());
+        final result = await _plugin.startFlexibleUpdateAndroid();
+        if (result == UpdateResultAndroid.userCanceled) {
+          await wait.rememberDecline();
+        }
+        return _startOf(result);
       }
       final result = await _plugin.startImmediateUpdateAndroid();
       if (result == UpdateResultAndroid.inAppUpdateFailed) {
@@ -130,7 +152,7 @@ class AppStoreUpdateService implements UpdateService {
   bool get checksByItself => false;
 
   @override
-  Future<UpdateCheck> check() async {
+  Future<UpdateCheck> check({bool automatic = false}) async {
     try {
       final info = await _plugin.checkUpdateIos().timeout(_checkTimeout);
       _lookedUpId = info.appStoreId;

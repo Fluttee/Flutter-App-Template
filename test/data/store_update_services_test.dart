@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_app_template/src/data/update/store_update_services.dart';
+import 'package:flutter_app_template/src/domain/settings/settings_store.dart';
 import 'package:flutter_app_template/src/domain/update/update_service.dart';
+import 'package:flutter_app_template/src/domain/update/update_wait.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_update_flutter/in_app_update_flutter.dart';
 
@@ -8,6 +10,20 @@ class _FakePlugin implements InAppUpdateFlutter {
   AppUpdateInfoAndroid? android;
   Object? iosAnswer;
   final shown = <String>[];
+  UpdateResultAndroid flexible = UpdateResultAndroid.success;
+  int flexibleStarts = 0;
+
+  @override
+  Future<UpdateResultAndroid> startFlexibleUpdateAndroid({
+    bool allowAssetPackDeletion = false,
+  }) async {
+    flexibleStarts++;
+    return flexible;
+  }
+
+  @override
+  Stream<InstallStateAndroid> get installStateStreamAndroid =>
+      const Stream.empty();
 
   @override
   Future<AppUpdateInfoAndroid> checkUpdateAndroid() async => android!;
@@ -30,9 +46,11 @@ class _FakePlugin implements InAppUpdateFlutter {
 
 AppUpdateInfoAndroid _android(
   UpdateAvailabilityAndroid availability,
-  InstallStatusAndroid status,
-) => AppUpdateInfoAndroid(
+  InstallStatusAndroid status, {
+  int? staleDays,
+}) => AppUpdateInfoAndroid(
   updateAvailability: availability,
+  clientVersionStalenessDays: staleDays,
   updatePriority: 0,
   isImmediateUpdateAllowed: true,
   isFlexibleUpdateAllowed: true,
@@ -48,6 +66,18 @@ AppUpdateInfoIos _ios(UpdateAvailabilityIos availability) => AppUpdateInfoIos(
   country: 'us',
 );
 
+class _BrokenStore implements SettingsStore {
+  @override
+  Future<String?> read(String key) async => throw StateError('disk');
+
+  @override
+  Future<void> write(String key, String? value) async =>
+      throw StateError('disk');
+
+  @override
+  Future<void> clear() async {}
+}
+
 void main() {
   group('PlayUpdateService', () {
     test('a finished download waits for a restart', () async {
@@ -56,7 +86,11 @@ void main() {
           UpdateAvailabilityAndroid.updateAvailable,
           InstallStatusAndroid.downloaded,
         );
-      final service = PlayUpdateService(packageName: 'app', plugin: plugin);
+      final service = PlayUpdateService(
+        packageName: 'app',
+        plugin: plugin,
+        wait: UpdateWait(MemorySettingsStore()),
+      );
       final offered = service.downloaded.first;
       expect(await service.check(), UpdateCheck.downloaded);
       await offered;
@@ -64,7 +98,11 @@ void main() {
 
     test('maps what Play reports', () async {
       final plugin = _FakePlugin();
-      final service = PlayUpdateService(packageName: 'app', plugin: plugin);
+      final service = PlayUpdateService(
+        packageName: 'app',
+        plugin: plugin,
+        wait: UpdateWait(MemorySettingsStore()),
+      );
       Future<UpdateCheck> check(UpdateAvailabilityAndroid availability) {
         plugin.android = _android(availability, InstallStatusAndroid.unknown);
         return service.check();
@@ -82,6 +120,116 @@ void main() {
         await check(UpdateAvailabilityAndroid.unknown),
         UpdateCheck.failed,
       );
+    });
+  });
+
+  group('PlayUpdateService waits', () {
+    final now = DateTime.utc(2026, 12, 14);
+    late _FakePlugin plugin;
+    late MemorySettingsStore store;
+    var clock = DateTime.utc(2026, 12, 14);
+
+    PlayUpdateService service({int askAfter = 7, int pause = 7}) =>
+        PlayUpdateService(
+          packageName: 'app',
+          plugin: plugin,
+          wait: UpdateWait(
+            store,
+            askAfterDays: askAfter,
+            pauseDays: pause,
+            now: () => clock,
+          ),
+        );
+
+    void play(
+      int? staleDays, {
+      InstallStatusAndroid status = InstallStatusAndroid.unknown,
+      UpdateAvailabilityAndroid availability =
+          UpdateAvailabilityAndroid.updateAvailable,
+    }) => plugin.android = _android(availability, status, staleDays: staleDays);
+
+    setUp(() {
+      plugin = _FakePlugin();
+      store = MemorySettingsStore();
+      clock = now;
+    });
+
+    test('waits below the days, asks at them', () async {
+      play(6);
+      expect(await service().check(automatic: true), UpdateCheck.postponed);
+      play(7);
+      expect(await service().check(automatic: true), UpdateCheck.available);
+    });
+
+    test('unknown age counts as 0', () async {
+      play(null);
+      expect(await service().check(automatic: true), UpdateCheck.postponed);
+      expect(
+        await service(askAfter: 0).check(automatic: true),
+        UpdateCheck.available,
+      );
+    });
+
+    test('a manual check never waits', () async {
+      play(0);
+      expect(await service().check(), UpdateCheck.available);
+      await store.write(UpdateWait.declinedAtKey, now.toIso8601String());
+      expect(await service().check(), UpdateCheck.available);
+    });
+
+    test('a download never waits', () async {
+      play(0, status: InstallStatusAndroid.downloaded);
+      expect(await service().check(automatic: true), UpdateCheck.downloaded);
+      for (final status in [
+        InstallStatusAndroid.downloading,
+        InstallStatusAndroid.pending,
+        InstallStatusAndroid.installing,
+      ]) {
+        play(0, status: status);
+        expect(await service().check(automatic: true), UpdateCheck.inProgress);
+      }
+      play(
+        0,
+        availability:
+            UpdateAvailabilityAndroid.developerTriggeredUpdateInProgress,
+      );
+      expect(await service().check(automatic: true), UpdateCheck.available);
+    });
+
+    test('a decline pauses the automatic check, then it ends', () async {
+      play(30);
+      plugin.flexible = UpdateResultAndroid.userCanceled;
+      expect(await service().update(background: true), UpdateStart.declined);
+      clock = now.add(const Duration(days: 3));
+      expect(await service().check(automatic: true), UpdateCheck.postponed);
+      clock = now.add(const Duration(days: 7));
+      expect(await service().check(automatic: true), UpdateCheck.available);
+    });
+
+    test('0 days of pause never pauses', () async {
+      play(30);
+      plugin.flexible = UpdateResultAndroid.userCanceled;
+      await service(pause: 0).update(background: true);
+      expect(
+        await service(pause: 0).check(automatic: true),
+        UpdateCheck.available,
+      );
+    });
+
+    test('a failed save still returns the decline', () async {
+      plugin.flexible = UpdateResultAndroid.userCanceled;
+      final broken = PlayUpdateService(
+        packageName: 'app',
+        plugin: plugin,
+        wait: UpdateWait(_BrokenStore()),
+      );
+      expect(await broken.update(background: true), UpdateStart.declined);
+    });
+
+    test('a started update does not pause', () async {
+      play(30);
+      expect(await service().update(background: true), UpdateStart.started);
+      expect(await service().check(automatic: true), UpdateCheck.available);
     });
   });
 
