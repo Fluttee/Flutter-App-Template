@@ -98,9 +98,9 @@ a {
   color: var(--muted);
 }
 
-/* The download page: a few reasons, the stores and the QR (for a visitor
-   on a computer) in one panel, and the box shown inside another app's
-   browser (site.js). */
+/* The home and download pages: the stores and the QR (for a visitor on a
+   computer) in one panel. The download page also has a few reasons and
+   the box shown inside another app's browser (site.js). */
 .points {
   margin: 0 0 1.75rem;
   padding-left: 1.2rem;
@@ -151,10 +151,18 @@ a {
   font-size: 0.9rem;
 }
 
-/* On a phone the QR would scan itself; before launch it is not made yet. */
+/* The QR is for a visitor on a computer: hidden on a phone (data-os is set
+   on the download page only, so the media query covers the home page), and
+   before launch, when it is not made yet. */
 [data-os] .qr,
 [data-soon] .qr {
   display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .qr {
+    display: none;
+  }
 }
 
 .in-app {

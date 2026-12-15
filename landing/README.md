@@ -41,16 +41,16 @@ The privacy and terms pages are a starting point, not legal advice.
 
 1. While the store listings are not live, `data-soon` on `<html>` (in
    `index.html` and `app.html`) greys the store buttons and shows "Coming
-   soon". Remove it on launch day, and make the download page's QR (shown
-   to visitors on a computer, hidden while `data-soon` is set) in this
-   folder:
+   soon". Remove it on launch day, and make the QR beside the store buttons
+   on the home and download pages (shown to visitors on a computer, hidden
+   while `data-soon` is set) in this folder:
 
    ```sh
    npx -y qrcode@1.5.4 -t svg -e M -q 2 -d 1b1c1f -l ffffff \
      -o qr-app.svg "https://<your site>/app?utm_source=web_qr"
    ```
 
-   Then check `app.html` on a computer shows it. `app.html` shows it at
+   Then check `index.html` and `app.html` on a computer show it, at
    148px, a multiple of its 37 modules; a longer URL makes more modules, so
    set the size to the next multiple of the count.
 2. Host on any static host that serves `/privacy` from `privacy.html` and
