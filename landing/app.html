@@ -1,5 +1,8 @@
 <!doctype html>
-<!-- The app's SHARE_URL: a phone goes straight to its store. -->
+<!-- The app's SHARE_URL. get-app.js sends a phone to its store, unless it
+     is open in another app's browser; site.js puts the visitor's store
+     first and, in such a browser, shows the in-app box. data-soon: the
+     store listings are not live yet (README.md). -->
 <html lang="en" data-soon>
 <head>
   <meta charset="utf-8">
@@ -7,23 +10,54 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Get App Name</title>
+  <meta name="description" content="Get App Name for Android and iPhone. What the app does, in one sentence.">
+  <!-- Chat apps preview this link when it is shared. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="App Name">
+  <meta property="og:url" content="https://example.com/app">
+  <meta property="og:title" content="Get App Name">
+  <meta property="og:description" content="What the app does, in one sentence.">
+  <meta name="twitter:card" content="summary">
   <link rel="icon" type="image/png" href="favicon.png">
+  <script src="get-app.js"></script>
   <link rel="stylesheet" href="style.css">
   <script src="site.js" defer></script>
 </head>
 <body data-redirect>
-  <main>
-    <img class="icon" src="icon-192.png" width="96" height="96" alt="">
+  <main class="get-page">
+    <a href="./"><img class="icon" src="icon-192.png" width="96" height="96" alt="App Name home"></a>
     <h1>Get App Name</h1>
-    <div class="stores">
-      <a data-store="apple" href="https://apps.apple.com/app/id0000000000">App Store</a>
-      <a data-store="play" href="https://play.google.com/store/apps/details?id=com.example.app">Google Play</a>
+    <p class="lead"><span class="todo">What the app does, in one sentence. Free on iPhone and Android.</span></p>
+    <ul class="points">
+      <li class="todo">A first reason to get it</li>
+      <li class="todo">A second one</li>
+      <li class="todo">A third one</li>
+    </ul>
+    <div class="get-panel">
+      <div class="stores">
+        <a data-store="apple" href="https://apps.apple.com/app/id0000000000">App Store</a>
+        <a data-store="play" href="https://play.google.com/store/apps/details?id=com.example.app">Google Play</a>
+      </div>
+      <!-- qr-app.svg: made on launch day (README.md, "Go live"). -->
+      <figure class="qr">
+        <img src="qr-app.svg" width="148" height="148" alt="QR code to get the app">
+        <figcaption>Scan with your phone</figcaption>
+      </figure>
     </div>
     <p class="soon-note">Coming soon.</p>
+    <section class="in-app" id="in-app" aria-labelledby="in-app-title" hidden>
+      <h2 id="in-app-title">Opened in an app</h2>
+      <p>Store not opening? Open this page in your browser from the app's menu.</p>
+      <input id="page-link" type="text" readonly aria-label="Link to this page">
+      <button id="copy-link" type="button" aria-live="polite">Copy Link</button>
+      <a class="secondary" id="open-chrome" hidden>Open in Chrome</a>
+    </section>
   </main>
   <footer>
+    <span>© 2026 App Name</span>
     <a href="./">Home</a>
     <a href="privacy">Privacy</a>
+    <a href="terms">Terms</a>
   </footer>
 </body>
 </html>

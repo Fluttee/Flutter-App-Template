@@ -8,7 +8,7 @@ with `landing-page-seo`.
 | File | Served at | App setting (`.env`) |
 |---|---|---|
 | `index.html` | `/` | |
-| `app.html` | `/app` | `SHARE_URL`: a phone goes straight to its store, and Play gets the link's `utm_source` as the install referrer |
+| `app.html` | `/app` | `SHARE_URL`: a phone goes straight to its store (`get-app.js`), and Play gets the link's `utm_source` as the install referrer. Inside another app's browser (Facebook, Messenger, Zalo ...) it shows the buttons and a box to copy the link or open Chrome instead, since a jump there can leave a blank page. A computer sees a QR (`qr-app.svg`) |
 | `privacy.html` | `/privacy` | `PRIVACY_URL` |
 | `terms.html` | `/terms` | `TERMS_URL` |
 | `open.html` | `/open` | `APP_LINK_HOST`: links that open the app; without the app, this page sends to `/app` |
@@ -41,7 +41,18 @@ The privacy and terms pages are a starting point, not legal advice.
 
 1. While the store listings are not live, `data-soon` on `<html>` (in
    `index.html` and `app.html`) greys the store buttons and shows "Coming
-   soon". Remove it on launch day.
+   soon". Remove it on launch day, and make the QR beside the store buttons
+   on the home and download pages (shown to visitors on a computer, hidden
+   while `data-soon` is set) in this folder:
+
+   ```sh
+   npx -y qrcode@1.5.4 -t svg -e M -q 2 -d 1b1c1f -l ffffff \
+     -o qr-app.svg "https://<your site>/app?utm_source=web_qr"
+   ```
+
+   Then check `index.html` and `app.html` on a computer show it, at
+   148px, a multiple of its 37 modules; a longer URL makes more modules, so
+   set the size to the next multiple of the count.
 2. Host on any static host that serves `/privacy` from `privacy.html` and
    `404.html` for unknown paths. Cloudflare: `npx wrangler@4 deploy` in this
    folder, with the domain in `wrangler.jsonc` (`routes`); it reads

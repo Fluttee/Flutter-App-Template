@@ -86,9 +86,140 @@ a {
   text-decoration: none;
 }
 
+/* A store other than the visitor's (site.js). */
+.stores a.secondary {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text);
+}
+
 .soon-note {
   display: none;
   color: var(--muted);
+}
+
+/* The home and download pages: the stores and the QR (for a visitor on a
+   computer) in one panel. The download page also has a few reasons and
+   the box shown inside another app's browser (site.js). */
+.points {
+  margin: 0 0 1.75rem;
+  padding-left: 1.2rem;
+  color: var(--muted);
+}
+
+.points li {
+  margin-bottom: 0.25rem;
+}
+
+.get-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px 28px;
+  width: fit-content;
+  max-width: 34rem;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+/* Stacked, so the QR fits beside them, on their left. */
+.get-panel .qr {
+  order: -1;
+}
+
+.get-panel .stores {
+  flex-direction: column;
+  text-align: center;
+}
+
+.qr {
+  margin: 0;
+  text-align: center;
+}
+
+.qr img {
+  display: block;
+  margin: 0 auto 6px;
+  border-radius: 8px;
+  /* Its own white margin keeps the code readable in the dark theme. */
+  background: #ffffff;
+}
+
+.qr figcaption {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* The QR is for a visitor on a computer: hidden on a phone (data-os is set
+   on the download page only, so the media query covers the home page), and
+   before launch, when it is not made yet. */
+[data-os] .qr,
+[data-soon] .qr {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .qr {
+    display: none;
+  }
+}
+
+.in-app {
+  display: grid;
+  gap: 12px;
+  max-width: 34rem;
+  margin-top: 1.5rem;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.in-app h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.in-app p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.in-app input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  /* 16px: a smaller field zooms the page on focus on iOS. */
+  font: 16px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  text-overflow: ellipsis;
+}
+
+.in-app button,
+.in-app a {
+  display: block;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.in-app a.secondary {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text);
+}
+
+[hidden] {
+  display: none !important;
 }
 
 /* Before the store listing is live (data-soon on <html>). */
