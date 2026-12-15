@@ -86,9 +86,98 @@ a {
   text-decoration: none;
 }
 
+/* A store other than the visitor's (site.js). */
+.stores a.secondary {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text);
+}
+
 .soon-note {
   display: none;
   color: var(--muted);
+}
+
+/* The download page: the QR for a visitor on a computer, and the box shown
+   inside another app's browser (site.js). */
+.qr {
+  margin: 2rem 0 0;
+}
+
+.qr img {
+  display: block;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  /* Its own white margin keeps the code readable in the dark theme. */
+  background: #ffffff;
+}
+
+.qr figcaption {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* On a phone the QR would scan itself; before launch it is not made yet. */
+[data-os] .qr,
+[data-soon] .qr {
+  display: none;
+}
+
+.in-app {
+  display: grid;
+  gap: 12px;
+  max-width: 28rem;
+  margin-top: 2rem;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.in-app h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.in-app p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.in-app input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  /* 16px: a smaller field zooms the page on focus on iOS. */
+  font: 16px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  text-overflow: ellipsis;
+}
+
+.in-app button,
+.in-app a {
+  display: block;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.in-app a.secondary {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text);
+}
+
+[hidden] {
+  display: none !important;
 }
 
 /* Before the store listing is live (data-soon on <html>). */
