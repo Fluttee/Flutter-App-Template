@@ -88,10 +88,10 @@ browser session.
 
 Each page has a strict Content-Security-Policy in a `<meta>` tag: scripts
 and styles only from the site itself, so no inline `<script>` or `style=""`.
-
-TODO (2026-12-16, waits for the owner): this policy blocks Cloudflare Web
-Analytics, so no visit is counted on a Cloudflare domain. Cloudflare adds its script by
-itself; to let it run, on each page add
-`https://static.cloudflareinsights.com` to `script-src` and
-`connect-src 'self'`, then say in `privacy.html` that the website counts
-visits with it, without cookies. Check for a 204 from `/cdn-cgi/rum`.
+The one exception is `static.cloudflareinsights.com`, for Cloudflare Web
+Analytics: Cloudflare adds its script to each page by itself, and it posts to
+`/cdn-cgi/rum` on the site (`connect-src 'self'`). `open.html` leaves at once,
+so it does not allow the script. It uses no cookies and
+shows visits, pages, referrers and countries, but no UTM values: Cloudflare
+dashboard, Analytics, Web analytics. On another host, take it out of the
+policies and of `privacy.html`.
