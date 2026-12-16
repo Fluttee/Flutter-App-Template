@@ -170,6 +170,8 @@ Riverpod apps, a game built on the template) and the skills repo:
       code generator config
 - [x] CI: analyzer, tests, Android release build, Edge Function tests,
       schema check
+- [x] `AppColors` theme extension (success, warning): every shipped app wrote
+      its own
 - [x] README for people new to the template: what's inside, requirements,
       coding agents, license
 - [x] Remote Config can no longer switch purchases off (payers lost Pro and

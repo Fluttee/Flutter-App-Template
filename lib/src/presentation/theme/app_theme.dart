@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'app_colors.dart';
+
 /// The brand color. Material 3 makes every other color from it. Keep the
 /// native splash color (flutter_native_splash) in line with the surface it
 /// gives.
@@ -14,6 +16,9 @@ ThemeData appTheme(Brightness brightness) {
   );
   return ThemeData(
     colorScheme: colors,
+    extensions: [
+      if (brightness == Brightness.light) AppColors.light else AppColors.dark,
+    ],
     scaffoldBackgroundColor: colors.surface,
     appBarTheme: AppBarTheme(
       backgroundColor: colors.surface,
