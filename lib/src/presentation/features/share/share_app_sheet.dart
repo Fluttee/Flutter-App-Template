@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../core/share/share_link.dart';
 import '../../l10n.dart';
+import '../../theme/app_colors.dart';
 
 /// Opens the Share app sheet for the download [page] (`SHARE_URL`).
 Future<void> showShareAppSheet(BuildContext context, Uri page) =>
@@ -174,7 +175,12 @@ class _ShareAppSheetState extends State<ShareAppSheet> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _copy,
-                    icon: Icon(_copied ? Icons.check : Icons.copy),
+                    icon: _copied
+                        ? Icon(
+                            Icons.check,
+                            color: AppColors.of(context).success,
+                          )
+                        : const Icon(Icons.copy),
                     label: Text(_copied ? l10n.shareCopied : l10n.shareCopy),
                   ),
                 ),

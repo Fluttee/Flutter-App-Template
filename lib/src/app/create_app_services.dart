@@ -42,6 +42,7 @@ import '../domain/feedback/device_info_reader.dart';
 import '../domain/links/app_link_service.dart';
 import '../domain/messages/in_app_message_service.dart';
 import '../domain/network/connection_service.dart';
+import '../domain/onboarding/onboarding.dart';
 import '../domain/purchases/purchase_service.dart';
 import '../domain/push/push_service.dart';
 import '../domain/reminders/reminder_service.dart';
@@ -94,8 +95,10 @@ Future<AppServices> createAppServices() async {
     remoteOff: remoteOffFeatures(remoteValues),
   );
   final version = await readAppVersion();
+  // Sample data starts past the welcome pages: every path leads to them
+  // while they are due, and the store screenshots would all show them.
   final settingsStore = sampleDataBuild
-      ? MemorySettingsStore()
+      ? MemorySettingsStore({Onboarding.doneKey: 'true'})
       : SharedPreferencesSettingsStore();
   // The sample data build never shows an ad or reaches a store.
   final ads = !sampleDataBuild && features.isOn(Feature.ads)

@@ -1,5 +1,7 @@
 # Flutter App Template
 
+![Flutter App Template: the settings and account screens in light and dark](docs/banner/banner.png)
+
 [![CI](https://github.com/Fluttee/Flutter-App-Template/actions/workflows/ci.yml/badge.svg)](https://github.com/Fluttee/Flutter-App-Template/actions/workflows/ci.yml)
 
 A starting point for Flutter apps on Android, iOS and web, with the parts
@@ -44,7 +46,7 @@ flutter run
 Fill in `.env` with the public values you use (`.env.example` documents
 the keys; `.env` is tracked and bundled). An empty value turns off the feature that needs it. Build with
 `--dart-define=SAMPLE_DATA=true` to ignore `.env` and keep everything in
-memory (store screenshots, demos).
+memory (store screenshots, demos). It starts past the welcome pages.
 
 ## Firebase
 

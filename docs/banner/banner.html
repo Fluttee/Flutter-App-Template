@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>README banner</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    position: relative; width: 1280px; height: 360px; overflow: hidden;
+    background: #101a4d; color: #fff;
+    font-family: -apple-system, "Helvetica Neue", sans-serif;
+  }
+  .text { position: absolute; left: 64px; top: 50%; width: 600px; transform: translateY(-50%); }
+  h1 { font-size: 54px; line-height: 1.1; letter-spacing: -1.2px; font-weight: 700; }
+  p { margin-top: 16px; font-size: 23px; line-height: 1.4; color: #cfd6ff; }
+  .parts { margin-top: 24px; font-size: 16px; color: #9fadff; }
+  .phone {
+    position: absolute; width: 258px; padding: 7px; border-radius: 42px;
+    background: #05070f; box-shadow: 0 0 0 1.5px #5b6694;
+  }
+  .phone img { display: block; width: 100%; border-radius: 35px; }
+  .phone::after {
+    content: ""; position: absolute; top: 16px; left: 50%; width: 72px; height: 20px;
+    margin-left: -36px; border-radius: 10px; background: #05070f;
+  }
+  .back { left: 684px; top: 76px; }
+  .front { left: 966px; top: 36px; }
+</style>
+<div class="text">
+  <h1>Flutter App Template</h1>
+  <p>The parts most store apps need, already wired, each behind a switch.</p>
+  <div class="parts">Accounts · Purchases · Ads · Push · Updates · Links</div>
+</div>
+<div class="phone back"><img src="settings-light.png" alt=""></div>
+<div class="phone front"><img src="account-dark.png" alt=""></div>
+</html>

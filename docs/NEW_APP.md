@@ -37,7 +37,7 @@ Review `git diff`, then commit.
 1. Keep only the features the app uses in `lib/src/core/features/app_features.dart`, then remove what each one leaves behind (`AGENTS.md`, Drop a feature). The welcome pages (`onboarding`) and reminders are features too: a game often drops them. Keep the link scheme of `appLinks` in an app for the App Store, even with no domain: an In-App Event needs a deep link, and adding one after release takes a new version. Each screen a link may open goes in `linkRoutes` (`link_routes.dart`).
 2. Fill `.env` with public values only (`.env.example` lists the keys).
 3. Set up each service you kept: README sections Firebase, Ads, Purchases, Accounts and Push. Firebase apps must use the new ids. iOS: pick your team in Xcode (Runner, Signing & Capabilities); the template has none.
-4. Rewrite `README.md`, the title of `AGENTS.md`, the descriptions in `pubspec.yaml` and `web/index.html`, and the macOS copyright (`PRODUCT_COPYRIGHT` in `macos/Runner/Configs/AppInfo.xcconfig`).
+4. Delete `docs/banner` (the README picture). Rewrite `README.md`, the title of `AGENTS.md`, the descriptions in `pubspec.yaml` and `web/index.html`, and the macOS copyright (`PRODUCT_COPYRIGHT` in `macos/Runner/Configs/AppInfo.xcconfig`).
 5. Before the first real screen, pick state management (`docs/STATE_MANAGEMENT.md`).
 6. App icon and splash: `assets/branding/README.md`, then `tool/branding.sh`. One theme on every device (no dark): drop `color_dark` from `flutter_native_splash.yaml`, the Android `*night*` folders and the dark `theme-color` in `web/index.html`; `native_splash_test.dart` then checks none is left.
 7. List the app's analytics events in `AppEvents` and `docs/ANALYTICS.md`.

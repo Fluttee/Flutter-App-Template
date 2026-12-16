@@ -8,6 +8,7 @@ import '../../../domain/usage/app_events.dart';
 import '../../app_scope.dart';
 import '../../l10n.dart';
 import '../../open_link.dart';
+import '../../theme/app_colors.dart';
 
 /// The paywall: what Pro gives, the store's plans, Continue and Restore.
 /// Prices come from the store, never from code. The stores ask for the
@@ -112,7 +113,10 @@ class _ProScreenState extends State<ProScreen> {
               )
             else if (plans.isEmpty)
               ListTile(
-                leading: const Icon(Icons.cloud_off_outlined),
+                leading: Icon(
+                  Icons.cloud_off_outlined,
+                  color: AppColors.of(context).warning,
+                ),
                 title: Text(l10n.proPlansFailed),
                 trailing: TextButton(
                   onPressed: _loadPlans,
