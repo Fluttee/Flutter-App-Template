@@ -1,5 +1,7 @@
 # Flutter App Template
 
+![Flutter App Template: the settings and account screens in light and dark](docs/banner/banner.png)
+
 [![CI](https://github.com/Fluttee/Flutter-App-Template/actions/workflows/ci.yml/badge.svg)](https://github.com/Fluttee/Flutter-App-Template/actions/workflows/ci.yml)
 
 A starting point for Flutter apps on Android, iOS and web, with the parts
