@@ -128,6 +128,10 @@ Each phase builds, passes its tests and lands in small commits.
       a push in the foreground and background, a tap that opens its route
 - [x] App icon shortcuts (quick_actions)
 - [x] App links on the app's domain (app_links, `landing/.well-known`)
+- [x] The app's own link scheme, on by default (2026-12-16): an App Store
+      In-App Event needs a deep link, and an app without one had to ship a
+      new version first. Checked on an iOS simulator (debug): cold, after the
+      welcome pages, warm, an unknown page
 - [x] Firebase In-App Messaging on Home's `home_open` trigger
 - [x] Feedback with the app version, OS and device model
 - [x] No connection bar (connectivity_plus)
@@ -136,7 +140,8 @@ Each phase builds, passes its tests and lands in small commits.
       pages, an app link cold (waits for the pages) and warm (domain
       approved by hand), the feedback mail with the device lines, the No
       connection bar going on and off
-- [ ] Still to check: an app link verified by the domain's files, an IAM
+- [ ] Still to check: a link on the app's scheme on Android, an app link
+      verified by the domain's files, an IAM
       campaign, the Vietnamese shortcut titles on iOS
 
 ### Phase 6: tooling

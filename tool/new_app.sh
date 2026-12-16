@@ -7,6 +7,7 @@
 #
 # Android gets <org>.<dart_name> (com.example.habit_log), iOS and macOS
 # <org>.<dartName> (com.example.habitLog): Apple ids cannot hold "_".
+# The app's link scheme is the name without "_" (habitlog://open/...).
 # Platform files are changed by package_rename (pinned below); the Dart
 # name, the l10n, iOS Vietnamese, web and landing titles and the Supabase
 # project id by this script. See docs/NEW_APP.md for the steps after it.
@@ -16,6 +17,7 @@ rename_version=1.10.1
 old_dart=flutter_app_template
 old_org=dev.chungxon
 old_title='Flutter App Template'
+old_scheme=flutterapptemplate
 
 # Dart, Java and Kotlin words: none can be a package name or an id part.
 reserved=" abstract as assert async await base break byte case catch char class
@@ -29,6 +31,10 @@ reserved=" abstract as assert async await base break byte case catch char class
   yield "
 reserved=$(echo $reserved)
 reserved=" $reserved "
+# Link schemes the system or another app already answers.
+taken_schemes=" about blob content data facetime file ftp geo http https
+  intent itms javascript mailto maps market sms tel "
+taken_schemes=" $(echo $taken_schemes) "
 
 die() { echo "$*" >&2; exit 1; }
 
@@ -44,6 +50,10 @@ title=$3
 for part in ${org//./ } "$dart_name"; do
   [[ $reserved != *" $part "* ]] || die "\"$part\" is a reserved word in Dart, Java or Kotlin."
 done
+# URL schemes cannot hold "_" either.
+scheme=${dart_name//_/}
+[[ $taken_schemes != *" $scheme "* ]] ||
+  die "\"$scheme\" is a link scheme the system uses: pick another dart_name."
 [[ -n $title && $title != *[\"\\\&\<\>{}]* && $title != *[[:cntrl:]]* && $title != [@?]* ]] ||
   die 'App Name: not empty, without " \ & < > { } or a line break, not starting with @ or ?'
 
@@ -102,6 +112,9 @@ replace "package:$old_dart/" 's{package:\Q'"$old_dart"'\E/}{package:$ENV{NEW_DAR
 replace "$old_title" 's/\Q'"$old_title"'\E/$ENV{NEW_TITLE}/g' lib/l10n ios/Runner/vi.lproj
 replace "\"$old_dart\"" 's/^project_id = "\Q'"$old_dart"'\E"/project_id = "$ENV{NEW_DART}"/' supabase/config.toml
 replace "$old_dart" 's/\Q'"$old_dart"'\E/$ENV{NEW_TITLE}/g' web/index.html web/manifest.json
+export NEW_SCHEME="$scheme"
+replace "$old_scheme" 's/\Q'"$old_scheme"'\E/$ENV{NEW_SCHEME}/g' \
+  lib/src/core/links ios/Runner/Info.plist android/app/src/main/AndroidManifest.xml
 export NEW_ANDROID="$android_id" NEW_APPLE="$apple_id"
 # Not landing/README.md: its fill-in list names the placeholders.
 replace "App Name" 's/App Name/$ENV{NEW_TITLE}/g' landing ':!landing/README.md'
@@ -116,7 +129,7 @@ flutter pub get >/dev/null
 dart fix --apply --code=directives_ordering >/dev/null
 
 # Docs keep the template's name until you rewrite them.
-left=$(git grep -n -I --untracked -e "$old_dart" -e "$old_org" -e "$old_title" \
+left=$(git grep -n -I --untracked -e "$old_dart" -e "$old_org" -e "$old_title" -e "$old_scheme" \
   -e "$(echo "$old_dart" | perl -pe 's/_([a-z])/\u$1/g')" -- . \
   ':!README.md' ':!AGENTS.md' ':!docs' ':!tool/new_app.sh' ':!.claude' || true)
 if [[ -n $left ]]; then
@@ -125,5 +138,5 @@ if [[ -n $left ]]; then
 fi
 
 echo
-echo "Renamed: Android $android_id, iOS and macOS $apple_id, Dart $dart_name."
+echo "Renamed: Android $android_id, iOS and macOS $apple_id, Dart $dart_name, links $scheme://open/."
 echo "Review git diff, then follow docs/NEW_APP.md."

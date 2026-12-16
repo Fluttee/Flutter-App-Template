@@ -188,7 +188,6 @@ Future<AppServices> createAppServices() async {
       : sampleDataBuild
       ? MemoryShortcuts()
       : QuickActionsShortcuts(android: android);
-  // Off in the sample data build: it has no APP_LINK_HOST.
   final appLinks = features.isOn(Feature.appLinks)
       ? PluginAppLinks()
       : const NoAppLinks();

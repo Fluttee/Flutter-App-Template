@@ -28,7 +28,8 @@ rest in every file (`rg -n "App Name|example.com|com.example.app|id0000000000|pu
 - The year in the footer and `lastmod` in `sitemap.xml`
 - `pub-0000000000000000` in `app-ads.txt`: the publisher id (AdMob,
   Settings), or delete the file in an app without ads
-- App links (`Feature.appLinks`), or delete `open.html` and `.well-known`:
+- Links on the domain (`APP_LINK_HOST`), or delete `open.html` and
+  `.well-known` (the app's own scheme needs no site):
   - `assetlinks.json`: the SHA-256 of every key that signs an installed
     build (upload key, debug keystores, Play App Signing's key from Play
     Console, App integrity). `keytool -list -v -keystore <file>` shows one.

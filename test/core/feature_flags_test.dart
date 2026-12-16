@@ -72,6 +72,7 @@ void main() {
         Feature.reminders,
         Feature.push,
         Feature.shortcuts,
+        Feature.appLinks,
         Feature.inAppMessages,
         Feature.connectionBar,
         Feature.onboarding,

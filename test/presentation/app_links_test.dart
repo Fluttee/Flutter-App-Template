@@ -28,6 +28,28 @@ void main() {
       );
     });
 
+    test('reads the screen of a link on the scheme', () {
+      expect(routeOf('$appLinkScheme://open/settings'), '/settings');
+      expect(routeOf('$appLinkScheme://open/dev-tools?from=x'), '/dev-tools');
+    });
+
+    test('ignores other links on the scheme', () {
+      for (final link in [
+        '$appLinkScheme://open',
+        '$appLinkScheme://open/',
+        '$appLinkScheme://settings',
+        '$appLinkScheme:/open/settings',
+        '$appLinkScheme://other/settings',
+        '$appLinkScheme://open:1/settings',
+        '$appLinkScheme://open/a/b',
+        '$appLinkScheme://open/a%2Fb',
+        '$appLinkScheme://open?screen=settings',
+        'other://open/settings',
+      ]) {
+        expect(routeOf(link), isNull, reason: link);
+      }
+    });
+
     test('ignores other hosts, schemes, paths and screen names', () {
       expect(routeOf('https://other.com/open?screen=settings'), isNull);
       expect(routeOf('https://app.example.com/open?screen=settings'), isNull);
@@ -48,20 +70,23 @@ void main() {
     });
   });
 
-  test('APP_LINK_HOST must be a bare host', () {
-    bool configured(String host) =>
-        AppEnv.fromMap({'APP_LINK_HOST': host}).configuredFeatures
-            .contains(Feature.appLinks);
-    expect(configured('example.com'), isTrue);
-    expect(configured(' App.Example.com '), isTrue);
-    expect(
-      AppEnv.fromMap(const {'APP_LINK_HOST': 'App.Example.com'}).appLinkHost,
-      'app.example.com',
+  test('the scheme works without a domain, a wrong host opens nothing', () {
+    expect(AppEnv.empty.configuredFeatures, contains(Feature.appLinks));
+    String? routeOf(String link, String host) => appLinkRouteOf(
+      Uri.parse(link),
+      host: AppEnv.fromMap({'APP_LINK_HOST': host}).appLinkHost,
     );
-    expect(configured(''), isFalse);
-    expect(configured('https://example.com'), isFalse);
-    expect(configured('example.com/open'), isFalse);
-    expect(configured('localhost'), isFalse);
+    const site = 'https://app.example.com/open?screen=settings';
+    expect(routeOf(site, ' App.Example.com '), '/settings');
+    for (final wrong in [
+      '',
+      'https://app.example.com',
+      'app.example.com/open',
+      'example.com',
+    ]) {
+      expect(routeOf(site, wrong), isNull, reason: wrong);
+      expect(routeOf('$appLinkScheme://open/settings', wrong), '/settings');
+    }
   });
 
   group('native and site files', () {
@@ -81,6 +106,27 @@ void main() {
         read('android/app/build.gradle.kts'),
         contains('manifestPlaceholders["appLinkHost"]'),
       );
+    });
+
+    test('Android and iOS open the scheme', () {
+      expect(
+        read('android/app/src/main/AndroidManifest.xml'),
+        contains(
+          'android:scheme="$appLinkScheme" '
+          'android:host="$appLinkSchemeHost"',
+        ),
+      );
+      expect(
+        read('ios/Runner/Info.plist'),
+        matches(
+          RegExp(
+            r'<key>CFBundleURLSchemes</key>\s*<array>\s*<string>'
+            '$appLinkScheme</string>',
+          ),
+        ),
+      );
+      // Both refuse anything else, "_" included.
+      expect(appLinkScheme, matches(RegExp(r'^[a-z][a-z0-9+.-]*$')));
     });
 
     test('iOS lists the domain and keeps links out of the router', () {
@@ -157,12 +203,23 @@ void main() {
     expect(find.text('Theme'), findsNothing);
   });
 
-  testWidgets('no APP_LINK_HOST: links are not read', (tester) async {
+  testWidgets('no APP_LINK_HOST: only the scheme opens a screen', (
+    tester,
+  ) async {
     final links = MemoryAppLinks();
     await pumpTestApp(tester, services: testServices(appLinks: links));
     links.open(Uri.parse('https://example.com/open?screen=settings'));
     await tester.pumpAndSettle();
     expect(find.text('Theme'), findsNothing);
+
+    // Not one of linkRoutes.
+    links.open(Uri.parse('$appLinkScheme://open/dev-tools'));
+    await tester.pumpAndSettle();
+    expect(find.text('Theme'), findsNothing);
+
+    links.open(Uri.parse('$appLinkScheme://open/settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Theme'), findsOneWidget);
   });
 
   test('the plugin adapter passes links on and drops errors', () async {

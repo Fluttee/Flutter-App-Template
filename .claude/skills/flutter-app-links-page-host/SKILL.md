@@ -1,11 +1,11 @@
 ---
 name: flutter-app-links-page-host
-description: Make https links on your own domain open a Flutter app (Android App Links, iOS universal links) with a small static page host that also serves the fallback page, and use it for an email sign-in code link or a QR read by the phone's own camera. Covers the Cloudflare Workers static assets setup, assetlinks.json and AASA, the Android manifest with the app_links package, verifying on a device, a single link stream with a short handoff for cold starts, parsing a fragment without losing `+`, and why an email code link must never sign in by itself. Use when adding "open in app" links, a "Sign in with a code" email link, a QR that should open the app from the system camera, or when App Links do not verify.
+description: Make https links on your own domain open a Flutter app (Android App Links, iOS universal links) with a small static page host that also serves the fallback page, and use it for an email sign-in code link or a QR read by the phone's own camera. Covers the Cloudflare Workers static assets setup, assetlinks.json and AASA, the Android manifest with the app_links package, verifying on a device, a custom URL scheme with no domain (what an App Store In-App Event needs), a single link stream with a short handoff for cold starts, parsing a fragment without losing `+`, and why an email code link must never sign in by itself. Use when adding "open in app" links, a deep link for a store event, a "Sign in with a code" email link, a QR that should open the app from the system camera, or when App Links do not verify.
 ---
 
 # Flutter App Links with a page host
 
-Checked 2026-11-08 on Flutter 3.47.7, `app_links` 7.2.2, Android 14 (Samsung), Wrangler 4, Cloudflare Workers static assets. Items marked **(not verified)** were not tested.
+Checked 2026-11-08 on Flutter 3.47.7 (custom scheme section: 2026-12-16, Flutter 3.50.1), `app_links` 7.2.2, Android 14 (Samsung), Wrangler 4, Cloudflare Workers static assets. Items marked **(not verified)** were not tested.
 
 Placeholders: `<domain>` (for example `app.example.com`), `<package>` (Android application id), `<TEAMID>.<bundle id>`.
 
@@ -89,6 +89,35 @@ Checked 2026-11-30 with Flutter 3.50.1 and `app_links` 7.2.2: the merged Android
 - Parse the fragment yourself: `Uri.splitQueryString` reads `+` as a space, and emails can have a plus. Split on `&`, then the first `=`, and `Uri.decodeComponent` each value inside `on FormatException` (bytes that are not UTF-8).
 - A Dart `Uri` already escapes a stray `%` to `%25` (`Uri.parse`, the constructor and `replace`, verified), so decoding its `fragment` cannot hit a broken escape. Do not add a guard for it.
 - Keep secrets in the fragment (`#`), not the query: the fragment never reaches the host's logs.
+
+## A custom URL scheme only, for example a store event deep link
+
+Two ways, pick one per app:
+
+| | Links through `app_links` (A) | Flutter's deep linking for warm links (B) |
+|---|---|---|
+| Flutter's own deep linking | off on both platforms | on (the default) |
+| Cold and warm | one `AppLinks().uriLinkStream`, the link that started the app included | warm: the router; cold: `getInitialLink()` |
+| Route check | your parser and an allowlist for every link | a parser for the cold link only |
+| Use for | a new app, or one that also has https links (the default choice) | a small change late in a release |
+
+**A**, checked 2026-12-16 on an iOS simulator (debug, Flutter 3.50.1, `app_links` 7.2.2, UIScene): the link opens its screen on a cold start, on the first start after the welcome pages, and while the app runs; an unknown page opens nothing.
+
+- iOS: a `CFBundleURLTypes` entry with the scheme, `FlutterDeepLinkingEnabled` false. Android: `flutter_deeplinking_enabled` false and an intent filter of its own, apart from the `autoVerify` https one (`VIEW`, `DEFAULT`, `BROWSABLE`, `<data android:scheme="<scheme>" android:host="open"/>`). On Android only the merged manifest was checked, opening a link was **not verified**.
+- A scheme cannot hold `_`: use letters and digits, and not a system one (`maps`, `mailto`, `tel`).
+- In Dart accept only scheme, `uri.authority == 'open'` (also refuses a port or user info) and exactly one path segment in the allowlist.
+- Any app or web page can open the link, and another app can claim the same scheme: never carry a code or a token in it. With supabase_flutter set `detectSessionInUri: false`, or a link with `#access_token=` can sign the app in to another account.
+- In-App Events are App Store only, so a scheme on Android is for your own campaigns and parity, not a store need.
+
+### B, Flutter's deep linking plus getInitialLink (iOS)
+
+Checked 2026-12-16 on Flutter 3.50.1, go_router 18, `app_links` 7.2.2, an iOS simulator debug build, an app with `FlutterSceneDelegate` (UIScene). A release build on a device was **not verified** yet.
+
+- An App Store In-App Event needs a deep link to be submitted. A custom scheme is enough (`CFBundleURLTypes` with `<scheme>` in `Info.plist`, links like `<scheme>://open/<page>`); no domain or Associated Domains needed.
+- **While the app runs**, Flutter's own deep linking (`FlutterDeepLinkingEnabled` on, the default) pushes the link to the router. go_router matches on `uri.path` only, so scheme and host are ignored.
+- **On a cold start Flutter drops the link**: no `pushRouteInformation` reaches Dart and `defaultRouteName` stays `/`. `FlutterSceneDelegate` does not pass `connectionOptions.urlContexts` on. Read it with `AppLinks().getInitialLink()` (its scene delegate keeps it) during start-up and use it as the router's initial location. Keep the warm path on Flutter: app_links' default `UrlHandled.never` returns false, so Flutter still gets the link.
+- Test a cold start with `xcrun simctl terminate`, then `xcrun simctl openurl <udid> "<scheme>://open/<page>"`, and tap "Open" in the system prompt. A debug build started this way still registered app_links on the simulator, although its source skips registration in debug when no tool is attached.
+- Accept only `<scheme>://<host>/` in the start-up parser, and send unknown pages home with go_router's `onException: (context, state, router) => router.go('/')`: a typo in the event's link would otherwise open the error page with nothing under it.
 
 ## Email code link: never sign in from the link
 
