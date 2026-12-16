@@ -19,8 +19,9 @@ tool/branding.sh                # icons and native splash from assets/branding
 tool/new_app.sh habit_log com.example "Habit Log"   # once, in a new app (docs/NEW_APP.md)
 ```
 
-CI (`.github/workflows/ci.yml`) runs the analyzer and the tests, the Edge
-Function tests and the schema check on every push and pull request.
+CI (`.github/workflows/ci.yml`) runs the analyzer and the tests, an Android
+release build, the Edge Function tests and the schema check on every push to
+`master` and every pull request.
 
 ## Layers
 
