@@ -168,8 +168,8 @@ Riverpod apps, a game built on the template) and the skills repo:
 - [x] No Apple team in the Xcode project: each app picks its own
 - [x] One tool folder (`tool/schema`), `tool/coverage.sh`, no leftover
       code generator config
-- [x] CI: analyzer, tests, Android release build, Edge Function tests,
-      schema check
+- [x] CI: analyzer, tests, Edge Function tests, schema check; Android
+      release build by hand only (private repos pay for minutes)
 - [x] `AppColors` theme extension (success, warning): every shipped app wrote
       its own
 - [x] README for people new to the template: what's inside, requirements,

@@ -19,9 +19,10 @@ tool/branding.sh                # icons and native splash from assets/branding
 tool/new_app.sh habit_log com.example "Habit Log"   # once, in a new app (docs/NEW_APP.md)
 ```
 
-CI (`.github/workflows/ci.yml`) runs the analyzer and the tests, an Android
-release build, the Edge Function tests and the schema check on every push to
-`master` and every pull request.
+CI (`.github/workflows/ci.yml`) runs the analyzer and the tests, the Edge
+Function tests and the schema check on every push to `master` and every pull
+request. The Android release build runs only by hand (Actions, Run workflow):
+it takes about 10 minutes, and private repos pay for minutes.
 
 ## Layers
 

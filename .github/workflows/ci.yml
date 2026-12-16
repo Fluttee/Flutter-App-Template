@@ -4,6 +4,7 @@ on:
   push:
     branches: [master]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -28,9 +29,12 @@ jobs:
       - run: dart analyze --fatal-infos
       - run: flutter test
 
-  # Catches what the tests cannot: Gradle, the manifest, plugins and R8. With
-  # no android/key.properties it is signed with the debug key.
+  # Off by default: about 10 minutes a run, which a private repo pays for.
+  # Runs only from the Actions tab (Run workflow); remove the `if` to run it
+  # every time. Catches what the tests cannot: Gradle, the manifest, plugins
+  # and R8. With no android/key.properties it is signed with the debug key.
   android:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
