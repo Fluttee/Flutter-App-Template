@@ -46,7 +46,7 @@ flutter run
 Fill in `.env` with the public values you use (`.env.example` documents
 the keys; `.env` is tracked and bundled). An empty value turns off the feature that needs it. Build with
 `--dart-define=SAMPLE_DATA=true` to ignore `.env` and keep everything in
-memory (store screenshots, demos).
+memory (store screenshots, demos). It starts past the welcome pages.
 
 ## Firebase
 
