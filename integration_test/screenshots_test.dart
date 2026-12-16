@@ -17,6 +17,7 @@ const _shots = {
   '01-home': AppRoutes.home,
   '02-settings': AppRoutes.settings,
   '03-pro': AppRoutes.pro,
+  '04-account': AppRoutes.account,
 };
 
 void main() {
@@ -39,8 +40,11 @@ void main() {
       final context = tester.element(find.byType(Scaffold).first);
       await AppScope.read(context).settings.setLocale(locale);
       for (final MapEntry(key: name, value: route) in _shots.entries) {
-        GoRouter.of(tester.element(find.byType(Scaffold).last)).go(route);
+        final router = GoRouter.of(tester.element(find.byType(Scaffold).last))
+          ..go(route);
         await tester.pumpAndSettle();
+        // A redirect would save another screen under this name.
+        expect(router.state.uri.path, route);
         await binding.takeScreenshot(
           '${defaultTargetPlatform.name.toLowerCase()}/${locale.toLanguageTag()}/$name',
         );
