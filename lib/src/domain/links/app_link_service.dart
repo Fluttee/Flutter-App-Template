@@ -1,7 +1,7 @@
 import 'dart:async';
 
-/// Links on the app's own domain that open the app (Android App Links, iOS
-/// universal links).
+/// Links that open the app: its own scheme, and its domain (Android App
+/// Links, iOS universal links).
 abstract interface class AppLinkService {
   /// Each link that opened the app, the one that started it included.
   /// Listen once.

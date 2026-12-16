@@ -98,7 +98,8 @@ class AppEnv {
   final String appStoreId;
 
   /// The domain whose links open the app, like `example.com`: no scheme,
-  /// no path. Android and iOS read the same key at build time.
+  /// no path. Android and iOS read the same key at build time. Empty:
+  /// only the app's own scheme opens it (`appLinkScheme`).
   final String appLinkHost;
 
   bool get hasSupabase => supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty;
@@ -148,12 +149,12 @@ class AppEnv {
     Feature.push => true,
     // The items are in the app (Info.plist and app_shortcuts.dart).
     Feature.shortcuts => true,
-    Feature.appLinks => _bareHost.hasMatch(appLinkHost),
+    // The app's own scheme needs nothing; links on a domain need
+    // appLinkHost.
+    Feature.appLinks => true,
     // Firebase's own files; the campaigns are in its console.
     Feature.inAppMessages => true,
     Feature.connectionBar => true,
     Feature.onboarding => true,
   };
-
-  static final _bareHost = RegExp(r'^[a-z0-9-]+(\.[a-z0-9-]+)+$');
 }
