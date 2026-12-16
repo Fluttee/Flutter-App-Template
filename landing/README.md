@@ -8,7 +8,7 @@ with `landing-page-seo`.
 | File | Served at | App setting (`.env`) |
 |---|---|---|
 | `index.html` | `/` | |
-| `app.html` | `/app` | `SHARE_URL`: a phone goes straight to its store (`get-app.js`), and Play gets the link's `utm_source` as the install referrer. Inside another app's browser (Facebook, Messenger, Zalo ...) it shows the buttons and a box to copy the link or open Chrome instead, since a jump there can leave a blank page. A computer sees a QR (`qr-app.svg`) |
+| `app.html` | `/app` | `SHARE_URL`: a phone goes straight to its store (`get-app.js`), with the link's source (`store-links.js`, below). Inside another app's browser (Facebook, Messenger, Zalo ...) it shows the buttons and a box to copy the link or open Chrome instead, since a jump there can leave a blank page. A computer sees a QR (`qr-app.svg`) |
 | `privacy.html` | `/privacy` | `PRIVACY_URL` |
 | `terms.html` | `/terms` | `TERMS_URL` |
 | `open.html` | `/open` | `APP_LINK_HOST`: links that open the app; without the app, this page sends to `/app` |
@@ -37,6 +37,24 @@ rest in every file (`rg -n "App Name|example.com|com.example.app|id0000000000|pu
     `tool/new_app.sh` put in the iOS bundle id.
 
 The privacy and terms pages are a starting point, not legal advice.
+
+## Where installs come from
+
+`store-links.js` puts the link that brought the visitor on the store buttons
+and on the jump `/app` makes. Post any page with `?utm_source=<channel>`, and
+`&utm_content=<post>` to tell posts apart; `utm_medium` and `utm_campaign`
+work too. Letters, digits, `-`, `_` and `.` only, or the value is dropped;
+the source is at most 32 characters, the others 40. The values stay for the
+browser session.
+
+- Google Play gets all of them in `referrer`: Play Console's acquisition
+  report, and Firebase's first user source
+- The App Store gets `ct=<source>-<content>`, cut at Apple's 30 characters:
+  App Analytics, Campaigns, a day later and from 5 first-time downloads. It
+  needs `APPLE_PROVIDER_TOKEN`: make a campaign link in App Store Connect (the app,
+  Analytics, Acquisition, Campaigns, `+`) and copy the number after `pt=`
+- `web_home` (the home page with no UTM values) and `web_qr` are the site's
+  own, and never replace the visitor's source
 
 ## Go live
 
@@ -70,3 +88,10 @@ The privacy and terms pages are a starting point, not legal advice.
 
 Each page has a strict Content-Security-Policy in a `<meta>` tag: scripts
 and styles only from the site itself, so no inline `<script>` or `style=""`.
+
+TODO (2026-12-16, waits for the owner): this policy blocks Cloudflare Web
+Analytics, so no visit is counted on a Cloudflare domain. Cloudflare adds its script by
+itself; to let it run, on each page add
+`https://static.cloudflareinsights.com` to `script-src` and
+`connect-src 'self'`, then say in `privacy.html` that the website counts
+visits with it, without cookies. Check for a 204 from `/cdn-cgi/rum`.

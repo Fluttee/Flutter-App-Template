@@ -13,15 +13,14 @@
     return;
   }
 
-  // The app shares this page with utm_source=app_share or app_qr, and its
-  // QR gives web_qr: pass it to Play as the install referrer.
-  var source = new URLSearchParams(location.search).get('utm_source');
+  // The visit's UTM values (store-links.js): posts, the app's own share link
+  // (app_share, app_qr) and the QR (web_qr).
+  links.forEach(function (link) {
+    link.href = link.getAttribute('data-store') === 'play'
+      ? window.storeLinks.android()
+      : window.storeLinks.ios();
+  });
   var play = document.querySelector('a[data-store="play"]');
-  if (play && source && /^[a-z0-9_]{1,32}$/.test(source)) {
-    var url = new URL(play.href);
-    url.searchParams.set('referrer', 'utm_source=' + source);
-    play.href = url.toString();
-  }
 
   if (!document.body.hasAttribute('data-redirect')) return;
   // The visitor's store first.
@@ -42,22 +41,24 @@
    * tap, where the https one may open Play's web page inside the app.
    */
   function inAppHelp(os, app) {
+    // The other browser starts a new session: its link carries the UTM values.
+    var page = window.storeLinks.pageUrl();
     if (os === 'android' && play) {
       var playUrl = new URL(play.href);
       play.href = 'intent://details' + playUrl.search +
         '#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=' +
         encodeURIComponent(playUrl.href) + ';end';
       var chrome = document.getElementById('open-chrome');
-      chrome.href = 'intent://' + location.host + location.pathname + location.search +
+      chrome.href = 'intent://' + page.host + page.pathname + page.search +
         '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' +
-        encodeURIComponent(location.href) + ';end';
+        encodeURIComponent(page.href) + ';end';
       chrome.hidden = false;
     }
     document.getElementById('in-app-title').textContent = app
       ? 'Opened in ' + app
       : 'Opened in an app';
     var field = document.getElementById('page-link');
-    field.value = location.href;
+    field.value = page.href;
     var copy = document.getElementById('copy-link');
     copy.addEventListener('click', function () {
       var copied = navigator.clipboard
