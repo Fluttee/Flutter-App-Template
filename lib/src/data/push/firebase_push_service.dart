@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../../domain/push/push_service.dart';
+import '../../domain/push/push_taps.dart';
 import '../notifications/local_notifications.dart';
 
 /// Pushes with firebase_messaging. FCM starts on the first [token] call
@@ -37,22 +38,19 @@ class FirebasePushService implements PushService {
       FirebaseMessaging.onMessage.listen(_showInApp);
       LocalNotifications.taps.listen((tap) {
         if (_messageOf(tap.payload) case final message?) {
-          _open(message);
+          _taps.add(message);
         }
       });
     }
     FirebaseMessaging.onMessageOpenedApp.listen(
-      (remote) => _open(_fromRemote(remote)),
+      (remote) => _taps.add(_fromRemote(remote)),
     );
   }
 
   static FirebasePushService? _instance;
 
   final bool _ios;
-  final _opened = StreamController<PushMessage>.broadcast();
-
-  /// Ids already opened: the same tap can come twice on a cold start.
-  final _seen = <String>{};
+  final _taps = PushTaps();
 
   static const _channelId = 'push';
   static const _payloadPrefix = 'push:';
@@ -168,10 +166,13 @@ class FirebasePushService implements PushService {
   });
 
   @override
-  Future<PushMessage?> initialMessage() async {
+  Future<PushMessage?> initialMessage() async => _taps.first(await _launch());
+
+  /// The push the system started the app with; null for any other start.
+  Future<PushMessage?> _launch() async {
     try {
       if (await _messaging.getInitialMessage() case final remote?) {
-        return _firstOpen(_fromRemote(remote));
+        return _fromRemote(remote);
       }
       if (_ios) {
         return null;
@@ -181,10 +182,7 @@ class FirebasePushService implements PushService {
       final launch = await LocalNotifications.plugin
           .getNotificationAppLaunchDetails();
       if (launch?.didNotificationLaunchApp ?? false) {
-        if (_messageOf(launch?.notificationResponse?.payload)
-            case final message?) {
-          return _firstOpen(message);
-        }
+        return _messageOf(launch?.notificationResponse?.payload);
       }
     } on Object catch (error) {
       debugPrint('Push launch check failed: $error');
@@ -193,19 +191,7 @@ class FirebasePushService implements PushService {
   }
 
   @override
-  Stream<PushMessage> get opened => _opened.stream;
-
-  void _open(PushMessage message) {
-    if (_firstOpen(message) case final message?) {
-      _opened.add(message);
-    }
-  }
-
-  /// [message], or null when its id was opened already.
-  PushMessage? _firstOpen(PushMessage message) {
-    final id = message.id;
-    return id == null || _seen.add(id) ? message : null;
-  }
+  Stream<PushMessage> get opened => _taps.opened;
 
   Future<void> _showInApp(RemoteMessage remote) => _guard('show', () async {
     final notification = remote.notification;
