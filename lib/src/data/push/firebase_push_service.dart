@@ -89,6 +89,33 @@ class FirebasePushService implements PushService {
   }
 
   @override
+  Future<bool> stop() async {
+    try {
+      // iOS gives its APNs token, which deleteToken needs, only with
+      // auto-init on.
+      await (_autoInit ??= _messaging.setAutoInitEnabled(true));
+      final waited = Stopwatch()..start();
+      while (_ios && await _messaging.getAPNSToken() == null) {
+        if (waited.elapsed > _tokenWait) {
+          throw TimeoutException('no APNs token');
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+      // See [token].
+      // ignore: deprecated_member_use
+      await _messaging.deleteToken().timeout(_tokenWait);
+      // Last: a failed delete is tried again on the next start.
+      await _messaging.setAutoInitEnabled(false);
+      return true;
+    } on Object catch (error) {
+      debugPrint('Push not stopped: $error');
+      return false;
+    } finally {
+      _autoInit = null;
+    }
+  }
+
+  @override
   // See [token].
   // ignore: deprecated_member_use
   Stream<String> get tokenChanges => _messaging.onTokenRefresh;

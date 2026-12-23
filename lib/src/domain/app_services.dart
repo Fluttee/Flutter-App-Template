@@ -29,7 +29,7 @@ import 'usage/usage_collector.dart';
 /// Screens reach it through `AppScope`, or a Bloc `RepositoryProvider` or
 /// Riverpod provider in apps that use one (docs/STATE_MANAGEMENT.md).
 class AppServices {
-  const AppServices({
+  AppServices({
     required this.env,
     required this.features,
     required this.settingsStore,
@@ -93,10 +93,15 @@ class AppServices {
   /// Where [pushRegistration] saves the token.
   final PushTokenStore pushTokens;
 
-  /// Keeps this device's token saved for the signed-in user. Started once,
-  /// by startApp.
-  PushRegistration get pushRegistration =>
-      PushRegistration(push, pushTokens, auth, settingsStore);
+  /// Keeps this device's token saved for the signed-in user, and the
+  /// Notifications switch. One for the app, started by startApp: it keeps
+  /// its calls in order.
+  late final PushRegistration pushRegistration = PushRegistration(
+    push,
+    pushTokens,
+    auth,
+    settingsStore,
+  );
 
   /// App icon shortcuts.
   final ShortcutService shortcuts;
