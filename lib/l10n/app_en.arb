@@ -122,8 +122,6 @@
   "@reminderChannel": {"description": "The notification channel's name in Android's settings."},
   "reminderBody": "Here's your daily reminder.",
   "settingsPush": "Notifications",
-  "pushOn": "On",
-  "pushOff": "Off. Tap to allow.",
   "pushNotAllowed": "Notifications are off for this app.",
   "welcomeTitle": "Welcome",
   "@welcomeTitle": {"description": "The first welcome page, shown once before Home. Replace the pages with the app's own."},

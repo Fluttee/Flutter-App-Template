@@ -24,6 +24,10 @@ abstract interface class PushService {
   /// an iOS simulator without APNs). Starts FCM on the first call.
   Future<String?> token();
 
+  /// Deletes this device's token, so no push comes. False when it failed
+  /// (no network); never throws.
+  Future<bool> stop();
+
   /// A new token for this device, after FCM replaced the old one.
   Stream<String> get tokenChanges;
 
@@ -58,6 +62,9 @@ class NoPush implements PushService {
   Future<String?> token() async => null;
 
   @override
+  Future<bool> stop() async => true;
+
+  @override
   Stream<String> get tokenChanges => const Stream.empty();
 
   @override
@@ -89,6 +96,10 @@ class MemoryPush implements PushService {
   /// Whether [requestPermission] allows.
   bool grants;
 
+  /// Whether [stop] works.
+  bool online = true;
+  int stops = 0;
+  bool _stopped = false;
   int requests = 0;
   int settingsOpens = 0;
   String? channelName;
@@ -101,7 +112,24 @@ class MemoryPush implements PushService {
   String get platform => 'android';
 
   @override
-  Future<String?> token() async => currentToken;
+  Future<String?> token() async {
+    // Like FCM: asking after a delete makes a new one.
+    if (_stopped) {
+      _stopped = false;
+      currentToken ??= 'new-token';
+    }
+    return currentToken;
+  }
+
+  @override
+  Future<bool> stop() async {
+    if (online) {
+      stops++;
+      _stopped = true;
+      currentToken = null;
+    }
+    return online;
+  }
 
   @override
   Stream<String> get tokenChanges => _tokens.stream;

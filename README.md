@@ -184,10 +184,12 @@ off (the default): the function trusts the Apple IDs linked to the user.
 
 ## Push
 
-With Firebase set up, the app gets an FCM token on every start, so the
+With Firebase set up, the app gets an FCM token on every start
+(unless the user turned Notifications off), so the
 Firebase console's campaigns reach it. Signed-in users' tokens are saved in
 Supabase (`push_tokens`), and a sign-out removes the device's one. The app
-asks to notify once, on its second start; Settings has a Notifications row.
+asks to notify once, on its second start; Settings has a
+Notifications switch: off deletes the device's token, here and in Supabase.
 
 1. iOS: create an APNs key (.p8) in Apple Developer, Keys, and upload it
    in Firebase, Project settings, Cloud Messaging. Turn on Push

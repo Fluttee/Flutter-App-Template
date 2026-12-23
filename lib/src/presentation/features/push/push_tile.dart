@@ -2,13 +2,12 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../domain/push/push_service.dart';
+import '../../../domain/push/push_registration.dart';
 import '../../app_scope.dart';
 import '../../l10n.dart';
 
-/// The Notifications row in Settings: on, or off with a tap to allow.
-/// When on, a tap opens the system settings, the only place to turn
-/// them off.
+/// The Notifications switch in Settings: on when the system allows them and
+/// the user did not turn them off here.
 class PushTile extends StatefulWidget {
   const PushTile({super.key});
 
@@ -17,9 +16,11 @@ class PushTile extends StatefulWidget {
 }
 
 class _PushTileState extends State<PushTile> {
-  late final PushService _push;
+  late final PushRegistration _pushes;
   late final AppLifecycleListener _lifecycle;
-  bool? _allowed;
+
+  /// Null until read.
+  bool? _on;
   bool _busy = false;
 
   /// Counts the reads, so an older one that ends last is dropped.
@@ -28,9 +29,9 @@ class _PushTileState extends State<PushTile> {
   @override
   void initState() {
     super.initState();
-    _push = AppScope.read(context).services.push;
+    _pushes = AppScope.read(context).services.pushRegistration;
     // Back from the system settings, where notifications may have changed.
-    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_read()));
+    _lifecycle = AppLifecycleListener(onResume: _resumed);
     unawaited(_read());
   }
 
@@ -40,61 +41,65 @@ class _PushTileState extends State<PushTile> {
     super.dispose();
   }
 
-  Future<void> _read() async {
-    final read = ++_reads;
-    final allowed = await _push.isAllowed();
-    if (mounted && read == _reads) {
-      setState(() => _allowed = allowed);
+  void _resumed() {
+    // The system's own prompt closing resumes the app too: [_set] goes on.
+    if (!_busy) {
+      unawaited(_read());
     }
   }
 
-  Future<void> _allow() async {
-    final l10n = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _busy = true);
-    final allowed = await _push.requestPermission();
-    _reads++;
-    if (!mounted) {
-      return;
+  Future<void> _read() async {
+    final read = ++_reads;
+    final on = await _pushes.isOn();
+    if (mounted && read == _reads) {
+      setState(() => _on = on);
     }
+  }
+
+  Future<void> _set(bool on) async {
+    final push = AppScope.read(context).services.push;
     setState(() {
-      _busy = false;
-      _allowed = allowed;
+      _on = on;
+      _busy = true;
     });
-    if (allowed) {
+    var refused = false;
+    try {
+      if (on) {
+        refused = !await _pushes.turnOn();
+      } else {
+        await _pushes.turnOff();
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+        unawaited(_read());
+      }
+    }
+    if (!refused || !mounted) {
       return;
     }
-    messenger
+    final l10n = context.l10n;
+    ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(l10n.pushNotAllowed),
+          persist: false,
           // Android stops asking after two refusals, iOS after one: only
           // the system settings can allow it then.
           action: SnackBarAction(
             label: l10n.reminderSettings,
-            onPressed: () => unawaited(_push.openSettings()),
+            onPressed: () => unawaited(push.openSettings()),
           ),
         ),
       );
   }
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final allowed = _allowed;
-    return ListTile(
-      leading: Icon(
-        allowed ?? true
-            ? Icons.notifications_active_outlined
-            : Icons.notifications_off_outlined,
-      ),
-      title: Text(l10n.settingsPush),
-      subtitle: allowed == null
-          ? null
-          : Text(allowed ? l10n.pushOn : l10n.pushOff),
-      enabled: allowed != null && !_busy,
-      onTap: allowed ?? false ? _push.openSettings : _allow,
-    );
-  }
+  Widget build(BuildContext context) => SwitchListTile(
+    secondary: const Icon(Icons.notifications_outlined),
+    title: Text(context.l10n.settingsPush),
+    value: _on ?? false,
+    onChanged: _on == null || _busy ? null : (on) => unawaited(_set(on)),
+  );
 }

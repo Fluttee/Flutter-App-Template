@@ -92,6 +92,78 @@ void main() {
     });
   });
 
+  group('the switch', () {
+    test('off forgets the token, on saves it again', () async {
+      final push = MemoryPush(currentToken: 'token-1', allowed: true);
+      final tokens = MemoryPushTokens();
+      final store = MemorySettingsStore();
+      final registration = PushRegistration(
+        push,
+        tokens,
+        MemoryAuth(user: _user),
+        store,
+      )..start();
+      await registration.idle;
+      expect(tokens.tokens, {'token-1'});
+
+      await registration.turnOff();
+      await registration.idle;
+      expect(tokens.tokens, isEmpty);
+      expect(push.stops, 1);
+      expect(await registration.isOn(), isFalse);
+
+      push.currentToken = 'token-2';
+      expect(await registration.turnOn(), isTrue);
+      await registration.idle;
+      expect(tokens.tokens, {'token-2'});
+      expect(push.requests, 0);
+    });
+
+    test('signing out while off makes no new token', () async {
+      final push = MemoryPush(currentToken: 'token-1', allowed: true);
+      final tokens = MemoryPushTokens();
+      final auth = MemoryAuth(user: _user);
+      final registration = PushRegistration(
+        push,
+        tokens,
+        auth,
+        MemorySettingsStore(),
+      )..start();
+      await registration.idle;
+      await registration.turnOff();
+      await registration.idle;
+      await auth.signOut();
+      await pumpEventQueue();
+      await registration.idle;
+      expect(push.currentToken, isNull);
+      expect(tokens.tokens, isEmpty);
+    });
+
+    test('off while offline stops on the next start', () async {
+      final push = MemoryPush(currentToken: 'token-1', allowed: true);
+      final tokens = MemoryPushTokens();
+      final store = MemorySettingsStore();
+      PushRegistration start() =>
+          PushRegistration(push, tokens, MemoryAuth(user: _user), store)
+            ..start();
+      final first = start();
+      await first.idle;
+      push.online = false;
+      tokens.online = false;
+      await first.turnOff();
+      await first.idle;
+      expect(tokens.tokens, {'token-1'});
+      await first.dispose();
+
+      push.online = true;
+      tokens.online = true;
+      await start().idle;
+      expect(tokens.tokens, isEmpty);
+      expect(push.stops, 1);
+      expect(await store.read(PushRegistration.stoppingKey), isNull);
+    });
+  });
+
   group('PushPrompt', () {
     test('asks once, on the second start', () async {
       final push = MemoryPush();
@@ -114,22 +186,31 @@ void main() {
     });
   });
 
-  testWidgets('the Notifications row asks, then says it is on', (tester) async {
-    final push = MemoryPush();
+  testWidgets('the Notifications switch turns on and off in the app', (
+    tester,
+  ) async {
+    final push = MemoryPush(currentToken: 'token-1');
     await pumpTestApp(
       tester,
       location: AppRoutes.settings,
       services: testServices(push: push),
     );
-    expect(find.text('Off. Tap to allow.'), findsOneWidget);
+    bool isOn() => tester
+        .widget<SwitchListTile>(
+          find.widgetWithText(SwitchListTile, 'Notifications'),
+        )
+        .value;
+    expect(isOn(), isFalse);
     await tester.tap(find.text('Notifications'));
     await tester.pumpAndSettle();
     expect(push.requests, 1);
-    expect(find.text('On'), findsOneWidget);
+    expect(isOn(), isTrue);
 
     await tester.tap(find.text('Notifications'));
     await tester.pumpAndSettle();
-    expect(push.settingsOpens, 1);
+    expect(isOn(), isFalse);
+    expect(push.stops, 1);
+    expect(push.settingsOpens, 0);
   });
 
   testWidgets('a refusal offers the system settings', (tester) async {

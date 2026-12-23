@@ -6,7 +6,8 @@ import 'push_service.dart';
 
 /// Keeps this device's token saved for the signed-in user, so send-push
 /// reaches them, and forgets it on a sign-out, so a shared device does not
-/// get the last user's pushes.
+/// get the last user's pushes. Also the Notifications switch: off here
+/// deletes the token.
 class PushRegistration {
   PushRegistration(this._push, this._tokens, this._auth, this._store);
 
@@ -23,6 +24,17 @@ class PushRegistration {
   /// cannot give the token then (offline, APNs not ready).
   static const savedKey = 'push.token';
 
+  /// `true` once the user turned pushes off in Settings.
+  static const offKey = 'push.off';
+
+  /// The token could not be deleted yet (offline): tried again on the next
+  /// start.
+  static const stoppingKey = 'push.stopping';
+
+  /// Counts the switch's changes: a delete that ends after a newer one does
+  /// not clear that one's [stoppingKey].
+  int _changes = 0;
+
   final _subscriptions = <StreamSubscription<Object?>>[];
   Future<void> _last = Future.value();
 
@@ -37,9 +49,47 @@ class PushRegistration {
     _userId = _auth.currentUser?.id;
     _queue(_retryPending);
     _queue(_register);
+    _queue(() => _stop(0, retry: true));
     _subscriptions
       ..add(_auth.userChanges.listen(_userChanged))
       ..add(_push.tokenChanges.listen((_) => _queue(_register)));
+  }
+
+  Future<bool> _isOff() async => await _store.read(offKey) != null;
+
+  /// The system allows pushes and the user did not turn them off here.
+  Future<bool> isOn() async => !await _isOff() && await _push.isAllowed();
+
+  /// Turns pushes on, asking the system when it does not allow them yet.
+  /// False when it still does not: they come on once it does.
+  Future<bool> turnOn() async {
+    _changes++;
+    await _store.write(offKey, null);
+    await _store.write(stoppingKey, null);
+    _queue(_register);
+    return await _push.isAllowed() || await _push.requestPermission();
+  }
+
+  /// Turns pushes off for this device, the system's permission kept.
+  Future<void> turnOff() async {
+    final change = ++_changes;
+    await _store.write(offKey, 'true');
+    await _store.write(stoppingKey, 'true');
+    _queue(() => _stop(change));
+  }
+
+  Future<void> _stop(int change, {bool retry = false}) async {
+    if (!await _isOff() || (retry && await _store.read(stoppingKey) == null)) {
+      return;
+    }
+    try {
+      await _unregister();
+    } on Object {
+      // Kept in [pendingKey] for the next start.
+    }
+    if (await _push.stop() && change == _changes) {
+      await _store.write(stoppingKey, null);
+    }
   }
 
   /// Waits for the calls already started; for tests.
@@ -69,6 +119,9 @@ class PushRegistration {
   }
 
   Future<void> _register() async {
+    if (await _isOff()) {
+      return;
+    }
     final token = await _push.token();
     if (token != null && _userId != null) {
       await _tokens.register(token, _push.platform);
@@ -77,7 +130,9 @@ class PushRegistration {
   }
 
   Future<void> _unregister() async {
-    final token = await _push.token() ?? await _store.read(savedKey);
+    // Asking FCM makes a new token when there is none: not once turned off.
+    final live = await _isOff() ? null : await _push.token();
+    final token = live ?? await _store.read(savedKey);
     if (token == null) {
       return;
     }
@@ -104,7 +159,7 @@ class PushRegistration {
 
 /// Asks to notify once, on the app's second start: a first start already
 /// shows the consent and tracking prompts, and an app the user came back
-/// to is worth hearing from. Settings has a row to ask again.
+/// to is worth hearing from. Settings has a switch to ask again.
 class PushPrompt {
   PushPrompt(this._push, this._store);
 
@@ -125,7 +180,9 @@ class PushPrompt {
       return false;
     }
     await _store.write(askedKey, 'true');
-    if (await _push.isAllowed()) {
+    // Turned off in Settings on the first start: already answered.
+    if (await _store.read(PushRegistration.offKey) != null ||
+        await _push.isAllowed()) {
       return false;
     }
     await _push.requestPermission();
