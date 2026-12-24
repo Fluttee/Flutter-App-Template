@@ -6,6 +6,9 @@ import '../../domain/usage/analytics.dart';
 /// Firebase Analytics with no advertising signals. Collection starts off
 /// (AndroidManifest.xml, Info.plist) until [setEnabled].
 class FirebaseAnalyticsService implements Analytics {
+  /// Null until [setPro].
+  bool? _pro;
+
   @override
   Future<void> setEnabled({required bool enabled}) async {
     await _try('collection', (analytics) async {
@@ -17,6 +20,26 @@ class FirebaseAnalyticsService implements Analytics {
         adPersonalizationSignalsConsentGranted: false,
       );
     });
+    // Firebase may drop a property set while collection is off.
+    if (enabled) {
+      await _sendPro();
+    }
+  }
+
+  @override
+  Future<void> setPro({required bool pro}) {
+    _pro = pro;
+    return _sendPro();
+  }
+
+  Future<void> _sendPro() async {
+    if (_pro case final pro?) {
+      await _try(
+        'property',
+        (analytics) =>
+            analytics.setUserProperty(name: 'pro', value: pro ? 'yes' : 'no'),
+      );
+    }
   }
 
   @override

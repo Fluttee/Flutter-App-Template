@@ -5,6 +5,7 @@ import 'package:flutter_app_template/src/domain/account/auth_service.dart';
 import 'package:flutter_app_template/src/domain/ads/ad_service.dart';
 import 'package:flutter_app_template/src/domain/purchases/purchase_service.dart';
 import 'package:flutter_app_template/src/domain/remote/remote_values.dart';
+import 'package:flutter_app_template/src/domain/usage/analytics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -164,6 +165,16 @@ void main() {
 
     ads.nextReward = RewardResult.notEarned;
     expect(await ads.showRewarded(), RewardResult.notEarned);
+  });
+
+  test('analytics knows who has Pro, after a purchase too', () async {
+    final analytics = MemoryAnalytics();
+    final purchases = MemoryPurchases();
+    countPro(analytics, purchases);
+    expect(analytics.pro, isFalse);
+    await purchases.buy(purchases.plans.first);
+    await Future<void>.delayed(Duration.zero);
+    expect(analytics.pro, isTrue);
   });
 
   test('the ads go while Pro and come back after', () async {
