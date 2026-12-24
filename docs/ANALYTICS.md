@@ -11,8 +11,16 @@ Add each new event to the code and to this table in the same change.
 | `pro_buy` | Buy on the paywall finished | `result` (`purchased`, `cancelled`, `pending`, ... from `PurchaseResult`) |
 | `pro_restore` | Restore on the paywall finished | `result` |
 
+User property `pro`: `yes` or `no` (`Analytics.setPro`), set at start and on
+each change, so every report can compare the two groups.
+
 Notes:
 
+- Some names are reserved: Firebase refuses `notification_open`, `ad_click`,
+  `ad_reward`, `error` and others with an error, in release builds too
+  (`_reservedEventNames` in `firebase_analytics`).
+- Register each param (and `pro`, user-scoped) as a custom dimension before
+  the build that sends it: reports never show it for the time before.
 - Screens are logged by `App` (`logScreen`, route patterns such as
   `/settings`), not here.
 - Log what a decision needs, not every action: a count per tap is noise.

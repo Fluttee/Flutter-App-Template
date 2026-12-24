@@ -9,6 +9,9 @@ abstract interface class Analytics implements UsageCollector {
 
   /// Never throws.
   Future<void> logEvent(String name, [Map<String, Object> params = const {}]);
+
+  /// Whether the user has Pro now, to compare the two groups. Never throws.
+  Future<void> setPro({required bool pro});
 }
 
 /// Counts nothing: Firebase off, desktop, tests.
@@ -26,11 +29,15 @@ class NoAnalytics implements Analytics {
     String name, [
     Map<String, Object> params = const {},
   ]) async {}
+
+  @override
+  Future<void> setPro({required bool pro}) async {}
 }
 
 /// Keeps what it is given, for tests.
 class MemoryAnalytics implements Analytics {
   bool? enabled;
+  bool? pro;
   final screens = <String>[];
   final events = <({String name, Map<String, Object> params})>[];
 
@@ -47,4 +54,7 @@ class MemoryAnalytics implements Analytics {
     String name, [
     Map<String, Object> params = const {},
   ]) async => events.add((name: name, params: params));
+
+  @override
+  Future<void> setPro({required bool pro}) async => this.pro = pro;
 }

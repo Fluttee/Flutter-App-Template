@@ -202,15 +202,18 @@ Future<AppServices> createAppServices() async {
   // Nothing that can throw from here on: Try again would leave these
   // running (startApp disposes them on a later throw).
   removeAdsWhilePro(ads, purchases);
+  // Real whenever Firebase started, even with usage data off: the
+  // switch must still turn off what an earlier run turned on, since
+  // Firebase keeps that choice on the device.
+  final analytics = firebase ? FirebaseAnalyticsService() : const NoAnalytics();
+  countPro(analytics, purchases);
   return AppServices(
     env: env,
     features: features,
     settingsStore: settingsStore,
     appVersion: version.label,
-    // Real whenever Firebase started, even with usage data off: the
-    // switch must still turn off what an earlier run turned on, since
-    // Firebase keeps that choice on the device.
-    analytics: firebase ? FirebaseAnalyticsService() : const NoAnalytics(),
+    analytics: analytics,
+    // Real whenever Firebase started, as analytics above.
     crashReporter: firebase ? FirebaseCrashReporter() : const NoCrashReporter(),
     performanceTracer: firebase
         ? FirebasePerformanceTracer()
@@ -301,6 +304,12 @@ String revenueCatKeyOf(
 void removeAdsWhilePro(AdService ads, PurchaseService purchases) {
   ads.setRemoved(removed: purchases.isPro);
   purchases.proChanges.listen((pro) => ads.setRemoved(removed: pro));
+}
+
+/// Tells [analytics] whether the user has Pro, now and on each change.
+void countPro(Analytics analytics, PurchaseService purchases) {
+  unawaited(analytics.setPro(pro: purchases.isPro));
+  purchases.proChanges.listen((pro) => analytics.setPro(pro: pro));
 }
 
 /// The features Remote Config switches off: `off_<feature>` set to true.
