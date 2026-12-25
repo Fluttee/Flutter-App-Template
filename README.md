@@ -2,8 +2,6 @@
 
 ![Flutter App Template: the settings and account screens in light and dark](docs/banner/banner.png)
 
-[![CI](https://github.com/Fluttee/Flutter-App-Template/actions/workflows/ci.yml/badge.svg)](https://github.com/Fluttee/Flutter-App-Template/actions/workflows/ci.yml)
-
 A starting point for Flutter apps on Android, iOS and web, with the parts
 most store apps need already wired, each behind a switch. Keep what the app
 uses, switch off the rest, and remove it before the first release
