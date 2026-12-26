@@ -21,5 +21,7 @@ The template uses Flutter's own icon and logo. For an app:
    hot restart does not show launch screens, and iOS caches them.
 
 Settings are in `flutter_launcher_icons.yaml` (add an Android adaptive icon
-there) and `flutter_native_splash.yaml`. Copy the new web icons to
-`landing/` (`favicon.png`, `icon-192.png`).
+there) and `flutter_native_splash.yaml`. Copy the new
+`web/icons/Icon-192.png` to `landing/icon-192.png`. The script draws
+`landing/favicon.png` itself, from `SplashLogo`: do not copy the web one, it
+is 16 px and blurry in a browser tab.
