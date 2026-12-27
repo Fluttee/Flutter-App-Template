@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:purchases_flutter/purchases_flutter.dart' as rc;
 
+import '../../domain/purchases/one_store_call.dart';
 import '../../domain/purchases/purchase_service.dart';
 import '../../domain/settings/settings_store.dart';
 
@@ -53,6 +54,7 @@ class RevenueCatPurchases implements PurchaseService {
   final String _entitlement;
   final _changes = StreamController<bool>.broadcast();
   final Map<String, rc.Package> _packages = {};
+  final _storeCall = OneStoreCall();
   bool _isPro;
   bool _configured = false;
   bool _disposed = false;
@@ -181,7 +183,9 @@ class RevenueCatPurchases implements PurchaseService {
   }
 
   @override
-  Future<PurchaseResult> buy(Plan plan) async {
+  Future<PurchaseResult> buy(Plan plan) => _storeCall.run(() => _buy(plan));
+
+  Future<PurchaseResult> _buy(Plan plan) async {
     final package = _packages[plan.id];
     if (!_configured || _disposed || package == null) {
       return PurchaseResult.unavailable;
@@ -203,7 +207,9 @@ class RevenueCatPurchases implements PurchaseService {
   }
 
   @override
-  Future<PurchaseResult> restore() async {
+  Future<PurchaseResult> restore() => _storeCall.run(_restore);
+
+  Future<PurchaseResult> _restore() async {
     if (!_configured || _disposed) {
       return PurchaseResult.unavailable;
     }
@@ -247,7 +253,10 @@ class RevenueCatPurchases implements PurchaseService {
   }
 
   @override
-  Future<PurchaseResult> buyConsumable(Consumable consumable) async {
+  Future<PurchaseResult> buyConsumable(Consumable consumable) =>
+      _storeCall.run(() => _buyConsumable(consumable));
+
+  Future<PurchaseResult> _buyConsumable(Consumable consumable) async {
     final package = _consumables[consumable.id];
     if (!_configured || _disposed || package == null) {
       return PurchaseResult.unavailable;
