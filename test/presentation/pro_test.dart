@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_app_template/src/core/env/app_env.dart';
 import 'package:flutter_app_template/src/domain/ads/ad_service.dart';
 import 'package:flutter_app_template/src/domain/purchases/purchase_service.dart';
@@ -44,13 +46,78 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     expect(purchases.isPro, isTrue);
-    expect(find.text('Pro is on.'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     expect(find.text('Pro is on. Thank you!'), findsOneWidget);
     expect(find.text('Continue'), findsNothing);
+    expect(find.text('Restore purchases'), findsNothing);
 
-    await tester.pageBack();
+    await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(find.text('On'), findsOneWidget);
+  });
+
+  testWidgets('buying spins until the store answers', (tester) async {
+    final purchases = _SlowStore();
+    await pumpTestApp(
+      tester,
+      location: AppRoutes.settings,
+      services: testServices(env: _env, purchases: purchases),
+    );
+    await tester.tap(find.text('Pro'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
+    expect(find.text('Processing…'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    // A second tap buys nothing more.
+    await tester.tap(find.text('Processing…'));
+    await tester.pump();
+    expect(purchases.asked, 1);
+
+    purchases.answer.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Pro is on. Thank you!'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('left too soon, it still says how it ended', (tester) async {
+    final purchases = _SlowStore();
+    await pumpTestApp(
+      tester,
+      location: AppRoutes.settings,
+      services: testServices(env: _env, purchases: purchases),
+    );
+    await tester.tap(find.text('Pro'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Processing…'), findsNothing);
+
+    purchases.answer.complete();
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(SnackBar, 'Pro is on.'), findsOneWidget);
+  });
+
+  testWidgets('with no plans, Restore says it is working', (tester) async {
+    final purchases = _SlowStore(plans: const []);
+    await pumpTestApp(
+      tester,
+      location: AppRoutes.settings,
+      services: testServices(env: _env, purchases: purchases),
+    );
+    await tester.tap(find.text('Pro'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Restore purchases'));
+    await tester.pump();
+    expect(find.text('Processing…'), findsOneWidget);
+
+    purchases.answer.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('No purchases to restore.'), findsOneWidget);
+    expect(find.text('Restore purchases'), findsOneWidget);
   });
 
   testWidgets('a cancelled purchase says nothing, restore says why not', (
@@ -116,4 +183,25 @@ void main() {
     await pumpTestApp(tester, location: AppRoutes.settings);
     expect(find.text('Ad privacy'), findsNothing);
   });
+}
+
+/// Answers once told to.
+class _SlowStore extends MemoryPurchases {
+  _SlowStore({super.plans});
+
+  final answer = Completer<void>();
+  int asked = 0;
+
+  @override
+  Future<PurchaseResult> buy(Plan plan) async {
+    asked++;
+    await answer.future;
+    return super.buy(plan);
+  }
+
+  @override
+  Future<PurchaseResult> restore() async {
+    await answer.future;
+    return super.restore();
+  }
 }

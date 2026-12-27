@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/features/feature.dart';
@@ -8,6 +9,7 @@ import '../../../domain/usage/app_events.dart';
 import '../../app_scope.dart';
 import '../../l10n.dart';
 import '../../open_link.dart';
+import '../../router/app_router.dart';
 import '../../theme/app_colors.dart';
 
 /// The paywall: what Pro gives, the store's plans, Continue and Restore.
@@ -70,13 +72,27 @@ class _ProScreenState extends State<ProScreen> {
     setState(() => _busy = true);
     final result = await action();
     unawaited(log(result));
-    if (!mounted) {
-      return;
+    if (mounted) {
+      setState(() => _busy = false);
     }
-    setState(() => _busy = false);
     final message = _messageOf(l10n, result);
-    if (message != null) {
-      messenger.showSnackBar(SnackBar(content: Text(message)));
+    // On this screen the thank you says it.
+    final thanked =
+        _purchases.isPro &&
+        mounted &&
+        (ModalRoute.of(context)?.isActive ?? true);
+    if (message != null && !thanked && messenger.mounted) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  void _close() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(AppRoutes.home);
     }
   }
 
@@ -101,12 +117,20 @@ class _ProScreenState extends State<ProScreen> {
                 title: Text(l10n.proBenefitNoAds),
               ),
             const SizedBox(height: 8),
-            if (pro)
-              ListTile(
-                leading: Icon(Icons.verified, color: theme.colorScheme.primary),
-                title: Text(l10n.proActive),
-              )
-            else if (plans == null)
+            if (pro) ...[
+              Semantics(
+                liveRegion: true,
+                child: ListTile(
+                  leading: Icon(
+                    Icons.verified,
+                    color: theme.colorScheme.primary,
+                  ),
+                  title: Text(l10n.proActive),
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(onPressed: _close, child: Text(l10n.actionDone)),
+            ] else if (plans == null)
               const Padding(
                 padding: EdgeInsets.all(24),
                 child: Center(child: CircularProgressIndicator()),
@@ -149,20 +173,26 @@ class _ProScreenState extends State<ProScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              FilledButton(
+              FilledButton.icon(
                 onPressed: _busy || picked == null
                     ? null
                     : () => _run(() => _purchases.buy(picked), _events.proBuy),
-                child: Text(l10n.proContinue),
+                icon: _busy ? const _Spinner() : null,
+                label: Text(_busy ? l10n.purchaseBusy : l10n.proContinue),
               ),
             ],
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: _busy
-                  ? null
-                  : () => _run(_purchases.restore, _events.proRestore),
-              child: Text(l10n.proRestore),
-            ),
+            if (!pro) ...[
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: _busy
+                    ? null
+                    : () => _run(_purchases.restore, _events.proRestore),
+                child: Text(
+                  // With no plans there is no Continue button to say it.
+                  _busy && picked == null ? l10n.purchaseBusy : l10n.proRestore,
+                ),
+              ),
+            ],
             if (plans?.any((plan) => plan.kind.renews) ?? false)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
@@ -192,6 +222,17 @@ class _ProScreenState extends State<ProScreen> {
       ),
     );
   }
+}
+
+/// Beside the button's text while the store works.
+class _Spinner extends StatelessWidget {
+  const _Spinner();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.square(
+    dimension: 18,
+    child: CircularProgressIndicator(strokeWidth: 2.5),
+  );
 }
 
 String _nameOf(AppLocalizations l10n, Plan plan) => switch (plan.kind) {
