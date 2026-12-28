@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import '../settings/settings_store.dart';
+import '../usage/analytics.dart';
+import '../usage/app_events.dart';
+import 'review_result.dart';
 import 'review_service.dart';
 
 /// Asks for a rating after the user has had a few good moments over a few
@@ -10,6 +13,7 @@ class ReviewPrompter {
   ReviewPrompter(
     this._review,
     this._store, {
+    this._events = const AppEvents(NoAnalytics()),
     DateTime Function()? now,
     this.minMoments = 3,
     this.minDays = 3,
@@ -18,6 +22,7 @@ class ReviewPrompter {
 
   final ReviewService _review;
   final SettingsStore _store;
+  final AppEvents _events;
   final DateTime Function() _now;
 
   /// Good moments before the first ask, and between two asks.
@@ -38,15 +43,18 @@ class ReviewPrompter {
   /// unfinished run never holds up the next test.
   static final _last = Expando<Future<void>>();
 
-  /// Counts a good moment, and asks for a rating once the counts allow it.
-  /// True when it asked (the store may still show nothing).
-  Future<bool> moment() {
-    final run = (_last[_store] ?? Future<void>.value()).then((_) => _moment());
+  /// Counts a good moment, asks for a rating once the counts allow it, and
+  /// logs `review_prompt` with what happened. [source] says what the moment
+  /// was: a value of the app's own enum, listed in docs/ANALYTICS.md.
+  Future<ReviewPromptResult> moment(Enum source) {
+    final run = (_last[_store] ?? Future<void>.value()).then(
+      (_) => _moment(source),
+    );
     _last[_store] = run.then((_) {}, onError: (_) {});
     return run;
   }
 
-  Future<bool> _moment() async {
+  Future<ReviewPromptResult> _moment(Enum source) async {
     final now = _now().toUtc();
     final first = _dateOf(await _store.read(firstMomentKey));
     if (first == null) {
@@ -55,23 +63,28 @@ class ReviewPrompter {
     final moments =
         (int.tryParse(await _store.read(momentsKey) ?? '') ?? 0) + 1;
     final asked = _dateOf(await _store.read(askedKey));
-    final ready =
-        moments >= minMoments &&
-        first != null &&
-        now.difference(first) >= Duration(days: minDays) &&
-        (asked == null || now.difference(asked) >= gap);
-    if (!ready) {
-      await _store.write(momentsKey, '$moments');
-      return false;
-    }
-    if (!await _review.requestReview()) {
+    final ReviewPromptResult result;
+    if (asked != null && now.difference(asked) < gap) {
+      result = ReviewPromptResult.cooldown;
+    } else if (moments < minMoments) {
+      result = ReviewPromptResult.fewMoments;
+    } else if (first == null ||
+        now.difference(first) < Duration(days: minDays)) {
+      result = ReviewPromptResult.tooSoon;
+    } else if (!await _review.requestReview()) {
       // Not asked: try again at the next moment.
-      await _store.write(momentsKey, '$moments');
-      return false;
+      result = ReviewPromptResult.unavailable;
+    } else {
+      result = ReviewPromptResult.requested;
     }
-    await _store.write(momentsKey, '0');
-    await _store.write(askedKey, now.toIso8601String());
-    return true;
+    if (result == ReviewPromptResult.requested) {
+      await _store.write(momentsKey, '0');
+      await _store.write(askedKey, now.toIso8601String());
+    } else {
+      await _store.write(momentsKey, '$moments');
+    }
+    unawaited(_events.reviewPrompt(source, result, moments: moments));
+    return result;
   }
 }
 

@@ -10,6 +10,7 @@ Add each new event to the code and to this table in the same change.
 | `pro_view` | The paywall opened while not Pro | none |
 | `pro_buy` | Buy on the paywall finished | `result` (`purchased`, `cancelled`, `pending`, ... from `PurchaseResult`) |
 | `pro_restore` | Restore on the paywall finished | `result` |
+| `review_prompt` | A good moment for the rating prompt (`ReviewPrompter.moment`) | `source` (the app's own enum: list its values here), `result` (`cooldown`, `few_moments`, `too_soon`, `unavailable`, `requested`), `moments` (good moments since the start or the last ask, this one included) |
 
 User property `pro`: `yes` or `no` (`Analytics.setPro`), set at start and on
 each change, so every report can compare the two groups.
@@ -28,3 +29,9 @@ Notes:
 - Firebase limits: names up to 40 characters, 25 params each. A param shows
   in reports only once registered as a custom dimension.
 - A purchase left pending and finished later is not logged.
+- `review_prompt`: the template calls `moment` nowhere, so it logs nothing
+  until the app does. `result` is the first check that held it back, in
+  this order: asked in the last 120 days, fewer than 3 moments, under 3 days
+  since the first one. `unavailable`: the store could not ask. `requested`
+  does not mean the card showed: the stores limit it and never say. Many
+  `few_moments` and few `requested` means the moments are too rare.

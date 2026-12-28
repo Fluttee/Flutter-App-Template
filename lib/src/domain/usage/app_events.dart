@@ -1,4 +1,5 @@
 import '../purchases/purchase_service.dart';
+import '../review/review_result.dart';
 import 'analytics.dart';
 
 /// The app's own analytics events, in one place: each name and param is
@@ -21,4 +22,16 @@ class AppEvents {
   /// Restore on the paywall finished.
   Future<void> proRestore(PurchaseResult result) =>
       _analytics.logEvent('pro_restore', {'result': result.name});
+
+  /// A good moment for the rating prompt and what it led to. [moments]
+  /// counts this one with the others since the start or the last ask.
+  Future<void> reviewPrompt(
+    Enum source,
+    ReviewPromptResult result, {
+    required int moments,
+  }) => _analytics.logEvent('review_prompt', {
+    'source': source.name,
+    'result': result.key,
+    'moments': moments,
+  });
 }

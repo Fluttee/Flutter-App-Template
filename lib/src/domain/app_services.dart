@@ -21,6 +21,7 @@ import 'shortcuts/shortcut_service.dart';
 import 'update/startup_update_check.dart';
 import 'update/update_service.dart';
 import 'usage/analytics.dart';
+import 'usage/app_events.dart';
 import 'usage/crash_reporter.dart';
 import 'usage/performance_tracer.dart';
 import 'usage/usage_collector.dart';
@@ -72,8 +73,10 @@ class AppServices {
   final ProfileService profiles;
   final ReviewService review;
 
-  /// Call its `moment()` after a good moment to ask for a rating in time.
-  ReviewPrompter get reviewPrompter => ReviewPrompter(review, settingsStore);
+  /// Call its `moment(source)` after a good moment to ask for a rating in
+  /// time.
+  ReviewPrompter get reviewPrompter =>
+      ReviewPrompter(review, settingsStore, events: AppEvents(analytics));
 
   final UpdateService update;
 
