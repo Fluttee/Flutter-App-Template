@@ -91,7 +91,10 @@ Each phase builds, passes its tests and lands in small commits.
 - [x] Test ad ids by default, real ids from `.env` into manifest and xcconfig placeholders
 - [x] RevenueCat paywall and entitlement, ads off while entitled
 - [ ] Check on a device with a real AdMob app and RevenueCat project: the
-      consent form, the ATT prompt, test ads, a sandbox purchase and restore
+      consent form, the ATT prompt, test ads, a sandbox purchase and restore.
+      Seen in a shipped game built on the template (2026-12-15): real banner
+      and native ads, gone once Remove Ads is bought. Left: the consent
+      form, the ATT prompt, a real rewarded ad, restore
 - [x] Vietnamese ATT prompt and display name: `vi.lproj/InfoPlist.strings`
       in the Runner target (the ATT text itself not seen on a device yet)
 - [x] From the first app built on the template (2026-12-11): Pro keeps
@@ -125,7 +128,11 @@ Each phase builds, passes its tests and lands in small commits.
 - [x] Local reminders (flutter_local_notifications)
 - [x] FCM push: token always, `send-push` Edge Function when Supabase is on
 - [ ] Check push on devices with a real Firebase project: the APNs key,
-      a push in the foreground and background, a tap that opens its route
+      a push in the foreground and background, a tap that opens its route.
+      Seen in that game on an Android phone (2026-12-23, its own copy of the
+      code): a push from the Firebase console, its tap opens the page with
+      the app open, in the background and closed. Left: a real iPhone, and
+      `send-push`
 - [x] App icon shortcuts (quick_actions)
 - [x] App links on the app's domain (app_links, `landing/.well-known`)
 - [x] The app's own link scheme, on by default (2026-12-16): an App Store
@@ -141,8 +148,10 @@ Each phase builds, passes its tests and lands in small commits.
       approved by hand), the feedback mail with the device lines, the No
       connection bar going on and off
 - [ ] Still to check: a link on the app's scheme on Android, an app link
-      verified by the domain's files, an IAM
-      campaign, the Vietnamese shortcut titles on iOS
+      verified by the domain's files, the Vietnamese shortcut titles on iOS.
+      Seen in that game on an Android phone, its own copy of the code: links
+      on its scheme, cold and warm (2026-12-23), a real IAM campaign on
+      `home_open` (2026-12-24)
 
 ### Phase 6: tooling
 
@@ -184,6 +193,8 @@ Riverpod apps, a game built on the template) and the skills repo:
 - [x] `tool/release.sh android` checks 16 KB page alignment
 - [x] README: fingerprints of Play's signing key after the first upload,
       the skills for AdMob and RevenueCat console steps
+- [x] `review_prompt` event (2026-12-29): each good moment with its source
+      and what held the ask back, to tune the counts. From the same game
 - [ ] iOS privacy manifest: compare Xcode's privacy report of an archive
       with a real app's App Privacy answers
 - [ ] Candidates, not built: a What's New sheet after an update (skill
