@@ -126,6 +126,10 @@ class RevenueCatPurchases implements PurchaseService {
     rc.Purchases.setFirebaseAppInstanceId,
   );
 
+  @override
+  Future<void> setEmail(String email) =>
+      _tellCustomer('email', email, rc.Purchases.setEmail);
+
   /// Saves [value] on the RevenueCat customer. The SDK keeps it and sends it
   /// when it can. An empty one is left out: it would erase the saved one.
   Future<void> _tellCustomer(

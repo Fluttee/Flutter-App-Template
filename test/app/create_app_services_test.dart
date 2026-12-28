@@ -188,6 +188,39 @@ void main() {
     expect(purchases.analyticsId, 'instance-1');
   });
 
+  test(
+    'the store gets the email of the account, kept after sign-out',
+    () async {
+      final signedIn = MemoryPurchases();
+      nameBuyer(
+        MemoryAuth(
+          user: const AppUser(id: '1', email: 'email@example.com'),
+        ),
+        signedIn,
+      );
+      expect(signedIn.email, 'email@example.com');
+
+      final auth = MemoryAuth();
+      final purchases = MemoryPurchases();
+      nameBuyer(auth, purchases);
+      expect(purchases.email, isNull);
+
+      await auth.signInWithGoogle();
+      await pumpEventQueue();
+      expect(purchases.email, 'email@example.com');
+
+      await auth.signOut();
+      await pumpEventQueue();
+      expect(purchases.email, 'email@example.com');
+    },
+  );
+
+  test('an account without an email tells the store nothing', () {
+    final purchases = MemoryPurchases();
+    nameBuyer(MemoryAuth(user: const AppUser(id: '1')), purchases);
+    expect(purchases.email, isNull);
+  });
+
   test('the ads go while Pro and come back after', () async {
     final ads = MemoryAds();
     final purchases = MemoryPurchases(isPro: true, restorable: true);

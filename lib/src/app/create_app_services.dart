@@ -207,6 +207,7 @@ Future<AppServices> createAppServices() async {
   // Firebase keeps that choice on the device.
   final analytics = firebase ? FirebaseAnalyticsService() : const NoAnalytics();
   countPro(analytics, purchases);
+  nameBuyer(auth, purchases);
   return AppServices(
     env: env,
     features: features,
@@ -322,6 +323,20 @@ Future<void> linkPurchasesToAnalytics(
   if (await analytics.appInstanceId() case final id? when id.isNotEmpty) {
     await purchases.linkAnalytics(id);
   }
+}
+
+/// Gives the store the signed-in account's email, now and at each sign-in,
+/// so a purchase leads to its buyer. Signing out keeps it: the purchases on
+/// this device are still theirs.
+void nameBuyer(AuthService auth, PurchaseService purchases) {
+  void tell(AppUser? user) {
+    if (user != null && user.email.isNotEmpty) {
+      unawaited(purchases.setEmail(user.email));
+    }
+  }
+
+  tell(auth.currentUser);
+  auth.userChanges.listen(tell);
 }
 
 /// The features Remote Config switches off: `off_<feature>` set to true.

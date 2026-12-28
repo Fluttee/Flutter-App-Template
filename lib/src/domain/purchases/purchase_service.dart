@@ -127,6 +127,9 @@ abstract interface class PurchaseService {
   /// Never throws.
   Future<void> linkAnalytics(String appInstanceId);
 
+  /// Names this customer by the [email] of their account. Never throws.
+  Future<void> setEmail(String email);
+
   void dispose();
 }
 
@@ -161,6 +164,9 @@ class NoPurchases implements PurchaseService {
 
   @override
   Future<void> linkAnalytics(String appInstanceId) async {}
+
+  @override
+  Future<void> setEmail(String email) async {}
 
   @override
   void dispose() {}
@@ -259,6 +265,12 @@ class MemoryPurchases implements PurchaseService {
   @override
   Future<void> linkAnalytics(String appInstanceId) async =>
       analyticsId = appInstanceId;
+
+  /// What [setEmail] was last given.
+  String? email;
+
+  @override
+  Future<void> setEmail(String email) async => this.email = email;
 
   @override
   void dispose() => unawaited(_changes.close());

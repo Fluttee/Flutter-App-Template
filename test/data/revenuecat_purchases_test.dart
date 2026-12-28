@@ -77,9 +77,17 @@ void main() {
       expect(calls.last.arguments, {'firebaseAppInstanceID': 'instance-1'});
     });
 
-    test('an empty id would erase the saved one: not sent', () async {
+    test("the account's email goes too", () async {
+      final purchases = await start();
+      await purchases.setEmail('email@example.com');
+      expect(calls.last.method, 'setEmail');
+      expect(calls.last.arguments, {'email': 'email@example.com'});
+    });
+
+    test('an empty value would erase the saved one: not sent', () async {
       final purchases = await start();
       await purchases.linkAnalytics('');
+      await purchases.setEmail('');
       expect(told(), ['setupPurchases']);
     });
 
