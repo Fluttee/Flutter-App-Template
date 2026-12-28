@@ -29,6 +29,9 @@ Future<Widget> startApp() async {
     services.auth.dispose();
     rethrow;
   }
+  if (services.features.isOn(Feature.usageData) && settings.shareUsageData) {
+    unawaited(linkPurchasesToAnalytics(services.analytics, services.purchases));
+  }
   // Also off while the user does not share usage data: it sends a device
   // id. A change in Settings applies on the next start.
   unawaited(

@@ -177,6 +177,17 @@ void main() {
     expect(analytics.pro, isTrue);
   });
 
+  test('the store gets the analytics id, and nothing without one', () async {
+    final analytics = MemoryAnalytics();
+    final purchases = MemoryPurchases();
+    await linkPurchasesToAnalytics(analytics, purchases);
+    expect(purchases.analyticsId, isNull);
+
+    analytics.instanceId = 'instance-1';
+    await linkPurchasesToAnalytics(analytics, purchases);
+    expect(purchases.analyticsId, 'instance-1');
+  });
+
   test('the ads go while Pro and come back after', () async {
     final ads = MemoryAds();
     final purchases = MemoryPurchases(isPro: true, restorable: true);

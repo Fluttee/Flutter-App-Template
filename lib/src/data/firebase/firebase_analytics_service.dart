@@ -57,6 +57,14 @@ class FirebaseAnalyticsService implements Analytics {
         (analytics) => analytics.logEvent(name: name, parameters: params),
       );
 
+  /// Firebase gives none without analytics consent.
+  @override
+  Future<String?> appInstanceId() async {
+    String? id;
+    await _try('id', (analytics) async => id = await analytics.appInstanceId);
+    return id;
+  }
+
   Future<void> _try(
     String what,
     Future<void> Function(FirebaseAnalytics analytics) run,

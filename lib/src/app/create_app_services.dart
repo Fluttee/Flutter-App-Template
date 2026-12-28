@@ -312,6 +312,18 @@ void countPro(Analytics analytics, PurchaseService purchases) {
   purchases.proChanges.listen((pro) => analytics.setPro(pro: pro));
 }
 
+/// Gives the store [analytics]' id of this install, so a purchase in
+/// RevenueCat leads to its usage data. Only while the user shares usage
+/// data, and once the analytics are switched on.
+Future<void> linkPurchasesToAnalytics(
+  Analytics analytics,
+  PurchaseService purchases,
+) async {
+  if (await analytics.appInstanceId() case final id? when id.isNotEmpty) {
+    await purchases.linkAnalytics(id);
+  }
+}
+
 /// The features Remote Config switches off: `off_<feature>` set to true.
 Set<Feature> remoteOffFeatures(RemoteValues values) => {
   for (final feature in Feature.values)

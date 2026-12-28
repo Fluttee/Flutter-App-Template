@@ -124,6 +124,11 @@ for a subscription).
 Remote Config cannot switch purchases off: people who paid would lose Pro
 and Restore. To stop selling, remove the product in the store.
 
+RevenueCat gets the Firebase Analytics app instance id at each start while
+the user shares usage data, so a purchase leads to its usage. Do not turn on
+RevenueCat's own Firebase integration for this: it logs purchases to
+Analytics a second time.
+
 Store and RevenueCat setup (products, the Play service account, developer
 notifications, license testers): the `revenuecat-iap-launch` skill.
 
