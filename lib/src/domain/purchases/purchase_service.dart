@@ -123,6 +123,13 @@ abstract interface class PurchaseService {
   /// again at the next start.
   void deliverConsumables(Set<String> productIds, DeliverConsumable deliver);
 
+  /// Ties this customer's purchases to the analytics' [appInstanceId].
+  /// Never throws.
+  Future<void> linkAnalytics(String appInstanceId);
+
+  /// Names this customer by the [email] of their account. Never throws.
+  Future<void> setEmail(String email);
+
   void dispose();
 }
 
@@ -154,6 +161,12 @@ class NoPurchases implements PurchaseService {
 
   @override
   void deliverConsumables(Set<String> productIds, DeliverConsumable deliver) {}
+
+  @override
+  Future<void> linkAnalytics(String appInstanceId) async {}
+
+  @override
+  Future<void> setEmail(String email) async {}
 
   @override
   void dispose() {}
@@ -245,6 +258,19 @@ class MemoryPurchases implements PurchaseService {
       _changes.add(pro);
     }
   }
+
+  /// What [linkAnalytics] was last given.
+  String? analyticsId;
+
+  @override
+  Future<void> linkAnalytics(String appInstanceId) async =>
+      analyticsId = appInstanceId;
+
+  /// What [setEmail] was last given.
+  String? email;
+
+  @override
+  Future<void> setEmail(String email) async => this.email = email;
 
   @override
   void dispose() => unawaited(_changes.close());

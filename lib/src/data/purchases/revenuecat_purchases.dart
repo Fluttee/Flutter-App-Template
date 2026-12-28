@@ -41,7 +41,8 @@ class RevenueCatPurchases implements PurchaseService {
       entitlement,
       await readSavedPro(store),
     );
-    unawaited(purchases._configure(apiKey));
+    purchases._configuring = purchases._configure(apiKey);
+    unawaited(purchases._readCustomer());
     return purchases;
   }
 
@@ -56,6 +57,7 @@ class RevenueCatPurchases implements PurchaseService {
   final Map<String, rc.Package> _packages = {};
   final _storeCall = OneStoreCall();
   bool _isPro;
+  late final Future<void> _configuring;
   bool _configured = false;
   bool _disposed = false;
 
@@ -97,15 +99,52 @@ class RevenueCatPurchases implements PurchaseService {
       if (!await rc.Purchases.isConfigured) {
         await rc.Purchases.configure(rc.PurchasesConfiguration(apiKey));
       }
-      if (_disposed) {
-        return;
-      }
       _configured = true;
+    } on Object catch (error) {
+      debugPrint('RevenueCat did not start: $error');
+    }
+  }
+
+  Future<void> _readCustomer() async {
+    await _configuring;
+    if (!_configured || _disposed) {
+      return;
+    }
+    try {
       rc.Purchases.addCustomerInfoUpdateListener(_customerInfoChanged);
       _customerInfoChanged(await rc.Purchases.getCustomerInfo());
     } on Object catch (error) {
       // Offline with nothing cached: the saved state holds meanwhile.
-      debugPrint('RevenueCat did not start: $error');
+      debugPrint('RevenueCat customer not read: $error');
+    }
+  }
+
+  @override
+  Future<void> linkAnalytics(String appInstanceId) => _tellCustomer(
+    'Firebase link',
+    appInstanceId,
+    rc.Purchases.setFirebaseAppInstanceId,
+  );
+
+  @override
+  Future<void> setEmail(String email) =>
+      _tellCustomer('email', email, rc.Purchases.setEmail);
+
+  /// Saves [value] on the RevenueCat customer. The SDK keeps it and sends it
+  /// when it can. An empty one is left out: it would erase the saved one.
+  Future<void> _tellCustomer(
+    String what,
+    String value,
+    Future<void> Function(String value) send,
+  ) async {
+    await _configuring;
+    if (value.isEmpty || !_configured || _disposed) {
+      return;
+    }
+    try {
+      await send(value);
+    } on Object catch (error) {
+      debugPrint('RevenueCat $what not saved: $error');
     }
   }
 

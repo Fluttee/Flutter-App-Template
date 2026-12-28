@@ -207,6 +207,7 @@ Future<AppServices> createAppServices() async {
   // Firebase keeps that choice on the device.
   final analytics = firebase ? FirebaseAnalyticsService() : const NoAnalytics();
   countPro(analytics, purchases);
+  nameBuyer(auth, purchases);
   return AppServices(
     env: env,
     features: features,
@@ -310,6 +311,32 @@ void removeAdsWhilePro(AdService ads, PurchaseService purchases) {
 void countPro(Analytics analytics, PurchaseService purchases) {
   unawaited(analytics.setPro(pro: purchases.isPro));
   purchases.proChanges.listen((pro) => analytics.setPro(pro: pro));
+}
+
+/// Gives the store [analytics]' id of this install, so a purchase in
+/// RevenueCat leads to its usage data. Only while the user shares usage
+/// data, and once the analytics are switched on.
+Future<void> linkPurchasesToAnalytics(
+  Analytics analytics,
+  PurchaseService purchases,
+) async {
+  if (await analytics.appInstanceId() case final id? when id.isNotEmpty) {
+    await purchases.linkAnalytics(id);
+  }
+}
+
+/// Gives the store the signed-in account's email, now and at each sign-in,
+/// so a purchase leads to its buyer. Signing out keeps it: the purchases on
+/// this device are still theirs.
+void nameBuyer(AuthService auth, PurchaseService purchases) {
+  void tell(AppUser? user) {
+    if (user != null && user.email.isNotEmpty) {
+      unawaited(purchases.setEmail(user.email));
+    }
+  }
+
+  tell(auth.currentUser);
+  auth.userChanges.listen(tell);
 }
 
 /// The features Remote Config switches off: `off_<feature>` set to true.

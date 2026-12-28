@@ -1,4 +1,5 @@
 import 'package:clock/clock.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_app_template/src/data/purchases/revenuecat_purchases.dart';
 import 'package:flutter_app_template/src/domain/purchases/purchase_service.dart';
 import 'package:flutter_app_template/src/domain/settings/settings_store.dart';
@@ -34,6 +35,69 @@ void main() {
         isFalse,
       );
       expect(await savedPro('soon'), isFalse);
+    });
+  });
+
+  group('what RevenueCat is told about the customer', () {
+    final messenger =
+        TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
+    const channel = MethodChannel('purchases_flutter');
+    late List<MethodCall> calls;
+    String? failing;
+
+    setUp(() {
+      calls = [];
+      failing = null;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        // Offline: what is told must not wait for the customer's answer.
+        if (call.method == failing || call.method == 'getCustomerInfo') {
+          throw PlatformException(code: '0');
+        }
+        return call.method == 'isConfigured' ? false : null;
+      });
+    });
+    tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    Future<RevenueCatPurchases> start() => RevenueCatPurchases.start(
+      apiKey: 'goog_x',
+      entitlement: 'pro',
+      store: MemorySettingsStore(),
+      deliveries: MemorySettingsStore(),
+    );
+    List<String> told() => [
+      for (final call in calls)
+        if (call.method.startsWith('set')) call.method,
+    ];
+
+    test('the Firebase id goes once the SDK is set up, even offline', () async {
+      final purchases = await start();
+      await purchases.linkAnalytics('instance-1');
+      expect(told(), ['setupPurchases', 'setFirebaseAppInstanceID']);
+      expect(calls.last.arguments, {'firebaseAppInstanceID': 'instance-1'});
+    });
+
+    test("the account's email goes too", () async {
+      final purchases = await start();
+      await purchases.setEmail('email@example.com');
+      expect(calls.last.method, 'setEmail');
+      expect(calls.last.arguments, {'email': 'email@example.com'});
+    });
+
+    test('an empty value would erase the saved one: not sent', () async {
+      final purchases = await start();
+      await purchases.linkAnalytics('');
+      await purchases.setEmail('');
+      expect(told(), ['setupPurchases']);
+    });
+
+    test('nothing goes when the SDK did not start or refuses', () async {
+      failing = 'setupPurchases';
+      await (await start()).linkAnalytics('instance-1');
+      expect(told(), ['setupPurchases']);
+
+      failing = 'setFirebaseAppInstanceID';
+      await expectLater((await start()).linkAnalytics('instance-1'), completes);
     });
   });
 
