@@ -10,6 +10,21 @@ String feedbackDetailsOf({
   if (model.isNotEmpty) 'Device: $model',
 ].join('\n');
 
+/// The Remote Config key of the address that gets the feedback.
+const feedbackEmailKey = 'feedback_email';
+
+final _email = RegExp(r'^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$');
+
+/// The mail link [url] sent to [email] instead, its subject kept. [url] as
+/// is when it is not a mail link, or [email] is missing or not an address.
+String feedbackUrlTo(String url, String? email) {
+  final address = email?.trim() ?? '';
+  final uri = Uri.tryParse(url);
+  return uri != null && uri.scheme == 'mailto' && _email.hasMatch(address)
+      ? uri.replace(path: address).toString()
+      : url;
+}
+
 final _formField = RegExp(r'^entry\.\d+$');
 
 /// The Send feedback link ([url], `FEEDBACK_URL`) with [details]: at the end

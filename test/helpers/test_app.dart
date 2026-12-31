@@ -12,6 +12,7 @@ import 'package:flutter_app_template/src/domain/network/connection_service.dart'
 import 'package:flutter_app_template/src/domain/purchases/purchase_service.dart';
 import 'package:flutter_app_template/src/domain/push/push_service.dart';
 import 'package:flutter_app_template/src/domain/reminders/reminder_service.dart';
+import 'package:flutter_app_template/src/domain/remote/remote_values.dart';
 import 'package:flutter_app_template/src/domain/review/review_service.dart';
 import 'package:flutter_app_template/src/domain/settings/settings_store.dart';
 import 'package:flutter_app_template/src/domain/shortcuts/shortcut_service.dart';
@@ -32,6 +33,7 @@ AppServices testServices({
   SettingsStore? settingsStore,
   String appVersion = '1.0.0 (1)',
   Analytics analytics = const NoAnalytics(),
+  RemoteValues remoteValues = const NoRemoteValues(),
   AdService ads = const NoAds(),
   PurchaseService purchases = const NoPurchases(),
   AuthService auth = const NoAuth(),
@@ -57,6 +59,7 @@ AppServices testServices({
   settingsStore: settingsStore ?? MemorySettingsStore(),
   appVersion: appVersion,
   analytics: analytics,
+  remoteValues: remoteValues,
   ads: ads,
   purchases: purchases,
   auth: auth,

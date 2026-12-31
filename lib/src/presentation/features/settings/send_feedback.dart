@@ -5,11 +5,15 @@ import '../../../domain/app_services.dart';
 import '../../app_scope.dart';
 import '../../open_link.dart';
 
-/// `FEEDBACK_URL` with the app version, the OS and the device model.
+/// `FEEDBACK_URL` with the app version, the OS and the device model. Remote
+/// Config `feedback_email` changes the address of a mail link.
 Future<String> feedbackLinkFor(AppServices services) async {
   final device = await services.deviceInfo.read();
   return feedbackLinkOf(
-    services.env.feedbackUrl,
+    feedbackUrlTo(
+      services.env.feedbackUrl,
+      services.remoteValues.stringOf(feedbackEmailKey),
+    ),
     details: feedbackDetailsOf(
       appVersion: services.appVersion,
       os: device.os,
