@@ -72,6 +72,16 @@ browser session.
    Then check `index.html` and `app.html` on a computer show it, at
    148px, a multiple of its 37 modules; a longer URL makes more modules, so
    set the size to the next multiple of the count.
+
+   App banners on phones, the same day (the `web-app-install-banner` skill):
+
+   - [ ] App Store live: add
+     `<meta name="apple-itunes-app" content="app-id=<APP_STORE_ID>">` after
+     the viewport tag of every page but `open.html`. Safari on an iPhone or
+     iPad then shows Apple's own banner. Not before: the id must be live.
+   - [ ] Any store live: an install bar for Android and the other iPhone
+     browsers, which show no banner of their own. It is new UI, so mock it
+     up first.
 2. Host on any static host that serves `/privacy` from `privacy.html` and
    `404.html` for unknown paths. Cloudflare: `npx wrangler@4 deploy` in this
    folder, with the domain in `wrangler.jsonc` (`routes`); it reads
