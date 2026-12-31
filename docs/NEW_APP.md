@@ -35,7 +35,7 @@ Review `git diff`, then commit.
 
 0. Write `docs/DESCRIPTION.md` (idea, scope, what never to build, phases with exit criteria) and `docs/TASKS.md` (this phase's tasks, what waits for the owner) before any screen.
 1. Keep only the features the app uses in `lib/src/core/features/app_features.dart`, then remove what each one leaves behind (`AGENTS.md`, Drop a feature). The welcome pages (`onboarding`) and reminders are features too: a game often drops them. Keep the link scheme of `appLinks` in an app for the App Store, even with no domain: an In-App Event needs a deep link, and adding one after release takes a new version. Each screen a link may open goes in `linkRoutes` (`link_routes.dart`).
-2. Fill `.env` with public values only (`.env.example` lists the keys).
+2. Fill `.env` with public values only (`.env.example` lists the keys). Set `FEEDBACK_URL` before the first release (`mailto:<address>?subject=<App>%20feedback`): while it is empty, Send feedback stays hidden with no warning.
 3. Set up each service you kept: README sections Firebase, Ads, Purchases, Accounts and Push. Firebase apps must use the new ids. iOS: pick your team in Xcode (Runner, Signing & Capabilities); the template has none.
 4. Delete `docs/banner` (the README picture). Rewrite `README.md`, the title of `AGENTS.md`, the descriptions in `pubspec.yaml` and `web/index.html`, and the macOS copyright (`PRODUCT_COPYRIGHT` in `macos/Runner/Configs/AppInfo.xcconfig`).
 5. Before the first real screen, pick state management (`docs/STATE_MANAGEMENT.md`).
