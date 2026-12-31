@@ -43,18 +43,41 @@ void main() {
     );
   });
 
-  test('Remote Config changes the address of a mail', () async {
-    final link = await feedbackLinkFor(
+  group('Remote Config', () {
+    Future<String> linkWith(Map<String, Object> remote) => feedbackLinkFor(
       testServices(
         env: const AppEnv(
-          feedbackUrl: 'mailto:email@example.com?subject=Feedback',
+          feedbackUrl: 'https://example.com/form',
+          feedbackDetailsField: 'entry.1',
         ),
-        remoteValues: const MemoryRemoteValues({
-          'feedback_email': 'new@example.com',
-        }),
+        remoteValues: MemoryRemoteValues(remote),
         deviceInfo: device,
       ),
     );
-    expect(link, startsWith('mailto:new@example.com?subject=Feedback&body='));
+
+    test('replaces the link with a mail', () async {
+      expect(
+        await linkWith({'feedback_url': 'mailto:new@example.com?subject=Hi'}),
+        startsWith('mailto:new@example.com?subject=Hi&body='),
+      );
+    });
+
+    test('replaces the link with a form and its own field', () async {
+      const form = 'https://example.com/new';
+      expect(await linkWith({'feedback_url': form}), form);
+      final link = await linkWith({
+        'feedback_url': form,
+        'feedback_details_field': 'entry.2',
+      });
+      expect(Uri.parse(link).queryParameters.keys, ['entry.2']);
+    });
+
+    test('a bad link keeps the one in .env and its field', () async {
+      final link = await linkWith({
+        'feedback_url': 'new@example.com',
+        'feedback_details_field': 'entry.2',
+      });
+      expect(link, startsWith('https://example.com/form?entry.1='));
+    });
   });
 }

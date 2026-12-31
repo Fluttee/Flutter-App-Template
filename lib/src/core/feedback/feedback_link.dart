@@ -10,26 +10,40 @@ String feedbackDetailsOf({
   if (model.isNotEmpty) 'Device: $model',
 ].join('\n');
 
-/// The Remote Config key of the address that gets the feedback.
-const feedbackEmailKey = 'feedback_email';
+/// The Remote Config keys that replace `FEEDBACK_URL` and
+/// `FEEDBACK_DETAILS_FIELD`.
+const feedbackUrlKey = 'feedback_url';
+const feedbackDetailsFieldKey = 'feedback_details_field';
 
 final _email = RegExp(r'^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$');
 
-/// The mail link [url] sent to [email] instead, its subject kept. [url] as
-/// is when it is not a mail link, or [email] is missing or not an address.
-String feedbackUrlTo(String url, String? email) {
-  final address = email?.trim() ?? '';
-  final uri = Uri.tryParse(url);
-  return uri != null && uri.scheme == 'mailto' && _email.hasMatch(address)
-      ? uri.replace(path: address).toString()
-      : url;
+/// The feedback link set in Remote Config ([value]), or null when it is
+/// missing or not a `mailto:` link to an address or an `https:` link: the
+/// app then uses `FEEDBACK_URL`.
+String? remoteFeedbackUrlOf(String? value) {
+  final uri = Uri.tryParse(value?.trim() ?? '');
+  if (uri == null) {
+    return null;
+  }
+  try {
+    // Throws on escapes that are not UTF-8 (`%FF`), which tryParse lets in.
+    uri.queryParametersAll;
+  } on FormatException {
+    return null;
+  }
+  final valid = switch (uri.scheme) {
+    'mailto' => _email.hasMatch(uri.path),
+    'https' => uri.host.isNotEmpty,
+    _ => false,
+  };
+  return valid ? uri.toString() : null;
 }
 
 final _formField = RegExp(r'^entry\.\d+$');
 
-/// The Send feedback link ([url], `FEEDBACK_URL`) with [details]: at the end
-/// of a mail's body, or in a form's [formField] (`entry.<number>` of a
-/// prefilled Google Form link). [url] as is otherwise.
+/// The Send feedback link [url] with [details]: at the end of a mail's body,
+/// or in a form's [formField] (`entry.<number>` of a prefilled Google Form
+/// link). [url] as is otherwise.
 String feedbackLinkOf(
   String url, {
   required String details,
@@ -49,7 +63,7 @@ String feedbackLinkOf(
   }
 
   if (uri.scheme == 'mailto') {
-    // A body set in FEEDBACK_URL wins.
+    // A body set in the link wins.
     return uri.queryParametersAll.containsKey('body')
         ? url
         : add('body', '\n\n---\n$details');
