@@ -5,21 +5,23 @@ import '../../../domain/app_services.dart';
 import '../../app_scope.dart';
 import '../../open_link.dart';
 
-/// `FEEDBACK_URL` with the app version, the OS and the device model. Remote
-/// Config `feedback_email` changes the address of a mail link.
+/// The feedback link with the app version, the OS and the device model.
+/// Remote Config's `feedback_url` wins over `FEEDBACK_URL`, and brings its
+/// own details field: the one in `.env` belongs to the form in `.env`.
 Future<String> feedbackLinkFor(AppServices services) async {
+  final AppServices(:env, :remoteValues) = services;
+  final remoteUrl = remoteFeedbackUrlOf(remoteValues.stringOf(feedbackUrlKey));
   final device = await services.deviceInfo.read();
   return feedbackLinkOf(
-    feedbackUrlTo(
-      services.env.feedbackUrl,
-      services.remoteValues.stringOf(feedbackEmailKey),
-    ),
+    remoteUrl ?? env.feedbackUrl,
     details: feedbackDetailsOf(
       appVersion: services.appVersion,
       os: device.os,
       model: device.model,
     ),
-    formField: services.env.feedbackDetailsField,
+    formField: remoteUrl == null
+        ? env.feedbackDetailsField
+        : remoteValues.stringOf(feedbackDetailsFieldKey)?.trim() ?? '',
   );
 }
 

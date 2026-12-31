@@ -64,27 +64,32 @@ void main() {
     expect(feedbackLinkOf('http://[', details: details), 'http://[');
   });
 
-  test('another address keeps the subject', () {
-    const url = 'mailto:email@example.com?subject=App%20feedback';
+  test('a remote link is a mail to an address or an https page', () {
+    for (final good in [
+      'mailto:email@example.com?subject=App%20feedback',
+      'https://docs.google.com/forms/d/e/x/viewform?usp=pp_url',
+    ]) {
+      expect(remoteFeedbackUrlOf(' $good '), good);
+    }
     expect(
-      feedbackUrlTo(url, ' new+app@mail.example.com '),
-      'mailto:new+app@mail.example.com?subject=App%20feedback',
+      remoteFeedbackUrlOf('mailto:email@example.com?subject=App feedback'),
+      'mailto:email@example.com?subject=App%20feedback',
     );
-    // Missing or not an address: as is.
     for (final bad in [
       null,
       '',
-      'x',
-      'a@b',
-      'a@example.com?cc=b@example.com',
+      'email@example.com',
+      'mailto:',
+      'mailto:x',
+      'mailto:a@example.com,b@example.com',
+      'http://example.com/form',
+      'https://',
+      'http://[',
+      'javascript:alert(1)',
+      'mailto:a@example.com?subject=G%F3p',
+      'https://example.com/form?x=%FF',
     ]) {
-      expect(feedbackUrlTo(url, bad), url);
+      expect(remoteFeedbackUrlOf(bad), isNull, reason: '$bad');
     }
-    // A form or no link has no address to change.
-    expect(
-      feedbackUrlTo('https://example.com/f', 'a@example.com'),
-      'https://example.com/f',
-    );
-    expect(feedbackUrlTo('', 'a@example.com'), isEmpty);
   });
 }
