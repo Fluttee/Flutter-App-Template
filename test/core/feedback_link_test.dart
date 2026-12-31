@@ -63,4 +63,28 @@ void main() {
     );
     expect(feedbackLinkOf('http://[', details: details), 'http://[');
   });
+
+  test('another address keeps the subject', () {
+    const url = 'mailto:email@example.com?subject=App%20feedback';
+    expect(
+      feedbackUrlTo(url, ' new+app@mail.example.com '),
+      'mailto:new+app@mail.example.com?subject=App%20feedback',
+    );
+    // Missing or not an address: as is.
+    for (final bad in [
+      null,
+      '',
+      'x',
+      'a@b',
+      'a@example.com?cc=b@example.com',
+    ]) {
+      expect(feedbackUrlTo(url, bad), url);
+    }
+    // A form or no link has no address to change.
+    expect(
+      feedbackUrlTo('https://example.com/f', 'a@example.com'),
+      'https://example.com/f',
+    );
+    expect(feedbackUrlTo('', 'a@example.com'), isEmpty);
+  });
 }

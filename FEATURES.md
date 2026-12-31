@@ -54,6 +54,7 @@ launch.
 | Key | Type | Effect |
 |---|---|---|
 | `off_<feature>` (Dev tools lists each one) | bool | true switches that feature off. It can never switch on a feature that is off in code or missing its config. Not for `remoteConfig` or `purchases`: a payer would lose Pro and Restore |
+| `feedback_email` | string | The address Send feedback mails to, in place of the one in `FEEDBACK_URL`; the subject stays. Missing or not an address: `FEEDBACK_URL`'s. No effect on a form link or an empty `FEEDBACK_URL` |
 | `min_build_android`, `min_build_ios` | int | A build number below it shows only the Update screen. Positive values only. Raise the iOS one only once a build with a higher version name is live: the App Store compares version names. `off_update` lifts the gate. The iOS gate needs `APP_STORE_ID` |
 | `update_ask_after_days` | int, 0 to 365 | Android: the start check asks for a background update only once Play says it is this old. Default 7, 0 asks at once. A missing or out of range value uses the default |
 | `update_pause_days` | int, 0 to 90 | Android: the start check stays quiet this long after a "No thanks". Default 7, 0 never pauses. Manual checks, downloads and the minimum build never wait |

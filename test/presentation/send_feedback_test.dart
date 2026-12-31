@@ -1,5 +1,6 @@
 import 'package:flutter_app_template/src/core/env/app_env.dart';
 import 'package:flutter_app_template/src/domain/feedback/device_info_reader.dart';
+import 'package:flutter_app_template/src/domain/remote/remote_values.dart';
 import 'package:flutter_app_template/src/presentation/features/settings/send_feedback.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -40,5 +41,20 @@ void main() {
       Uri.parse(link).queryParameters['entry.42'],
       startsWith('App: 1.2.0 (12)\nOS: Android'),
     );
+  });
+
+  test('Remote Config changes the address of a mail', () async {
+    final link = await feedbackLinkFor(
+      testServices(
+        env: const AppEnv(
+          feedbackUrl: 'mailto:email@example.com?subject=Feedback',
+        ),
+        remoteValues: const MemoryRemoteValues({
+          'feedback_email': 'new@example.com',
+        }),
+        deviceInfo: device,
+      ),
+    );
+    expect(link, startsWith('mailto:new@example.com?subject=Feedback&body='));
   });
 }
