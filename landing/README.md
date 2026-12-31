@@ -80,8 +80,8 @@ browser session.
      the viewport tag of every page but `open.html`. Safari on an iPhone or
      iPad then shows Apple's own banner. Not before: the id must be live.
    - [ ] Any store live: an install bar for Android and the other iPhone
-     browsers, which show no banner of their own. It is new UI, so mock it
-     up first.
+     browsers, which show no banner of their own, in the app's own color. It
+     is new UI, so mock it up first.
 2. Host on any static host that serves `/privacy` from `privacy.html` and
    `404.html` for unknown paths. Cloudflare: `npx wrangler@4 deploy` in this
    folder, with the domain in `wrangler.jsonc` (`routes`); it reads
