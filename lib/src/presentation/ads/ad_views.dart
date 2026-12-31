@@ -46,9 +46,9 @@ class NativeAdColors {
 /// Loads the ads that are widgets. Full-screen ads and consent are on
 /// `AdService`; this is apart because the domain has no widgets.
 abstract interface class AdViews {
-  /// A banner, or null while the ads are not ready or none fills. Never
-  /// throws.
-  Future<AdView?> loadBanner();
+  /// A banner at most [width] wide, or null while the ads are not ready or
+  /// none fills. Never throws.
+  Future<AdView?> loadBanner(int width);
 
   /// A native ad in Google's small template, or null as [loadBanner].
   Future<AdView?> loadNative(NativeAdColors colors, {double cornerRadius});
@@ -59,7 +59,7 @@ class NoAdViews implements AdViews {
   const NoAdViews();
 
   @override
-  Future<AdView?> loadBanner() async => null;
+  Future<AdView?> loadBanner(int width) async => null;
 
   @override
   Future<AdView?> loadNative(

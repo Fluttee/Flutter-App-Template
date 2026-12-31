@@ -9,7 +9,7 @@ class GoogleAdViews implements AdViews {
   final GoogleAds _ads;
 
   @override
-  Future<AdView?> loadBanner() => _ads.loadBanner();
+  Future<AdView?> loadBanner(int width) => _ads.loadBanner(width);
 
   @override
   Future<AdView?> loadNative(
