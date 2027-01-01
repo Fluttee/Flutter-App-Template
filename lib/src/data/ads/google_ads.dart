@@ -29,6 +29,7 @@ class GoogleAds implements AdService {
   GoogleAds({
     required this.ids,
     required this.interstitialGap,
+    this.interstitials = true,
     this.testDeviceIds = const [],
   });
 
@@ -36,6 +37,9 @@ class GoogleAds implements AdService {
 
   /// The least time between two interstitials.
   final Duration interstitialGap;
+
+  /// False when off in `AdsConfig`: none is loaded or shown.
+  final bool interstitials;
 
   /// Devices that get test ads from the real units: the hashed ids the SDK
   /// logs on the first request.
@@ -357,14 +361,32 @@ class GoogleAds implements AdService {
     }
   }
 
-  /// A 320x50 banner, or null while not ready or when none fills. Never
-  /// throws.
-  Future<LoadedAd?> loadBanner() async {
+  /// The anchored adaptive banner for [width], as tall as Google's standard
+  /// one: 50 at 320, 56 at 360. The large one takes up to a fifth of the
+  /// screen.
+  Future<AdSize> _bannerSize(int width) async {
+    try {
+      final size =
+          // Deprecated for the large one, which is too tall under content.
+          // ignore: deprecated_member_use
+          await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(width);
+      return size ?? AdSize.banner;
+    } on Object {
+      return AdSize.banner;
+    }
+  }
+
+  /// A banner at most [width] wide, or null while not ready, when narrower
+  /// than the smallest banner (320) or when none fills. Never throws.
+  Future<LoadedAd?> loadBanner(int width) async {
+    if (!_ready || width < AdSize.banner.width) {
+      return null;
+    }
+    final size = await _bannerSize(width);
+    // Consent can go while the size is asked for.
     if (!_ready) {
       return null;
     }
-    // The smallest standard banner: a steady height under the content.
-    const size = AdSize.banner;
     final loaded = Completer<bool>();
     final ad = BannerAd(
       size: size,
@@ -487,7 +509,7 @@ class GoogleAds implements AdService {
 
   @override
   Future<bool> showInterstitial() async {
-    if (_removed || !_ready) {
+    if (!interstitials || _removed || !_ready) {
       return false;
     }
     final last = _lastInterstitialAt;
@@ -583,7 +605,7 @@ class GoogleAds implements AdService {
   }
 
   Future<void> _loadInterstitial() {
-    if (_removed || !_ready || _interstitial != null) {
+    if (!interstitials || _removed || !_ready || _interstitial != null) {
       return Future.value();
     }
     return _interstitialLoad ??= _loadFullScreen(

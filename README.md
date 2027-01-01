@@ -77,7 +77,24 @@ messaging), then on iOS for tracking, then starts the ads and shows a
 banner. `AdNativeSlot` goes in a list; `showInterstitial` and
 `showRewarded` are on `AppScope.of(context).services.ads`.
 
-`AdBannerSlot` keeps a 50 pt room while ads are on, filled or not, so the
+The Remote Config value `ads_config` (type JSON) picks which ads show where,
+with no release. All of them are on by default; send only what changes, or:
+
+```json
+{
+  "global_enabled": true,
+  "banner": {"enabled": true, "placements": {"home": true}},
+  "native": {"enabled": true, "placements": {}},
+  "interstitial": {"enabled": true}
+}
+```
+
+Each place with a slot is a value of `AdSpot`
+(`lib/src/domain/ads/ads_config.dart`): a new slot gets its own there and in
+this JSON. A phone fetches a new value at most every 12 hours and uses it from
+the next launch.
+
+`AdBannerSlot` keeps its room while ads are on, filled or not, so the
 screen never jumps when a banner comes or goes. Pro (or Remove Ads) removes
 banners, native ads and interstitials. Rewarded ads stay and the SDK still
 starts: a reward always needs the ad, or a paying user gets unlimited

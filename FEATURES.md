@@ -54,6 +54,7 @@ launch.
 | Key | Type | Effect |
 |---|---|---|
 | `off_<feature>` (Dev tools lists each one) | bool | true switches that feature off. It can never switch on a feature that is off in code or missing its config. Not for `remoteConfig` or `purchases`: a payer would lose Pro and Restore |
+| `ads_config` | JSON | Which ads show where (`AdsConfig`): `global_enabled` (false is the same as `off_ads`), `enabled` and `placements` for `banner` and for `native`, `enabled` for `interstitial`. What is missing or not true or false is on. README, Ads, has the whole value |
 | `feedback_url` | string | Replaces `FEEDBACK_URL`: a full `mailto:<address>?subject=...` or `https:` form link. Missing or not such a link: `FEEDBACK_URL` is used. It cannot show the row while `FEEDBACK_URL` is empty |
 | `feedback_details_field` | string | The form field (`entry.<number>`) for the app and device details, used only with a `feedback_url` that is a form |
 | `min_build_android`, `min_build_ios` | int | A build number below it shows only the Update screen. Positive values only. Raise the iOS one only once a build with a higher version name is live: the App Store compares version names. `off_update` lifts the gate. The iOS gate needs `APP_STORE_ID` |

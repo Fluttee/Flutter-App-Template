@@ -3,6 +3,7 @@ import '../core/features/feature_flags.dart';
 import 'account/auth_service.dart';
 import 'account/profile_service.dart';
 import 'ads/ad_service.dart';
+import 'ads/ads_config.dart';
 import 'feedback/device_info_reader.dart';
 import 'links/app_link_service.dart';
 import 'messages/in_app_message_service.dart';
@@ -68,6 +69,11 @@ class AppServices {
   final PerformanceTracer performanceTracer;
   final RemoteValues remoteValues;
   final AdService ads;
+
+  /// Which ads show where, from Remote Config.
+  AdsConfig get adsConfig =>
+      AdsConfig.parse(remoteValues.stringOf(AdsConfig.key));
+
   final PurchaseService purchases;
   final AuthService auth;
   final ProfileService profiles;

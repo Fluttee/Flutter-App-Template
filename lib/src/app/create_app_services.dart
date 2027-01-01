@@ -37,6 +37,7 @@ import '../data/update/store_update_services.dart';
 import '../domain/account/auth_service.dart';
 import '../domain/account/profile_service.dart';
 import '../domain/ads/ad_service.dart';
+import '../domain/ads/ads_config.dart';
 import '../domain/app_services.dart';
 import '../domain/feedback/device_info_reader.dart';
 import '../domain/links/app_link_service.dart';
@@ -109,6 +110,8 @@ Future<AppServices> createAppServices() async {
             env: env.adMobValue,
           ),
           interstitialGap: interstitialGap,
+          interstitials: AdsConfig.parse(remoteValues.stringOf(AdsConfig.key))
+              .interstitial,
         )
       : const NoAds();
   final purchases = !sampleDataBuild && features.isOn(Feature.purchases)
@@ -339,9 +342,11 @@ void nameBuyer(AuthService auth, PurchaseService purchases) {
   auth.userChanges.listen(tell);
 }
 
-/// The features Remote Config switches off: `off_<feature>` set to true.
+/// The features Remote Config switches off: `off_<feature>` set to true, and
+/// the ads with `global_enabled` false in [AdsConfig].
 Set<Feature> remoteOffFeatures(RemoteValues values) => {
   for (final feature in Feature.values)
     if (feature.remoteSwitch && (values.boolOf(feature.remoteOffKey) ?? false))
       feature,
+  if (!AdsConfig.parse(values.stringOf(AdsConfig.key)).enabled) Feature.ads,
 };

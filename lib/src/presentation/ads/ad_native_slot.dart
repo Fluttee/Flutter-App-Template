@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/ads/ad_service.dart';
+import '../../domain/ads/ads_config.dart';
 import '../app_scope.dart';
 import '../theme/app_theme.dart';
 import 'ad_views.dart';
@@ -21,11 +22,15 @@ import 'ad_views.dart';
 /// after the theme changes.
 class AdNativeSlot extends StatefulWidget {
   const AdNativeSlot({
+    this.placement,
     this.onNoFill,
     this.expireAfter = const Duration(hours: 1),
     this.margin = const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     super.key,
   });
+
+  /// Its switch in [AdsConfig]. None only in Dev tools.
+  final AdSpot? placement;
 
   /// Called once none fills, so the list can close the gap.
   final VoidCallback? onNoFill;
@@ -47,9 +52,12 @@ class _AdNativeSlotState extends State<AdNativeSlot>
 
   /// Ads can load here: the SDK is ready and the user did not remove ads.
   /// Rewarded ads stay on after Remove Ads; banners and native ads do not.
-  bool get _on => !_ads.removed && _ads.status == AdStatus.ready;
+  bool get _on => _shown && !_ads.removed && _ads.status == AdStatus.ready;
 
   late final AdViews _views;
+
+  /// False when off in [AdsConfig].
+  late final bool _shown;
   late final StreamSubscription<void> _changes;
   late final AppLifecycleListener _lifecycle;
   AdView? _ad;
@@ -73,6 +81,8 @@ class _AdNativeSlotState extends State<AdNativeSlot>
     final scope = AppScope.read(context);
     _ads = scope.services.ads;
     _views = scope.adViews;
+    final placement = widget.placement;
+    _shown = placement == null || scope.services.adsConfig.native(placement);
     _changes = _ads.changes.listen((_) => _statusChanged());
     _lifecycle = AppLifecycleListener(onResume: _resumed);
   }

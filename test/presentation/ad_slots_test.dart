@@ -1,4 +1,6 @@
 import 'package:flutter_app_template/src/domain/ads/ad_service.dart';
+import 'package:flutter_app_template/src/domain/ads/ads_config.dart';
+import 'package:flutter_app_template/src/domain/remote/remote_values.dart';
 import 'package:flutter_app_template/src/domain/settings/settings_store.dart';
 import 'package:flutter_app_template/src/presentation/ads/ad_banner_slot.dart';
 import 'package:flutter_app_template/src/presentation/ads/ad_native_slot.dart';
@@ -17,6 +19,9 @@ class _FakeAdViews implements AdViews {
   int disposed = 0;
   final List<NativeAdColors> nativeColors = [];
 
+  /// The width of each banner asked for.
+  final List<int> bannerWidths = [];
+
   AdView? _next(String key, Size size) {
     loads++;
     if (!fill) {
@@ -30,7 +35,10 @@ class _FakeAdViews implements AdViews {
   }
 
   @override
-  Future<AdView?> loadBanner() async => _next('banner', const Size(320, 50));
+  Future<AdView?> loadBanner(int width) async {
+    bannerWidths.add(width);
+    return _next('banner', Size(width.toDouble(), 50));
+  }
 
   @override
   Future<AdView?> loadNative(
@@ -57,7 +65,7 @@ void main() {
     expect(find.byKey(const Key('banner')), findsOneWidget);
     expect(
       tester.getSize(find.byKey(const Key('banner'))),
-      const Size(320, 50),
+      const Size(AdBannerSlot.maxWidth, 50),
     );
 
     ads.setRemoved(removed: true);
@@ -79,11 +87,73 @@ void main() {
     expect(views.loads, 1);
     expect(find.byKey(const Key('banner')), findsNothing);
     double slot() => tester.getSize(find.byType(AdBannerSlot)).height;
-    expect(slot(), AdBannerSlot.height, reason: 'no fill, room kept');
+    expect(
+      slot(),
+      AdBannerSlot.heightFor(AdBannerSlot.maxWidth),
+      reason: 'no fill, room kept',
+    );
 
     ads.setRemoved(removed: true);
     await tester.pumpAndSettle();
     expect(slot(), 0);
+  });
+
+  /// A banner at Home, a native ad there and one with no place, with
+  /// [config] as the `ads_config` of Remote Config.
+  Future<_FakeAdViews> pumpSlots(WidgetTester tester, String config) async {
+    final ads = MemoryAds();
+    await ads.start();
+    final views = _FakeAdViews();
+    final settings = await SettingsController.load(
+      MemorySettingsStore(),
+      usageDataAvailable: false,
+      usageCollectors: const [],
+    );
+    await tester.pumpWidget(
+      AppScope(
+        services: testServices(
+          ads: ads,
+          remoteValues: MemoryRemoteValues({AdsConfig.key: config}),
+        ),
+        settings: settings,
+        adViews: views,
+        child: const MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                AdNativeSlot(placement: AdSpot.home),
+                AdNativeSlot(),
+              ],
+            ),
+            bottomNavigationBar: AdBannerSlot(AdSpot.home),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return views;
+  }
+
+  testWidgets('ads_config: a banner off is not asked for and has no room', (
+    tester,
+  ) async {
+    final views = await pumpSlots(
+      tester,
+      '{"banner": {"placements": {"home": false}}}',
+    );
+    expect(views.bannerWidths, isEmpty);
+    expect(tester.getSize(find.byType(AdBannerSlot)).height, 0);
+    expect(views.nativeColors, hasLength(2));
+  });
+
+  testWidgets('ads_config: a native ad off is not asked for', (tester) async {
+    final views = await pumpSlots(
+      tester,
+      '{"native": {"placements": {"home": false}}}',
+    );
+    expect(views.bannerWidths, hasLength(1));
+    expect(views.nativeColors, hasLength(1), reason: 'only the one with none');
+    expect(tester.getSize(find.byType(AdNativeSlot).first).height, 0);
   });
 
   testWidgets('a native ad is replaced in the new colors', (tester) async {
@@ -120,5 +190,48 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
     expect(views.disposed, 2);
+  });
+
+  testWidgets('the banner fits the phone, and its room does not change', (
+    tester,
+  ) async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(412, 900);
+    addTearDown(tester.view.reset);
+    final ads = MemoryAds();
+    await ads.start();
+    final views = _FakeAdViews()..fill = false;
+    final settings = await SettingsController.load(
+      MemorySettingsStore(),
+      usageDataAvailable: false,
+      usageCollectors: const [],
+    );
+    await tester.pumpWidget(
+      AppScope(
+        services: testServices(ads: ads),
+        settings: settings,
+        adViews: views,
+        child: const MaterialApp(
+          home: Scaffold(bottomNavigationBar: AdBannerSlot(AdSpot.home)),
+        ),
+      ),
+    );
+    double slot() => tester.getSize(find.byType(AdBannerSlot)).height;
+    expect(slot(), 56, reason: 'kept from the first frame');
+    await tester.pumpAndSettle();
+    expect(views.bannerWidths, [360]);
+    expect(slot(), 56);
+
+    // Split screen: one that fits the room left.
+    views.fill = true;
+    tester.view.physicalSize = const Size(340, 900);
+    await tester.pumpAndSettle();
+    expect(views.bannerWidths, [360, 340]);
+    tester.view.physicalSize = const Size(320, 900);
+    await tester.pumpAndSettle();
+    expect(views.bannerWidths, [360, 340, 320]);
+    expect(views.disposed, 1);
+    expect(slot(), 50);
   });
 }
