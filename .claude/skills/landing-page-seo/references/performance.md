@@ -54,6 +54,13 @@ Reduced motion, null-safe and Promise-safe:
 
 Keep the original GIF in the repo when awesome lists or store pages use it as a screenshot.
 
+## Host without byte ranges, and a loop with no hard cut
+
+- Safari asks for byte ranges to play a video URL. Check the host: `curl -s -o /dev/null -D - -H 'Range: bytes=0-1' <url>` should answer 206. Cloudflare Workers static assets answered 200 with the whole file (checked 2026-12-24).
+- For a short clip on such a host, `fetch` it whole and set `video.src = URL.createObjectURL(blob)`, with the poster showing meanwhile. The CSP needs `media-src blob:` and `connect-src 'self'`. Checked in Chrome; not checked yet on a real iPhone or Safari.
+- Loop without a jump: cut the first half second off and crossfade it onto the end (ffmpeg `xfade`), then take the poster from the new first frame.
+- Play/pause button (owner's choice on two sites): with a mouse it shows only while the pointer is on the clip or on keyboard focus (`@media (hover: hover)`); on touch it stays at 0.6 opacity. Pause off screen with an `IntersectionObserver`, and keep a pause the visitor made. `role="img"` is not allowed on `<video>`: use `aria-label` alone.
+
 ## A YouTube embed instead of the self-hosted video
 
 Use it when the owner wants the page to send views to a channel (for example the same clip uploaded as a Short). Checked in desktop Chrome on 2026-12-01 unless marked otherwise.
@@ -93,6 +100,7 @@ Measured on a Vietnamese landing page: 15 files (5 weights x 3 subsets), 168 KB 
 
 - Serve icons at display size (192px icon for a 36px logo, not the 1024px source).
 - `width` and `height` on every `img`, `loading="lazy"` below the fold.
+- Stacked SVG waves at the bottom of a section can show a thin line on fractional scales (412 px at 2.625, 1536 at 1.25): every layer and the background blend into the clipped edge row. Lowering the SVG, overlapping it or `clip-path` only moved the line. What worked: end the back layers above the edge, behind the front one, and paint the section's last 8 px in the next section's color, also in any script that redraws the paths. Check by reading pixels at several `deviceScaleFactor`s, whole ones hide it (headless Chrome, 2026-12-27).
 - Share image (`og.png`) can stay PNG for sharp text; aim under 100 KB.
 
 ## Cache headers (Cloudflare Pages `_headers`)
@@ -103,6 +111,8 @@ Measured on a Vietnamese landing page: 15 files (5 weights x 3 subsets), 168 KB 
 ```
 
 Use a week, not `immutable`, when filenames are not fingerprinted.
+
+- New hashed files can answer 404 for a minute or two after a Workers static assets deploy: the new HTML is out while some edge servers still run the old version. A `_headers` rule like `/_astro/* immutable, max-age=31536000` applies to that 404 too, so a browser that hit it may keep the broken picture until a hard reload (seen 2026-12-27: about 5% of requests from one location, none two minutes later). After a deploy with new assets, wait, request each new file many times, then look at the page in a fresh browser profile.
 
 ## Version the stylesheet and script links
 

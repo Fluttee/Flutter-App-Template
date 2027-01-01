@@ -118,7 +118,7 @@ Remote config value (partial JSON, only the keys present override):
 Checked 2026-11-10, Flutter 3.47.7. The simulator Debug build was verified. The Release fallback is read from the Xcode docs and not built yet.
 
 - `ios/Flutter/Release.xcconfig` can read the app's `.env` as build settings, using `#include? "../../.env"` (`?` means the file may be missing). Then `Info.plist` uses `<key>GADApplicationIdentifier</key><string>$(GAD_APP_ID)</string>`.
-- An xcconfig has no `#` comments, and a `#` line in `.env` breaks the iOS build. Keep `.env` to `KEY=value` lines. Put the comments in `.env.example`, and say there that the copy must drop them.
+- An xcconfig has no `#` comments, and a `#` line in `.env` breaks the iOS build. With Flutter 3.50.4 and the Runner scheme's prepare pre-action, the error misleads: "Missing Flutter build settings. Run flutter build ios --config-only", and `--config-only` does not fix it; removing the `#` lines does (checked 2026-12-24). Keep `.env` to `KEY=value` lines. Put the comments in `.env.example`, and say there that the copy must drop them.
 - Values have no quotes, because Xcode keeps the quotes as part of the value.
 - To fall back to Google's sample app ID when the key is missing or empty, use `GAD_APP_ID = $(ADMOB_IOS_APP_ID:default=ca-app-pub-3940256099942544~1458002511)`.
 - `Debug.xcconfig` sets the sample ID with no include, so a debug build never shows a real ad, whatever `.env` holds.
@@ -135,6 +135,15 @@ Checked 2026-11-10 in code and widget tests, the keyboard part changed 2026-11-1
   - Do not hide it with `Offstage` or `Visibility`: the ad keeps refreshing and counting views nobody saw.
   - Turn auto-refresh off for that unit in AdMob, so a covered banner does not refresh.
   - Not verified: an AdMob policy line on the keyboard covering a banner. None was found; the placement rules found are about ads covering content or sitting near controls.
+- **Size: full-width anchored adaptive instead of fixed 320x50** (checked 2026-12-25 in google_mobile_ads 9.1.0 source, widget tests and an iOS simulator; the revenue effect is not measured yet).
+  - `getCurrentOrientationAnchoredAdaptiveBannerAdSize(width)` stays low (about 68 px on a 440 px wide phone). It is deprecated in favor of `getLargeAnchoredAdaptiveBannerAdSize`, which can be 150 px tall, a lot under content the user works on.
+  - In 9.1.0 the "large" flag is not sent with the ad: both native codecs rebuild the size with `isLarge = false`, so the Flutter box and the ad can differ in height. Recheck in newer versions.
+  - The height grows with the width (about width x 50 / 320 on phones), so full width can look big on a wide phone. Asking for `min(width, 360)` and centering it keeps the banner about 56 px tall everywhere (seen 2026-12-26 on an iOS simulator and an Android phone).
+  - Fall back to `AdSize.banner` when the size is null. Check again that ads are still allowed after the `await`.
+  - Put the `SafeArea` outside the `LayoutBuilder` that measures the width. Inside, a side cutout squeezes the ad below the width it was loaded for.
+  - Reserve the last banner's height while the next one loads, so the content does not jump.
+- **Automatic refresh** is set per banner ad unit in AdMob (Advanced settings): Google optimized (the one Google recommends), 30 to 150 s, or off. The plugin follows it (AdMob help, read 2026-12-25).
+- **"Many impressions, low eCPM":** split revenue by ad format before changing anything. In GA4, Explore with `Ad format` and `Total ad revenue` does it. Banners and native ads usually bring most impressions at a low price and pull the average down, so judge a change by ad revenue per daily user, not by eCPM.
 - **Dispose order (also when replacing a banner):** set the field to null in `setState`, then call `banner.dispose()` in `addPostFrameCallback`. The platform view leaves first, then the ad behind it.
 - **No fill:** a banner that did not fill is asked for again when the app resumes, at most once a minute.
 - **In `Scaffold.bottomNavigationBar` (checked 2026-11-11 in a widget test):** the bar gets the screen's full height as its max, so a `Center` around the `AdWidget` stretches the bar over the whole screen. Wrap it in `Column(mainAxisSize: MainAxisSize.min)`, with a `SafeArea(top: false)` so it sits above the system bar. Show nothing (`SizedBox.shrink`) until one fills.
@@ -154,11 +163,45 @@ Checked 2026-11-30, `google_mobile_ads` 9.2.0, in code and tests. Policy lines a
   - A back button that falls back to `go(<route>)` when nothing can pop (a deep link opened the screen) fires no pop. Have it dispatch a `Notification` subclass before the `go`, and listen for it in the exit scope with `NotificationListener`. Then start the ad in a post-frame callback: the `go` removes the page in the next frame, and a dialog pushed above that page (the offer after the ad) is removed with it.
   - Not from `dispose()`: a redirect (sign-out, expired session) also disposes the screen, and the ad would cover the sign-in page. A pop refused as too short is also checked again there a transition later, past the minimum.
   - Checked 2026-11-30 in widget tests, Flutter 3.50.1, go_router: the fallback Back shows the ad and the offer; a programmatic `go` away shows none.
+- **Back on the home screen after a game with several routes** (checked 2027-01-01 in widget tests, go_router 18.2.1): one listener on `router.routerDelegate` instead of a scope around each screen. It fires on push, pop, `go` and `pushReplacement`, and `currentConfiguration.matches` is the stack. Treat a game route anywhere in the stack as playing, and the ad moment as home on top again after that. Moving to the next level, the map or a result list then never counts, with no code on those screens. Dialogs are not in `matches`.
+- **No sample id in a release:** let an empty interstitial unit id mean no interstitial. A sample banner is small, a sample full-screen ad covers a real user's screen.
+- **Before the first one ships, search the store listings (every language), the website and the in-app Remove ads text** for promises such as "no pop-up ads" or "no ads between games", and change them before the release that shows it.
 - **No first-day ads:** record the first time ads ran, and skip interstitials for the first 24 hours.
 - **Preload only when one may show now** (first day, cooldown and ad-free time all past): a loaded ad expires within the hour, and an ad-free time is longer. So with these rules, do not reload on dismiss (a cooldown follows). Preload when ads start and when a screen with an exit ad opens, which leaves the minimum visit for the load. If the show finds none loaded, preload then for the next exit. Checked 2026-11-30 in widget tests by counting preloads on a fake adapter.
 - **Server settings read offline:** a `FutureProvider` that catches the error and returns the defaults caches them for the whole process, so a server switch-off never arrives in that session. Return null instead, run on the defaults, and read again (`ref.invalidate`, then `.future`) when the app resumes or the SDK becomes ready. Checked 2026-11-30, Riverpod 3, widget test.
 - **Save the pacing one write at a time:** a store that writes several keys (SharedPreferences) can interleave two quick saves, such as the interstitial's show time and then the offer time. Chain them: `_saving = _saving.then((_) => store.save(pacing))`, with a store whose `save` never throws.
 - **One full-screen ad at a time:** keep a `fullScreenShowing` flag in the adapter, checked before `show()` and again after every `await` (a rewarded load can take 30 s, and an interstitial may open meanwhile).
+
+## Rewarded: continue after a loss
+
+Checked in widget tests 2026-12-22, not on a device with real ads yet.
+
+- **Block the screen while the ad loads.** A sheet that closes before `showRewarded()` leaves the page usable for as long as the load takes (up to its timeout). A tap there can change the state and open a second sheet over the first. Push a `DialogRoute` with a spinner (`barrierDismissible: false`, `PopScope(canPop: false)`), then in `finally` call `removeRoute` if it is still active. The load needs a timeout, or the user is stuck.
+- **An earned reward survives every way out:** a canceled pick, another board or level, the page closed during the ad. Keep a pending flag until it is used, and turn it into a stock item on exit. A flag in memory only is lost when the app is killed.
+- **Closed early and unavailable are different.** Only unavailable (offline, no fill) should open a way on without an ad.
+- **Test with a fake whose answer is a `Completer`.** One that answers at once never shows the bugs of the loading time.
+
+## Rewarded: the player tapped and got nothing
+
+Checked 2026-12-31, `google_mobile_ads` 9.3.0, plugin source and unit tests on a fake ad. A low match rate (no fill) is the network's side; these are the app's. Compare `ad_impression` or AdMob impressions, the SDK's automatic `ad_reward` and the app's own reward event: `ad_reward` above the app's own means rewards were lost in the app.
+
+- **A reward can follow the dismiss.** Do not settle on `onAdDismissedFullScreenContent` alone: wait about 1 s for `onUserEarnedReward` first. Do not `dispose()` before that: the Dart side forgets the ad and drops later events. That this order happens on real devices is inferred from the count gap, not seen.
+- **A tap while the SDK starts must wait for the start**, not answer "no ad". That includes a start that ended early on slow consent: wait for the status to change.
+- **Reload after no fill** a few times with growing delays (30 s, 1 min, 2 min), then again on a tap or when the app resumes. A preload that fails once and never retries leaves every later tap waiting for a cold load.
+- **A tap that joins a load begun earlier** (maybe offline) gets one more request if that load fails.
+- **Expired or failed to show:** drop a loaded ad after about 55 min, and replace one that fails to show with one fresh ad.
+- **Cap the player's wait** (15 s here, start included), but let the load go on: a late ad serves the next tap.
+- Put this in a plain Dart class that takes a `load` function, so tests need no SDK.
+
+## Rewarded: no ad to show, give it anyway?
+
+Checked 2027-01-01, `google_mobile_ads` 9.3.0. The design below was reviewed and covered by unit and widget tests; its effect on ad revenue is not measured yet.
+
+- **Give the reward on unavailable, with a daily limit.** The app cannot tell no fill from a player who turns the network off or blocks the ad server, so the limit is the guard, not the reason. A small number (3 a day, shared by all placements) set by remote config, 0 to switch it off. Never on closed early.
+- **Count it so it cannot be reset:** in a store that "Reset settings" does not clear, date and count in one key (one write), a new count only when today is later than the saved date (a clock set back gives nothing), and no reward when the write fails. Treat a saved date that does not parse as none, or it can block rewards for good. Not stopped offline: each day the clock is set ahead gives a new count (then none until that day passes), and so does a reinstall.
+- **Do not say or log that an ad was watched.** Use a separate event for the free reward. AdMob's policy pages read that day neither forbid nor allow this case.
+- **Log why there was no ad.** `LoadAdError.code` differs per SDK, so map it with the platform: Android 0 internal, 1 invalid request, 2 network, 3 no fill, 9 mediation no fill; iOS 0 invalid request, 1 no fill, 2 network, 3 server error, 5 timeout, 11 internal. Code 1 is no fill on iOS only. Add your own reasons for SDK not started, still loading at the timeout, and failed to show.
+- **Watch after release:** rewarded divided by tapped. If it drops clearly against the version before, lower the limit.
 
 ## Rewarded: turn interstitials off for a while
 
@@ -190,6 +233,12 @@ Checked 2026-11-10, `google_mobile_ads` 9.2.0. The sizes are read from the plugi
 - iOS stacks labels and the button at fixed sizes, about 103 tall at any width.
   - Its square image takes up to a quarter of the width, and a wider ad crops it, which the native ads policy forbids.
   - Cap the iOS width at about 410.
+
+**Small template on iOS, dark outline and pointed button** (seen and fixed on iPhone and iPad simulators with test ads, 2026-12-25, `google_mobile_ads` 9.3.0; not checked on a real device):
+- `GADTTemplateView.m` draws a hard-coded dark 1pt border around the ad, and `NativeTemplateStyle` has no option for it. Cut it off: put the `AdWidget` in an `OverflowBox` 1.5 larger on each side, inside a card with `clipBehavior: Clip.antiAlias`. With exactly 1, a faint line stayed at the bottom from rounding to whole pixels.
+- The template's real height is about 102.7. A 103 tall slot shows a line under the ad: use 102.5, less the part cut off.
+- `cornerRadius` also rounds the button, about 31 tall. A larger radius (24) turns its ends into points: pass 15 on iOS and let the card round the outside.
+- Android needs none of this: keep its size and radius as they are.
 
 **Layout:**
 - Keep the slot's height while it loads, so rows below do not jump under a finger.

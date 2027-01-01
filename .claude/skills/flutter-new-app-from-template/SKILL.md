@@ -18,7 +18,32 @@ The ids never change after the first store upload (Play and the App Store refuse
 - the display name (`"<App Name>"`), without `" \ & < > { }` or a leading `@` or `?`;
 - the repo owner, name and visibility.
 
+Check the id **before** renaming or calling it decided (learned 2026-12-30: another app on the App Store already had the chosen id, found only at the first signed device build, after Firebase and the landing site were set up):
+
+1. App Store: `curl -s "https://itunes.apple.com/lookup?bundleId=<id>&country=us"`, and one or two more countries. `resultCount` 1 means taken, and the answer names the app and its seller. When a name search finds an app with the same name, look at its `bundleId` too.
+2. Google Play: `https://play.google.com/store/apps/details?id=<id>` answers 404 when no public app has it.
+3. Both only show published apps. The proof is registering it with Apple on the team that will ship the app (Certificates, Identifiers & Profiles, or a signed `flutter build ios`). "Cannot be registered ... because it is not available" means another team holds it, and Apple does not say who.
+
+Two parts are enough (`app.<name>`): Android needs at least two, iOS accepts it. A reversed domain the owner really has is the least likely to clash.
+
 Android gets `<org>.<dart_name>`. Apple ids cannot hold `_`, so iOS and macOS get `<org>.<dartName>` in camelCase.
+
+When the owner wants ids that do not end in the Dart name (for example `com.<name>.app` on every platform), do not make the Dart name `app`: the link scheme would become `app://`. Run `new_app.sh` with the real Dart name, then a second `package_rename` pass (done and checked 2026-12-23, package_rename 1.10.1, `dart analyze` and `flutter test` clean):
+
+```yaml
+# a temporary config outside the repo; run: dart pub global run package_rename --path <file>
+package_rename_config:
+  android:
+    package_name: <new id>
+    override_old_package: <org>.<dart_name>
+    lang: kotlin
+  ios:
+    package_name: <new id>
+  macos:
+    package_name: <new id>
+```
+
+It moves `MainActivity` and sets `namespace`, `applicationId` and the Apple bundle ids (`RunnerTests` follows). Then replace the old ids in `landing/` (`.well-known` files, store links), which the second pass does not touch, and check with `git grep` that neither old id is left.
 
 ## 2. Make the repo and rename once
 
@@ -38,8 +63,8 @@ git diff            # review, then commit
 
 0. Before any screen, write `docs/DESCRIPTION.md` (idea, scope, what never to build, phases with exit criteria; `product-idea-research`) and `docs/TASKS.md` (this phase's tasks, what waits for the owner).
 1. Keep only the features the app uses in `lib/src/core/features/app_features.dart`, then remove the packages and native parts of the others, row by row in `FEATURES.md` (`AGENTS.md`, Drop a feature), including their entries in `ios/Runner/PrivacyInfo.xcprivacy`. Do it before the first release: an unused SDK still ships and can still need store forms. The welcome pages (`onboarding`) and reminders are features too; a game usually drops them. **Keep the link scheme of `appLinks` in an app for the App Store**, even with no domain: an In-App Event cannot be submitted without a deep link, and an app that dropped it needs a new version first. Without a domain, remove only the domain parts (the `FEATURES.md` row lists them apart).
-2. Fill `.env` from `.env.example` with **public client values only** (URLs, publishable keys, ad unit ids). `.env` is bundled into the app and tracked. Never a secret, a service role key or a signing key.
-3. Set up each service kept (README sections Firebase, Ads, Purchases, Accounts, Push), with the **new** ids. Purchases: App Store product IDs are unique across the whole Apple developer account and a clash blocks a later App Transfer for good, so every App Store product ID starts with the iOS bundle id (`<bundle_id>.pro_monthly`), never the template's or another app's short IDs (`revenuecat-iap-launch`, "Plan the catalog"). Never copy another app's `google-services.json`, `GoogleService-Info.plist`, keystore or `key.properties`: they stay out of git and belong to one app. iOS: the template sets no Apple team, so pick the app's team in Xcode (Runner, Signing & Capabilities).
+2. Fill `.env` from `.env.example` with **public client values only** (URLs, publishable keys, ad unit ids). `.env` is bundled into the app and tracked. Never a secret, a service role key or a signing key. **Set `FEEDBACK_URL` before the first release** (`mailto:<address>?subject=<App>%20feedback`, or a form link): the template ships it empty, and while it is empty the Send feedback row stays hidden with no warning, so users can only complain in a store review (found 2026-12-31: every app made from the template had missed it).
+3. Set up each service kept (README sections Firebase, Ads, Purchases, Accounts, Push), with the **new** ids. Purchases: App Store product IDs are unique across the whole Apple developer account and a clash blocks a later App Transfer for good, so every App Store product ID starts with the iOS bundle id (`<bundle_id>.pro_monthly`), never the template's or another app's short IDs (`revenuecat-iap-launch`, "Plan the catalog"). Never copy another app's `google-services.json`, `GoogleService-Info.plist`, keystore or `key.properties`: they stay out of git and belong to one app. **Ads: once the app is in AdMob, link it to Firebase for Android and for iOS** (AdMob > Settings > Linked services; `admob-ads-launch`, step 2b), or GA4 never gets its ad revenue. iOS: the template sets no Apple team, so pick the app's team in Xcode (Runner, Signing & Capabilities).
 4. Rewrite `README.md`, the title of `AGENTS.md`, the descriptions in `pubspec.yaml` and `web/index.html`, and the macOS copyright (`PRODUCT_COPYRIGHT` in `macos/Runner/Configs/AppInfo.xcconfig`).
 5. Before the first real screen, pick state management with `flutter-state-management-choice` (`docs/STATE_MANAGEMENT.md`).
 6. Icon and splash: `assets/branding/README.md`, then `tool/branding.sh`. An app with one theme on every device drops `color_dark` from `flutter_native_splash.yaml` and the Android `*night*` folders; the template's native splash test then checks none is left.

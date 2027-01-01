@@ -1,4 +1,4 @@
-# AdMob console: privacy messages and test devices
+# AdMob console: privacy messages, Firebase link and test devices
 
 Labels below come from the AdMob help pages (checked Nov 2026) and one console walk-through. Tell the user to look for the nearest label if the screen differs.
 
@@ -23,7 +23,23 @@ Seen 2026-12-13: an app added to AdMob before it is on a store can show `about:b
 
 One message per account is enough: a single European regulations message can hold every app (`%%APP_NAME%%` fills the name, the privacy URL is per app). To merge, add the apps to the message you keep and Publish: AdMob asks "You're already showing this message type on one or more of the apps you've selected", and **Confirm** turns the other messages for those apps into Draft (not deleted). Keep the languages in the kept message (Additional languages, select all).
 
-Browser automation: the message list and editor render in a cross-origin iframe. In one Chromium browser (Microsoft Edge) the extension's screenshot and page reading returned "Blocked" on these pages while Google Chrome with the same extension worked. If the page looks blank or blocked, switch browsers before concluding the page is broken.
+Blank page: an ad blocker extension stops Privacy & messaging from loading. The AdMob menu shows but the content stays empty, with no error, while Apps and Ad units still work (seen 2026-12-26 in Microsoft Edge; it loaded at once after the owner dealt with the blocker). Ask the owner to allow `admob.google.com` in the blocker, then reload. An earlier note blamed Edge itself for "Blocked" answers from the browser extension on these pages; whether the ad blocker caused those too is not verified. The message list and editor may render in a cross-origin iframe, so work from screenshots when page search finds nothing.
+
+## 0b. Link to Firebase (every app, each platform)
+
+Done for 7 apps on 2027-01-01. The Firebase project must already hold an app with the same package name or bundle id.
+
+1. **Settings** > **Linked services** (`https://admob.google.com/v2/settings/product-linking/list`) > **Manage app links**. Each app and platform has its own row: **Linked** or **Not linked**.
+2. Expand the row and turn on the **Firebase** switch. A dialog opens, nothing is linked yet.
+3. **Link options**: keep **Link to an existing Firebase app and project**.
+4. **Firebase project**: pick the app's project. In all 7 cases the list held only the project with the matching app. If the project is missing, check that it has an app with this id and that the Google account can open it (not verified).
+5. The card shows the Firebase app's name, package or bundle id, and platform. Check all three, then **Link app**.
+6. "You've successfully linked" appears. Reload the list: the row says **Linked**.
+
+- Linking authorizes Google to share the app's Firebase data with AdMob, as the dialog says. The owner decides.
+- No new release is needed with Google Mobile Ads SDK 18.1.0 or later (Android) or 7.44 or later (iOS). The dialog says data can take up to 48 hours.
+- Then check GA4 > Events for `ad_impression`. Expect no data for the days before the link.
+- The page needs a wide window. On a very busy Mac it stayed blank to the browser extension until the load dropped.
 
 ## 1. European regulations (all apps)
 
@@ -90,6 +106,7 @@ For devices that deny tracking, or for testers you cannot ask, use the hashed ID
 
 - Link the iOS app to its App Store listing (App settings). Unlinked new apps get very little fill.
 - Android, App settings > App store details > Add: on the day the app went public on Play, searching by package name found nothing, while pasting the full listing URL (`https://play.google.com/store/apps/details?id=<package>`) found it (2026-12-13). The steps: pick the app, confirm the package name, Save. The verify step then said app-ads.txt did not match even though the file was right: that is the crawl delay below, check again after 24 hours. App settings > **Verify app** the next morning (about 13 hours later) passed (2026-12-14). Apps public for weeks with the file already live verified at once when linked. An app with no store linked stays "Requires review, Limited ad serving, Add store to lift limit" for good: AdMob does not link it by itself, so link every app as soon as its listing is public. After verifying, AdMob reviews the app (2 to 3 days).
+- iOS, the same two effects (2026-12-31): searching by the numeric App Store id found nothing, the full URL (`https://apps.apple.com/us/app/<name>/id<number>`) found it, and Verify app then failed two days after release although the file and the listing's developer website were right. The app list showed it Ready, ad serving enabled, the next day (2027-01-01).
 - Check app-ads.txt on the developer website matches the publisher ID (AdMob > Apps > app-ads.txt).
 
 ## Max ad content rating (Blocking controls)

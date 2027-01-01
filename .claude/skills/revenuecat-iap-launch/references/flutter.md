@@ -93,6 +93,7 @@ canOfferPro   = canInitialize && purchaseEnabled
 ## Purchase errors on the paywall
 
 - **Map error codes to the real cause.** On Play, a declined payment (for example the "always declines" test card) returns `BILLING_UNAVAILABLE`, which the SDK reports as `PurchasesErrorCode.purchaseNotAllowedError`. A message like "this device or account cannot make purchases" sends the user the wrong way. Phrase it so it also covers a payment problem, for example "The store could not complete the payment. Check your payment method in Google Play and try again."
+- **Log the error code in analytics.** A `purchase_failed` event with only "failed" cannot be explained later: a real user who retried a lifetime purchase and failed twice left no clue (seen 2026-12). Add the `PurchasesErrorCode` name (`code.name`, short enough for GA4's 100-character values) as a parameter such as `error_code`, and register it as an event-scoped custom dimension. GA4 lets you register a parameter that has not been sent yet by typing its name in the Event parameter field (checked 2026-12-18). Custom dimensions only count from the day they are registered.
 - `purchaseCancelledError`: no error message, the user closed the sheet on purpose.
 - `paymentPendingError`: say the purchase is pending and Pro will unlock when the store confirms it.
 - **One error surface.** If the service writes the error into paywall state and the page also shows a snackbar for the same result, the user reads it twice. Pick one.
@@ -104,6 +105,7 @@ canOfferPro   = canInitialize && purchaseEnabled
 
 For apps with their own sign-in, where a server reads purchases by user id:
 - Call `Purchases.logIn(userId)` after sign-in and `logOut()` on sign-out (skip `logOut` when `Purchases.isAnonymous`, it throws).
+- After `logIn`, send who they are: `Purchases.setEmail(email)` when there is one, and `setFirebaseAppInstanceId` for the new customer too, since attributes belong to a customer. Do not await them in the login, catch errors, and check the account is still the same after reading the instance id (it is async).
 - Do not allow a purchase until `logIn` has succeeded for the current user. A purchase made before it (offline at start, a failed login) lands on the anonymous `$RCAnonymousID`, and the webhook cannot match it to an account. Keep the wanted user and the logged-in user apart, and log in again before each purchase if they differ.
 - Listen to `addCustomerInfoUpdateListener` before the first `logIn`, and push `logIn`'s returned `customerInfo` too, so a Pro from another device shows at once.
 - On account switch, a cached Pro of the previous user must not count. With Riverpod, an `AsyncValue` keeps the old value while it reloads for the new user: read `value.isReloading ? null : value.value` (a plain refresh of the same user keeps its value). Checked with Riverpod 3.x.

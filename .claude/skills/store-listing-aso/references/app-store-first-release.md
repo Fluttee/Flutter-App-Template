@@ -19,6 +19,9 @@ Each of these stops Submit for Review on a first version:
 - Screenshots for each required device size (see [screenshots.md](screenshots.md)), name, subtitle, description, keywords, support URL.
 - Promotional Text (170 characters) does not block Submit, so it is easy to leave empty. Fill it with the rest, or ask the owner. It can be saved while the version is Waiting for Review, with no new submission (seen 2026-12-06).
 - The Description, What's New and Keywords are locked while the version is Waiting for Review (seen 2026-12-11). Check them against the repo before Submit: a new version copies the last one's text, not the draft in the repo. To fix one after Submit, use "remove this version from review" on the version page (it turns Developer Rejected), save, then submit again. That also drops any in-app purchase from the submission: add it back and check the draft lists every item before Submit for Review (see revenuecat-iap-launch, `references/app-store-connect.md`).
+- Screenshots are locked the same way. To replace them after Submit (done 2026-12-20, version plus an In-App Event in one submission): App Review > the submission > Cancel Submission > Confirm. Every item leaves review and the version turns Developer Rejected. Replace the screenshots (Remove All per device, then the files in one upload: they kept the file order), Add for Review on the version, then on the event page Add for Review > the draft submission, check the draft lists both, Submit for Review. The queue starts again from the new submit time.
+- A localization with no screenshots of its own uses the primary language's set ("Using Existing Assets"). Remove All in that localization to make it follow a primary set that was made again.
+- Editing these fields through browser automation (checked 2026-12-18): setting the textarea value from script or a form-fill tool does not reach App Store Connect's own state, the text looks unchanged and Save stays off. Click the field, select all, then type the text. Before Save, compare the "characters remaining" counter with the length of the text file.
 - Privacy Policy URL (App Information).
 - Copyright (version page), for example `2026 <Company or developer name>`.
 - Content Rights: whether the app shows third-party content. Ask the owner, do not guess.
@@ -33,11 +36,22 @@ Each of these stops Submit for Review on a first version:
 
 The Add for Review step and the Draft Submission panel list everything still missing. Use that list as the final checklist instead of guessing.
 
+Blockers on an update of an app last submitted long ago (seen 2026-12-29, an app last submitted 2025-10):
+
+- Age Ratings: "Unable to Add for Review: You must respond to the required age ratings questions". The 2025 questionnaire (in-app controls, user-generated content, messaging and chat, shared location, advertising, then dating, health or wellness, weapons, loot boxes) had never been answered, though the banner only named the newer Location Sharing and Dating questions with a later deadline. Edit is under App Information > Age Ratings, 7 steps; older answers stay filled. Take each Yes/No from the app's config (reviews with photos are user-generated content, an in-app chat is messaging), not from guesses, and ask the owner for anything unclear. Yes to user-generated content and messaging still calculated 4+.
+- After that, Add for Review showed an "Agreement Update" dialog (a changed Apple Developer Program License Agreement that only the Account Holder can accept) with only an OK button. It did **not** block: behind it the version had turned Ready for Review, and the Draft Submissions panel (bottom right) still needed Submit for Review, which went through. Read the version status after any dialog instead of assuming it failed, and tell the owner the agreement still needs the Account Holder.
+
 Filling the page through browser automation (seen 2026-12-05):
 
 - Before Add for Review, read back every text field by its `name` (`description`, `promotionalText`, `keywords`, `notes`, `demoAccountName`, ...). A review note had landed in `description`, the public description, and nothing on the page flagged it. Set a field through the textarea's native value setter plus `input` and `change` events, Save, reload and read it again.
 - The screenshot tabs (iPhone, iPad, iPhone Duo) did not switch on a coordinate click: the upload went to the visible iPhone tab and failed with "File dimensions are invalid". A JS `click()` on the tab's `[role=tab]` element switched it. Read the "n of 10 App Screenshots" count on each tab after uploading.
 - The iPhone Duo screenshot tab is optional (see the iphone-duo-support skill).
+- A deep link to a page can load blank. Open the Apps list and click the app's version link; the same deep link worked after that (seen 2026-12-27).
+- The localization menu: a click by accessibility ref after a scroll added the wrong language. Click the menu item from a script by its text, and check the language shown before typing. A wrong one that is not saved goes away with a reload.
+- A new localization on an existing version starts with the text of the primary language copied in, but that text may not be stored: once only the header video was saved and the text fields were empty after a reload (seen 2026-12-30). Fill the fields again, Save, reload and read them back before Add for Review.
+- The review contact (first name, last name, phone, email) can be missing on early saves, then a later Save of Notes fails with "You have one or more errors on this page". Get the contact from the owner before writing Notes, and read the page's error box after each Save (seen 2026-12-27).
+- Age rating asks about references too: scan content names for alcohol, drugs and weapons. Infrequent for both gave 13+ (seen 2026-12-27).
+- App Privacy: each data type goes through purposes, linked to the user, info pages and tracking, behind its own "Set Up". Answers stay a draft until Publish. The privacy URL dialog takes every language before one Save.
 - A demo account on a plan with a device limit must have no device left from the screenshot sessions, or the reviewer's device can be over the limit.
 
 ## Demo video before the first submission (every app)
@@ -54,6 +68,12 @@ How:
 2. Compress it (the `ffmpeg` line below), upload it where a link opens without sign-in (an unlisted video, or a file shared as "anyone with the link"), and open the link in a private window to check.
 3. On the first line of Notes: the unlock step if any (for example "PIN: 123456"). Then the video link with one line saying what it shows, then the answers to the 2.1 questions below.
 4. Read Notes back after saving (see "Filling the page through browser automation").
+
+Forgot it and the version is already Waiting for Review? Notes and Attachment can still be changed without leaving the queue (seen 2026-12-17 on a Mac app: both saved, status stayed Waiting for Review). Choosing the file saves it at once and puts the old Notes text back: attach first, then write Notes, Save, reload and read back.
+
+A Mac app can be recorded by the agent on the Mac itself: see flutter-mac-app-store-release.
+
+An iPhone or iPad: let the owner record it by hand, about 3 minutes in one take (2026-12-27). Driving the device by script instead took hours and gave only cut-up clips: `devicectl` could not record the screen of an older iPad (iPad7,3), and a UI test runner's own recording depends on the app under test. Before the owner starts: Do Not Disturb on, and nothing private on the clipboard, since a clipboard banner from a nearby device showed a password in the recording. To cover such a moment, mask it with ffmpeg (`drawbox=x=0:y=0:w=iw:h=<px>:color=black:t=fill:enable='between(t,<from>,<to>)'`), check the frames around both ends, upload only the masked file, and say in Notes why the bar is covered. The password still has to be changed.
 
 Not checked yet: whether a review with the link up front passes without a 2.1 question. Write it down here after the next first submission.
 

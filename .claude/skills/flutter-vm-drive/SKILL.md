@@ -101,6 +101,15 @@ curl -s "${B}getObject?isolateId=<isolate>&objectId=<returned Future id>"    # f
 - `getInstances` finds an instance only if one is alive (a service the app holds, a `const` object it uses).
 - Good for asking a native plugin about device state that adb cannot show, such as a clipboard flag.
 
+### A real Android phone without the VM service (profile or release build)
+
+A profile or release build has no expression evaluation, so drive it with adb (verified 2026-12-18, Flutter 3.50.1, Android 13 phone):
+
+- `adb shell uiautomator dump /sdcard/u.xml && adb exec-out cat /sdcard/u.xml` lists the Flutter semantics labels (`text` or `content-desc`) with their `bounds`. Tap the centre of a bounds with `adb shell input tap <x> <y>`. A small wrapper that finds a label by prefix and taps it is enough. Text that has no semantics (an empty area, a hidden field) is not in the dump.
+- To test what the on-screen keyboard composes (Vietnamese Telex, accents, dead keys), tap its keys: take a screenshot, read each key's position, scale it to the device pixels, and tap them one by one. Typing Telex this way on the phone's own keyboard composed the accented words, and the app's `onChanged` already ran while the last word was still underlined. `adb shell input text` sends key codes and was not used for this, as it may not go through the keyboard's composition (not checked).
+- A tap on a text field's clear button with the keyboard closed does not bring the keyboard back unless the app requests focus: tap the field again before typing, or the taps land on the page.
+- To tell whether a full-screen ad or another activity is on top: `adb shell dumpsys activity activities | rg topResumedActivity`. It named the app's `MainActivity` after leaving a screen whose exit ad was turned off.
+
 ## 3. Gotchas (verified)
 
 - **Fling:** a drag that lifts while moving flings the list. The script holds still about 300 ms before the pointer up.
@@ -129,6 +138,7 @@ curl -s "${B}getObject?isolateId=<isolate>&objectId=<returned Future id>"    # f
 - **Redirect `flutter run` output straight to a file** (`> run.log 2>&1`). Piped through `rg` or `grep` the lines are block-buffered and the log looked empty for minutes.
 - **"Build succeeded but the expected app at build/ios/iphoneos/Runner.app not found":** `flutter run` on an iOS simulator then launched the app already installed and the new code was not running (a field added in this change was missing in `evaluate`). A hot restart (SIGUSR2) loaded the new code (seen 3 times on 2026-12-13, iOS simulator; cause not confirmed). After a run, check that a symbol from the change exists before trusting what the screen shows.
 - **Seed a state that is hard to reach by playing** (a rare tile, a late level) by editing the app's saved data, not by building objects in `evaluate` (classes `main.dart` does not import are out of scope). On iOS `shared_preferences` lives in `<data container>/Library/Preferences/<bundle id>.plist`: stop `flutter run`, `xcrun simctl terminate <udid> <bundle id>`, edit the plist (Python `plistlib`, binary format), then run again. Get the container with `xcrun simctl get_app_container <udid> <bundle id> data` each time: it moved after a reinstall, with the data copied over. `simctl spawn ... defaults read/write` did not reach the app's domain (verified 2026-12-13, iOS simulator).
+- **`type` and `drag` can fail in the middle of a frame** with `stack_frame.dart ... Expected #.. Eval.<anonymous closure> () to match RegExp`. The field then shows the new text but `onChanged` did not run, so the screen keeps the old results. Typing the same text again prints `ok` and still changes nothing, as the value is equal. Type a different text first, then the wanted one, and repeat until it prints `ok`. Leaving the page later logs `unfinished batch edits`, which comes from the script and not the app. A failed `drag` leaves pointer 901 down, so each later `drag` throws `unexpectedly has a HitTestResult` (verified 2026-12-17, Flutter 3.50.1, iOS 27 simulator).
 - **The script name in a shell variable fails in zsh.** `D="python3 <script>"; $D texts` gives "no such file or directory": zsh does not split an unquoted variable into words. The same applies to `set -- $pair` for two arguments. Put the command in a small wrapper script instead (verified 2026-12-13, zsh on macOS).
 - **A saved app language from `evaluate`:** reach the settings object the app passes to its widgets (pattern above) and call its own setter with `Locale.fromSubtags(languageCode: ..., scriptCode: ...)`, deferred. Set it back to the system language (often `null`) when done.
 
@@ -152,12 +162,28 @@ The plain `tap` above did nothing in a macOS desktop window. A tap that worked s
 - **Scope:** `PointerDeviceKind`, `kPrimaryButton` and `GestureBinding` may not be visible from `main.dart`. Evaluate in a Flutter library that imports them, for example the library id of `package:flutter/src/material/ink_well.dart` from `getIsolate`, as the evaluate `targetId`.
 - **Capture by window id,** with no coordinates to convert: get the id from `CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID)` (`kCGWindowNumber`, filter on `kCGWindowOwnerName`) in a small Swift script, then `screencapture -x -o -l <id> <file>.png`. Re-read the id after each restart.
 
+- **Without coordinates** (verified 2026-12-25, macOS 26, debug build): when taps by coordinate miss on a Retina window, use a semantics action (`tap` on the node) or a `flutter_driver` tap with a `ByText` finder. `flutter_driver` needs the driver extension enabled in the app's debug entry.
+  - `ByText` matches the whole string, including spaces at the start and end. Read the exact text first.
+  - The semantics tree can lose part of the screen after a tap (a side menu disappeared). `ByText` still found it.
+  - A row in a lazy list is found only once built: scroll near it, then `scrollIntoView` with an `alignment` of about 0.2 leaves room above it.
+
 ### macOS desktop without the VM service
 
 A macOS Flutter window can be clicked from outside with a tiny Swift script that posts `CGEvent` mouse events (`leftMouseDown` / `leftMouseUp` at a screen point, and `scrollWheelEvent2` for scrolling). It needs `import ApplicationServices` for `AXIsProcessTrusted()`, and the terminal app needs Accessibility permission. AppleScript `tell application "System Events" to click at {x, y}` did nothing in a Flutter window (verified 2026-11-29, macOS 26, Flutter 3.50.1).
 
 - Bring the app forward first (`osascript -e 'tell application "<App>" to activate'`), then click and capture with `screencapture -x -R<x>,<y>,<w>,<h> <file>.png`.
 - Captures are at Retina scale. When you resize them for reading, convert back: `screen = window origin + image px * (window width / image width)`.
+- **Keys go to the test app only** with `event.postToPid(pid)`, whatever app is in front. Post the modifier's own key down first, as `.flagsChanged` (Command is key 55, Control 59), then the key, then the modifier up. With only `flags` set on the key event, Flutter took `Cmd+Y` as a plain key. Only a global shortcut needs `post(tap: .cghidEventTap)`. Verified 2026-12-17, macOS 26, Flutter 3.50.1, release build.
+- **Typing through an input method** (Vietnamese Telex, Pinyin, Japanese): the VM service's `type` sets the text and skips the input method, so it cannot test one. `osascript -e 'tell application "System Events" to keystroke "vieejt"'` goes through the active input source: the field showed "việt" with Apple's Simple Telex (verified 2026-12-18, macOS 26, Flutter 3.50.1, debug build). It types into the app in front, so ask the user to leave the keyboard, and check the front app before every key with `lsappinfo info -only name "$(lsappinfo front)"`. System Events' `frontmost` named the browser while a Flutter panel window had the focus and the menu bar showed the app. Also seen: one Return in a dialog with the word still composing saved it; a search with a debounce filters about a second after the last key, so capture after that. Read the current source with `TISCopyCurrentKeyboardInputSource()` and select one with `TISSelectInputSource` on the entry of `TISCreateInputSourceList([kTISPropertyInputSourceID: "<id>"], false)` in a small Swift script (`import Carbon`); the ids are in `defaults read com.apple.HIToolbox AppleEnabledInputSources`. Reading was verified, selecting not yet.
+
+### A second copy beside the real app (verified 2026-12-17)
+
+To try a branch on a Mac where the real app runs, signed in, without touching its data:
+
+1. Write a temporary entry file that starts the screen with in-memory storage, made-up rows and a fake clipboard. A real clipboard write would reach the running app.
+2. `FLUTTER_XCODE_CODE_SIGNING_ALLOWED=NO flutter build macos --release -t <entry file>`: no signing, no App ID registered on the Apple team.
+3. Copy the `.app`, set another `CFBundleIdentifier` with PlistBuddy, sign the frameworks, then the app, ad hoc (`codesign -f -s - --entitlements <sandbox only>`). The sandbox gives it a container of its own. An ad-hoc copy has no Keychain group, so nothing may read the Keychain.
+4. After: delete the entry file, the copy, and the `.app` in `build/`, which still holds the fake start. The terminal may not delete `~/Library/Containers/<id>` ("Operation not permitted"): do that in Finder.
 
 ## 4. Screenshots
 
@@ -185,6 +211,7 @@ A macOS Flutter window can be clicked from outside with a tiny Swift script that
 - **For a 9:16 social video,** scale the phone recording to the frame width and crop the height. This drops the status bar and the home bar, so no status bar override is needed and there are no side bars. Padding the narrower phone screen to 9:16 looks like a broken frame.
 - **Scroll a widget into view smoothly:** `Scrollable.ensureVisible(element, alignment: 1.0, duration: ..., curve: Curves.easeInOut)` picks the right scrollable by itself (verified 2026-11-25).
 - **Recordings include the Dynamic Island** as a black pill at the top, unlike `simctl io screenshot` (verified 2026-11-25, Xcode 27.1). The 9:16 crop drops it with the status bar.
+- **A "back to <other app>" link in the status bar** shows when the app was launched over another app. Run `xcrun simctl launch <udid> com.apple.springboard` before the launch to start from the Home Screen (verified 2026-12-22, `flutter drive`, iOS simulator).
 - **A layout the app draws sideways** (a `RotatedBox` inside a portrait app, such as a landscape exam screen) records sideways. Turn it upright in the editor (`transpose=2` for counter-clockwise), crop off the Dynamic Island stripe and keep the part that matters, scale it to the frame width and lay it on a blurred, dimmed copy of itself: `transpose=2,crop=iw*<k>:ih:iw*<left>:0,split[bg][fg];[bg]scale=-2:1920,crop=1080:1920,gblur=sigma=30,colorchannelmixer=rr=0.45:gg=0.45:bb=0.45[back];[fg]scale=1080:-2[front];[back][front]overlay=0:(H-h)*0.3` (verified 2026-11-25, ffmpeg 8.0.1). At full width such a screen is only about 500 px tall in a 1080x1920 frame: keep about half of its width so the text is readable.
 - An evaluate sent in the first seconds after `flutter run` finishes can fail inside Flutter's error reporting. Wait until the first screen is up, then retry.
 
@@ -194,12 +221,15 @@ For takes that must be redone exactly (a seeded game board, a long drag), an int
 
 - Set `IntegrationTestWidgetsFlutterBinding.ensureInitialized().framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive` and wait with `tester.binding.delayed(<duration>)`. Animations then play in real time on the recording.
 - Drag with device events, not `tester.drag`: `binding.shouldPropagateDevicePointerEvents = true` and `binding.handlePointerEventForSource(finger.down(...)/move(...)/up(), source: TestBindingEventSource.device)` with a `TestPointer`. A test gesture paints a crosshair under the finger. Small steps (12 per hop, 20 ms each) look like a finger.
+- **Show where the finger is:** `simctl` recordings show no touches. Insert an `OverlayEntry` in the root overlay with an `IgnorePointer` and a half transparent circle that follows a `ValueNotifier<Offset?>`, set with each pointer event (verified 2026-12-31, Flutter 3.50.4, iOS 27 simulator).
 - Seed state through the app's own repository before each take, and mark one-time hints or tutorials as seen. A hint that opens mid-take spoils it.
 - **Start recording only after the drive log shows "Connected to Flutter application".** Recording through the Xcode build (about 6 minutes) left a 218 MB file and the app stuck on its splash, and the simulator looked frozen (seen once; the known `flutter drive` stall after "Xcode build done" may have been the cause instead). `debugPrint` from the test does not reach the `flutter drive` output on an iOS simulator, so it cannot be the start signal.
 - **Still gaps do not mark the end of a take** when the screen keeps animating after the action (score count-up, glow, confetti): the frames run straight into the next navigation. Hold a 3 s still before each action to find the start from the frame timestamps, and cut a fixed length after it, computed from the test's own timing.
 - **`flutter drive` on a simulator is a debug build, so the first opening of a heavy route stalls.** The first celebration dialog (confetti, glow, elastic scale) froze the whole screen for about 0.55 s mid-merge; later openings of a route built the same way were smooth (verified 2026-12-16, Flutter 3.50.1, iOS 27 simulator). Open such a dialog once and pop it before the takes, in the wait before recording. Keep that warm-up under the cut script's take length so it is not cut as a take. To find a stall, print per-frame change with `ffmpeg -i clip.mp4 -vf "scale=270:-1,signalstats,metadata=print:key=lavfi.signalstats.YDIF:file=ydif.txt" -f null -`: a run of near-zero values right after a large change, with the screen mid-animation in a contact sheet, is a stall, not a pause.
 - A `while read` loop over the take list that runs ffmpeg needs `ffmpeg -nostdin`, or the first ffmpeg reads the rest of the list and only one clip is cut.
 - `takeScreenshot` in the same test gives stills (saved by the driver), for example for event art.
+- **Mark takes with black instead of still gaps** when there are many: show a full black screen for a second before and after each take, and let the test save the time of each sound from the end of the first black (`binding.reportData`). `ffmpeg -vf blackdetect` then gives every start and end, and the sounds can be mixed in at the right times. Run all takes once unmarked first, as the warm-up. Delete the old times file before recording, or a failed run pairs a new video with old times (verified 2026-12-26, Flutter 3.50.1, iOS 27 simulator).
+- **A 16:9 video from a portrait app:** put the phone on one side, larger than the frame height so the board is readable, and short text on the other. Check that the numbers the scene is about (moves left, goals) stay inside the frame, and end each scene between two moves, not in the middle of a drag (verified 2026-12-26).
 
 ## Do not
 

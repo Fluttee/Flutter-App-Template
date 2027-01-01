@@ -75,18 +75,38 @@ Score with [references/scorecard.md](references/scorecard.md). The verdict is on
 
 When the evidence is weak, still give a verdict, but make the validation plan decide it.
 
-### 6. Cheap validation plan (before more code)
+### 6. Cheap validation plan (private, before more code)
+
+Never show an unreleased idea in public: no waiting list, signup or fake door page, public pre-sale, teaser video or community post (owner's rule, 2026-12-28: competitors clone an idea as soon as it is visible). Promote only once people can download or buy the product.
 
 Pick 2 or 3 steps that take days, not weeks, and set a kill criterion for each:
 
 - **Manual quality test**: run 20 to 30 real samples from the target user through the core tech by hand (playground, script). Kill if fewer than about 80 percent are usable without edits.
 - **Talk to users**: 5 to 10 target users, ask what they use and pay today. Do not pitch. Kill if none has paid for a workaround.
-- **Fake door or pre-sale**: landing page or a post in the target community with a price. Kill if signups or deposits stay below a number set beforehand.
-- **Concierge**: deliver the result by hand to 3 to 5 users for money before automating.
+- **Competitor evidence**: read the 1 to 3 star reviews of the closest competitors and check search volume for the main keywords. Kill if no repeated complaint or unserved keyword gives the idea an edge.
+- **Concierge**: deliver the result by hand to 3 to 5 users for money before automating. Reach them one to one, not by a public post.
+
+When these pass, the market test is a small release that sells from day one. Set the kill criterion on real purchases before the release, not on signups. Secrecy only buys a short head start, since a live product gets cloned too: an idea with no edge still scores 0 on the Edge row.
 
 ### 7. Report
 
 Verdict first, then: the decision table (scorecard), competitors and prices table, demand evidence, feasibility and cost per use, alternative directions compared, risks, validation plan with kill criteria, and gaps that could change the verdict. Keep sources linked and tagged. Write in the user's language.
+
+Save it in the project's repo in the same task, a report that exists only in the chat is not done:
+
+- `docs/MARKET_RESEARCH.md`: the report, with the date, links to the raw notes and the evidence tags.
+- `docs/research/<YYYY-MM-DD>/`: one note per track, plus the raw store data and scripts with a README on how to rerun them, when there are any.
+- Research again later: add a new dated folder and update the report. When the plan changes after scoring, score again and say which rows moved.
+
+### 8. Next steps after a Go
+
+The report is not a build plan. After a Go (or an approved pivot), the order is:
+
+1. Write the product description, `docs/DESCRIPTION.md` (idea, scope, never-build list, phases with exit criteria). Mark which lines the owner decided and which are proposed, and compare the features with the owner's template and shipped apps: a default is dropped only when the owner says so. The owner approves it.
+2. Design before code: follow `app-design-workflow` (style options from real apps, the owner picks, every screen mocked, the owner approves the full set).
+3. Create the app from the owner's template (for Flutter: `flutter-new-app-from-template`), then a short tech spike on the riskiest part, then screens against the approved mockups.
+
+Validation steps from step 6 run alongside design. They never replace the design phase in the description's phases (seen 2026-12-22: a description listed validation, then MVP, and skipped design).
 
 ## Approval points
 
@@ -106,4 +126,11 @@ Verdict first, then: the decision table (scorecard), competitors and prices tabl
 - Marketing and social tools: the free giant check must include each platform's native scheduler and the stores' own campaign analytics. Checked 2026-12-02: Meta Business Suite schedules Facebook and Instagram up to 29 days ahead, TikTok Studio up to 10 days [snippet]; Play Console filters store listing conversions by `utm_source` and `utm_campaign`, groups small sources as "Other"; App Store Connect campaign links show a metric only at 5 or more in the date range and count first downloads within 24 hours of the tap [fetched]. Per-post install numbers are too thin for small apps.
 - Selling SaaS from Vietnam (checked 2026-12-02): Stripe does not support Vietnam directly and Lemon Squeezy has closed new signups [fetched]. Polar (merchant of record) lists Vietnam for payouts through Stripe Connect Express with a domestic bank account, 5% + 0.50 USD plus 1.5% for non-US cards [fetched]. Individual seller onboarding not verified yet. Paddle and Creem payouts to Vietnam unconfirmed.
 - Selling a human service (consulting, done-for-you work) rather than software, checked 2026-12-02: Polar's acceptable use lists "human services" as prohibited and Paddle bans "pure consulting or advisory services" [fetched], so merchant-of-record platforms usually do not fit. Realistic routes are Fiverr (about 20% seller fee) or Upwork (0 to 15%) [snippet], or a direct invoice. A deliverable sold inside an Android app (a report shown in the app) can go through Google Play Billing instead, which also solves payouts for a seller whose country Stripe does not support [inference, not verified with Play policy support]. Score the hours per job in unit economics: a service with no per-use cost can still fail on the owner's weekly hours.
+- Indie revenue floor (checked 2026-12-22): category revenue totals (Appfigures, Sensor Tower) are dominated by a few paid-acquisition apps and say little about a solo launch. For the realistic floor, look up small apps of the same kind on `whatsthe.app` and `trustmrr.com`, which show RevenueCat-connected MRR [estimate, self-connected]. A crowded consumer niche often shows 2026 indie launches at tens to a few hundred USD MRR after months.
+- Consumer utility channels (checked 2026-12-22, one category): no app in the niche grew mainly through Reddit; the one breakout grew through TikTok virality. Large subreddits limit self-promotion (r/apple: Sundays only, comment history needed [snippet, user reports]). Treat Reddit as a feedback channel, not a growth channel, unless the research finds a case in that niche.
+- Brand name check: run each candidate through the iTunes Search API and `google-play-scraper` `gplay.search({term, num})`, then look for an exact-name app in the same category. In a crowded niche most invented names are already taken, so check 25 or more. The iTunes API started returning HTTP 403 after a burst of calls from one IP (seen 2026-12-22): space the calls and recheck the final pick just before reserving it in App Store Connect, where the exact-title uniqueness check happens.
+  - An exact-name search is not enough: also search the names it sounds like when said aloud (one letter added or dropped, words reversed, a famous app it rhymes with). Seen 2026-12-23: a candidate came back clean, but the name one letter longer was used by five apps in the same niche, and another candidate sounded like a top photo editor. Names in short-video channels are heard before they are read.
+  - A clean store search is not enough either: check the `.com` and `.app` domains (`whois`, and RDAP `https://pubapi.registry.google/rdap/domain/<name>.app`, where 404 means free) and open any site found. Seen 2026-12-23: three candidates with zero store hits each had a pre-launch site for an app in the same niche, on domains registered one to three months earlier. In a hot niche, reserve the domain and the App Store Connect name as soon as the name is picked.
+- An idea copied from a viral post (a web game, a TikTok demo): sort the competitor list by release date (`released` in `google-play-scraper`, `releaseDate` in the iTunes API), not by installs. Seen 2026-12-22: a viral web game was followed by more than 20 near-identical store apps in about 10 weeks, each with under 1,000 installs and the same marketing claim. Store search by installs hid the wave, since the old leaders filled the top results. A wave like this means the "edge" row scores 0 unless the plan differs in more than polish.
 - Done-for-you work inside customers' store accounts: Google terminates "related" developer accounts together and does not publish the linking signals [fetched, Play help 2491922]. Prefer offers that need no account access (async review reports), and treat hands-on access as a capped add-on with a dedicated Google identity and least-privilege invites.
+- Use the product that inspired the idea (play it, not only read its page) before listing differentiators or drawing styles. Seen 2026-12-23: only the page text had been read, and a later play session showed that the daily challenge, the collection and a core interaction already existed there, so the edge section and the picked style both had to change.

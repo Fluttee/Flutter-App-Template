@@ -62,6 +62,7 @@ Core and domain return an enum or a kind (a rule broken, a notice, a result), ne
 - Two plurals in one message (`{a, plural, ...} {b, plural, ...}`) generate fine (Flutter 3.50.1, 2026-12-01).
 - A lone ASCII `'` starts ICU quoting and can swallow a `{placeholder}`. Use the typographic `’` in text (French `l’image`).
 - Placeholders of a plural need `"type": "int"` in the template's `@key`.
+- A percent built in code (`'$score%'`) is wrong in some languages. `intl`'s own patterns (0.20, read 2026-12-31): tr puts the sign first (`%98`), de, fr, es and ru put a no-break space before it, en, it, pt and id have none. Use one ARB key with the number as placeholder (`percentValue`) everywhere, count-up animations and `Semantics` labels too, and search for `}%'` to find the rest. One app ships the tr order and keeps the sign tight in the others.
 - Add an `@key` `description` for every one-word label, verb vs noun, and what a placeholder holds: translators (human or model) read it.
 
 ## 7. Many agents on one template
@@ -110,6 +111,15 @@ A script that adds keys must not `json.load` and `json.dump` an ARB that people 
 ## 11. Moving from intl_utils
 
 `intl_utils` and the Flutter Intl plugins are discontinued (October 2026). The migration keeps the `intl_*.arb` files. Read [references/migrate-from-intl-utils.md](references/migrate-from-intl-utils.md) before switching. It covers placeholders sorted alphabetically (silent swapped arguments), translated placeholder names that gen-l10n rejects, the base-language file rule, keeping `S.current` and runtime overrides, and widget tests with deferred loading.
+
+### Shipping only some languages from one source
+
+A build tool can drop languages before the build: delete the ARB files that are not wanted, then run `flutter gen-l10n` in that package (checked 2026-12-25, Flutter 3.50, deferred loading).
+
+- Keep the template ARB, and the base file of every kept variant (`pt` for `pt_BR`). Without the base the command fails and leaves the old generated files as they were.
+- `flutter gen-l10n` needs no `pub get` first.
+- A build script that still runs `intl_utils:generate` on a gen-l10n source exits 0 and changes no translation in use, so the app silently ships every language. Check the generated locale list, not the exit code.
+- The generated file of a dropped language can stay on disk: nothing imports it.
 
 ## 12. Not covered by gen-l10n
 

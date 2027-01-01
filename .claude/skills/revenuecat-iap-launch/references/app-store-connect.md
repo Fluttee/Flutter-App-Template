@@ -34,6 +34,8 @@ Before step 3, check the version number. For a new app, App Store Connect starts
 
 The API `state` of a product can still read `MISSING_METADATA` while the page shows Prepare for Submission. Trust the page.
 
+Changing the display name or description of an **approved** in-app purchase (seen 2026-12-28): the localization gets a second row, "Prepare for Submission", while the approved text stays live. Press Add for Review on the product, then Submit for Review in the draft: it can go alone, with no new app version. Update the Review Notes in the same visit, they often repeat the old text.
+
 Cancelling a submission (App Review > the submission > Cancel Submission) pulls every item out of it: the products and the group turn **Developer Rejected** and the version too. Pressing Add for Review on the version page alone then sends only the app. To resubmit after a cancel (for example to change a review screenshot), redo steps 1 to 4 for every product, the group and the version, and check the draft lists all of them before Submit for Review. If an app-only submission already went out, cancel it and redo the full draft.
 
 ## Subscriptions
@@ -43,7 +45,7 @@ Cancelling a submission (App Review > the submission > Cancel Submission) pulls 
 3. Plans in one group are mutually exclusive, Apple handles upgrades and downgrades. Monthly and yearly of the same tier go on the **same level**: a switch between them is then a crossgrade. Levels are for tiers (Basic below Pro).
    - A yearly plan: pick the Subscription Duration **1 year** (charged once a year, up front). App Store Connect also offers a plan billed monthly with a 12-month commitment; do not pick it for a paywall that sells one yearly charge (decided 2026-12-04).
    - With price, availability, localization and review screenshot all filled, the status still reads **Prepare for Submission** (seen 2026-12-04). It changes only once the products are added to a version's review.
-   - Review screenshot: capture the paywall from an account without the subscription (an account with it shows no Buy). The upload saves at once: the Save button stays disabled afterwards, and the image is still there after a reload. Keep the capture and how it was made in the app repo.
+   - Review screenshot: capture the paywall from an account without the subscription (an account with it shows no Buy). The upload saves at once: the Save button stays disabled afterwards, and the image is still there after a reload. Keep the capture and how it was made in the app repo. Without a Test Store key: an integration test that pumps the real app on an in-memory purchase service at the store's US price gives the same screen (accepted by the upload 2026-12-27, App Review not seen yet). Save it without an alpha channel.
 4. Auto-renewable subscriptions need a **Terms of Use (EULA)** link: add the terms URL to the app description, or fill App Information > License Agreement.
 
 ## Rejections around purchases
@@ -80,7 +82,7 @@ The simulator could not sign in to a sandbox account (Anisette provisioning fail
 
 - **Users and Access > Integrations > In-App Purchase:** create a key, download the `.p8` (one download only), note Key ID and Issuer ID.
   - The key belongs to the developer account, not to one app. Before making a new one, check the account's other RevenueCat apps: on 2026-12-13 one key showed "Valid credentials" on three apps of the same account. Reuse it rather than piling up keys. After an App Transfer the app needs a key from the new account.
-- Optional: **Integrations > App Store Connect API**, Team Key with App Manager role, lets RevenueCat import products.
+- Optional: **Integrations > App Store Connect API**, Team Key with App Manager role, lets RevenueCat import products and show their ASC status (without it: "Could not check", purchases still work). One key serves every app of the account; reuse one whose `.p8` you still have (`revenuecat.md`, Products). After an App Transfer the app needs a key from the new account.
 - **App Store Server Notifications:** App Information > Set Up URL, paste the RevenueCat URL in both Production and Sandbox. On 2026-12-13 the dialog had only the URL field, no version choice (Version 2 is the only one for new setups).
   - RevenueCat shows the URL masked; **Reveal** asks for the RevenueCat account password (seen 2026-12-13). That step is the owner's: the agent cannot type a password. Ask the owner to reveal and paste it, or to reveal it so the agent pastes it in App Store Connect. After the owner enters it once, Reveal works without asking again for a while in that browser, also on the account's other projects (seen 2026-12-13): do every app that needs the URL in that window.
 
