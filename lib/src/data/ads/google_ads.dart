@@ -506,7 +506,9 @@ class GoogleAds implements AdService {
     if (!_removed) {
       unawaited(_loadInterstitial());
     }
-    _rewarded.start();
+    if (_ready) {
+      _rewarded.start();
+    }
   }
 
   @override
