@@ -29,6 +29,7 @@ class GoogleAds implements AdService {
   GoogleAds({
     required this.ids,
     required this.interstitialGap,
+    this.interstitials = true,
     this.testDeviceIds = const [],
   });
 
@@ -36,6 +37,9 @@ class GoogleAds implements AdService {
 
   /// The least time between two interstitials.
   final Duration interstitialGap;
+
+  /// False when off in `AdsConfig`: none is loaded or shown.
+  final bool interstitials;
 
   /// Devices that get test ads from the real units: the hashed ids the SDK
   /// logs on the first request.
@@ -505,7 +509,7 @@ class GoogleAds implements AdService {
 
   @override
   Future<bool> showInterstitial() async {
-    if (_removed || !_ready) {
+    if (!interstitials || _removed || !_ready) {
       return false;
     }
     final last = _lastInterstitialAt;
@@ -601,7 +605,7 @@ class GoogleAds implements AdService {
   }
 
   Future<void> _loadInterstitial() {
-    if (_removed || !_ready || _interstitial != null) {
+    if (!interstitials || _removed || !_ready || _interstitial != null) {
       return Future.value();
     }
     return _interstitialLoad ??= _loadFullScreen(

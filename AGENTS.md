@@ -63,6 +63,10 @@ A feature runs only when it is in `appFeatures`, its `.env` values are set (and
 Firebase started, if it needs it), and Remote Config did not switch it off
 (`off_<feature>`). Remote Config can only switch off, and never purchases.
 
+Ads switch off one by one too, with the Remote Config JSON `ads_config`
+(`AdsConfig`, README, Ads). A new ad slot: a value of its own in `AdSpot`, passed
+to the slot, and a line in that JSON.
+
 ## Drop a feature
 
 Off in `appFeatures` is enough to try an app. Before the first store

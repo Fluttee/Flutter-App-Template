@@ -5,6 +5,7 @@ import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/ads/ad_service.dart';
+import '../../domain/ads/ads_config.dart';
 import '../app_scope.dart';
 import 'ad_views.dart';
 
@@ -15,7 +16,9 @@ import 'ad_views.dart';
 /// off. One that did not fill is asked for again when the app comes back,
 /// at most once a minute.
 class AdBannerSlot extends StatefulWidget {
-  const AdBannerSlot({super.key});
+  const AdBannerSlot(this.placement, {super.key});
+
+  final AdSpot placement;
 
   /// The widest banner to ask for: a wider one is also taller, and takes
   /// more of the content.
@@ -35,6 +38,9 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
 
   late final AdService _ads;
   late final AdViews _views;
+
+  /// False when off in [AdsConfig]: no banner and no room for one.
+  late final bool _shown;
   late final StreamSubscription<void> _changes;
   late final AppLifecycleListener _lifecycle;
   AdView? _banner;
@@ -47,7 +53,7 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
 
   /// Ads can load here: the SDK is ready and the user did not remove ads.
   /// Rewarded ads stay on after Remove Ads; banners and native ads do not.
-  bool get _on => !_ads.removed && _ads.status == AdStatus.ready;
+  bool get _on => _shown && !_ads.removed && _ads.status == AdStatus.ready;
 
   @override
   void initState() {
@@ -55,6 +61,7 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
     final scope = AppScope.read(context);
     _ads = scope.services.ads;
     _views = scope.adViews;
+    _shown = scope.services.adsConfig.banner(widget.placement);
     _changes = _ads.changes.listen((_) => _statusChanged());
     _lifecycle = AppLifecycleListener(onResume: _retry);
   }
@@ -146,7 +153,7 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
   @override
   Widget build(BuildContext context) {
     final banner = _banner;
-    final adsOn = _ads.enabled && !_ads.removed;
+    final adsOn = _shown && _ads.enabled && !_ads.removed;
     if (banner == null && !adsOn) {
       return const SafeArea(top: false, child: SizedBox.shrink());
     }

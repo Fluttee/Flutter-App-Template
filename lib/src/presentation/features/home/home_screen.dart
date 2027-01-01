@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/features/feature.dart';
 import '../../../core/links/app_link.dart';
+import '../../../domain/ads/ads_config.dart';
 import '../../../domain/push/push_service.dart';
 import '../../../domain/reminders/reminder_service.dart';
 import '../../ads/ad_banner_slot.dart';
@@ -232,7 +233,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: const AdBannerSlot(),
+      bottomNavigationBar: const AdBannerSlot(AdSpot.home),
     );
   }
 }

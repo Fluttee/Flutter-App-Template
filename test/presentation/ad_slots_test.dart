@@ -1,4 +1,6 @@
 import 'package:flutter_app_template/src/domain/ads/ad_service.dart';
+import 'package:flutter_app_template/src/domain/ads/ads_config.dart';
+import 'package:flutter_app_template/src/domain/remote/remote_values.dart';
 import 'package:flutter_app_template/src/domain/settings/settings_store.dart';
 import 'package:flutter_app_template/src/presentation/ads/ad_banner_slot.dart';
 import 'package:flutter_app_template/src/presentation/ads/ad_native_slot.dart';
@@ -96,6 +98,64 @@ void main() {
     expect(slot(), 0);
   });
 
+  /// A banner at Home, a native ad there and one with no place, with
+  /// [config] as the `ads_config` of Remote Config.
+  Future<_FakeAdViews> pumpSlots(WidgetTester tester, String config) async {
+    final ads = MemoryAds();
+    await ads.start();
+    final views = _FakeAdViews();
+    final settings = await SettingsController.load(
+      MemorySettingsStore(),
+      usageDataAvailable: false,
+      usageCollectors: const [],
+    );
+    await tester.pumpWidget(
+      AppScope(
+        services: testServices(
+          ads: ads,
+          remoteValues: MemoryRemoteValues({AdsConfig.key: config}),
+        ),
+        settings: settings,
+        adViews: views,
+        child: const MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                AdNativeSlot(placement: AdSpot.home),
+                AdNativeSlot(),
+              ],
+            ),
+            bottomNavigationBar: AdBannerSlot(AdSpot.home),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return views;
+  }
+
+  testWidgets('ads_config: a banner off is not asked for and has no room', (
+    tester,
+  ) async {
+    final views = await pumpSlots(
+      tester,
+      '{"banner": {"placements": {"home": false}}}',
+    );
+    expect(views.bannerWidths, isEmpty);
+    expect(tester.getSize(find.byType(AdBannerSlot)).height, 0);
+    expect(views.nativeColors, hasLength(2));
+  });
+
+  testWidgets('ads_config: a native ad off is not asked for', (tester) async {
+    final views = await pumpSlots(
+      tester,
+      '{"native": {"placements": {"home": false}}}',
+    );
+    expect(views.bannerWidths, hasLength(1));
+    expect(views.nativeColors, hasLength(1), reason: 'only the one with none');
+    expect(tester.getSize(find.byType(AdNativeSlot).first).height, 0);
+  });
+
   testWidgets('a native ad is replaced in the new colors', (tester) async {
     final ads = MemoryAds();
     await ads.start();
@@ -153,7 +213,7 @@ void main() {
         settings: settings,
         adViews: views,
         child: const MaterialApp(
-          home: Scaffold(bottomNavigationBar: AdBannerSlot()),
+          home: Scaffold(bottomNavigationBar: AdBannerSlot(AdSpot.home)),
         ),
       ),
     );
