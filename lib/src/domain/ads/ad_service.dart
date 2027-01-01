@@ -29,6 +29,25 @@ enum RewardResult {
   unavailable,
 }
 
+/// Why a rewarded ad ended [RewardResult.unavailable], for the usage data. A
+/// blocked ad server looks the same as no network.
+enum NoAdReason {
+  offline('offline'),
+  noFill('no_fill'),
+
+  /// Still loading when the wait ended.
+  timeout('timeout'),
+  showFailed('show_failed'),
+
+  /// The SDK did not start: no consent, or no network at the start.
+  notReady('not_ready'),
+  error('error');
+
+  const NoAdReason(this.key);
+
+  final String key;
+}
+
 /// Full-screen ads and the consent around them. Banners and native ads
 /// are widgets, loaded through `AdViews` in presentation.
 abstract interface class AdService {
@@ -69,6 +88,9 @@ abstract interface class AdService {
   /// watching it, so a reward never comes without the ad. Never throws.
   Future<RewardResult> showRewarded();
 
+  /// Why the last [showRewarded] ended [RewardResult.unavailable].
+  NoAdReason get noAdReason;
+
   void setRemoved({required bool removed});
 
   void dispose();
@@ -106,6 +128,9 @@ class NoAds implements AdService {
   Future<RewardResult> showRewarded() async => RewardResult.unavailable;
 
   @override
+  NoAdReason get noAdReason => NoAdReason.notReady;
+
+  @override
   void setRemoved({required bool removed}) {}
 
   @override
@@ -129,6 +154,9 @@ class MemoryAds implements AdService {
 
   /// What [showRewarded] returns.
   RewardResult nextReward;
+
+  @override
+  NoAdReason noAdReason = NoAdReason.noFill;
 
   @override
   bool get enabled => true;

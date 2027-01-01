@@ -8,10 +8,21 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../../core/ads/ad_mob_ids.dart';
 import '../../domain/ads/ad_service.dart';
+import 'rewarded_slot.dart';
 
 /// A loaded banner or native ad: `child` goes in the tree once, at `size`
 /// for a banner. The caller disposes it after taking it out of the tree.
 typedef LoadedAd = ({Widget child, Size size, VoidCallback dispose});
+
+/// What a failed load's `AdError.code` means: the two SDKs number them
+/// differently (`AdRequest` on Android, `GADErrorCode` on iOS).
+NoAdReason noAdReasonOf(int code, {required bool ios}) => switch (code) {
+  2 => NoAdReason.offline,
+  1 when ios => NoAdReason.noFill,
+  3 || 9 when !ios => NoAdReason.noFill,
+  5 when ios => NoAdReason.timeout,
+  _ => NoAdReason.error,
+};
 
 enum _Consent {
   completed,
@@ -50,6 +61,12 @@ class GoogleAds implements AdService {
   static const attChannel = MethodChannel('app/att');
   static const _consentTimeout = Duration(seconds: 10);
   static const _loadTimeout = Duration(seconds: 30);
+
+  /// The most a user who picked a rewarded ad waits for it.
+  static const _rewardedWait = Duration(seconds: 15);
+
+  /// A rewarded ad that comes after the wait still serves the next tap.
+  static const _rewardedLoadTimeout = Duration(minutes: 1);
   static const _retryInterval = Duration(minutes: 1);
 
   final _changes = StreamController<void>.broadcast();
@@ -71,8 +88,14 @@ class GoogleAds implements AdService {
   InterstitialAd? _interstitial;
   Future<void>? _interstitialLoad;
   DateTime? _lastInterstitialAt;
-  RewardedAd? _rewarded;
-  Future<void>? _rewardedLoad;
+  late final _rewarded = RewardedSlot(_loadRewarded);
+
+  /// Why the last rewarded load failed.
+  NoAdReason _loadError = NoAdReason.error;
+
+  @override
+  NoAdReason get noAdReason =>
+      _ready ? _rewarded.missed ?? _loadError : NoAdReason.notReady;
 
   @override
   bool get enabled => true;
@@ -197,6 +220,7 @@ class GoogleAds implements AdService {
     _appActive = null;
     appActive?.complete();
     unawaited(_retryIfUnavailable());
+    _rewarded.resumed();
   }
 
   /// A start without network ends unavailable: try again when the app
@@ -504,7 +528,9 @@ class GoogleAds implements AdService {
     if (!_removed) {
       unawaited(_loadInterstitial());
     }
-    unawaited(_loadRewarded());
+    if (_ready) {
+      _rewarded.start();
+    }
   }
 
   @override
@@ -550,58 +576,68 @@ class GoogleAds implements AdService {
 
   @override
   Future<RewardResult> showRewarded() async {
-    if (_disposed) {
-      return RewardResult.unavailable;
-    }
-    if (_status == AdStatus.unavailable) {
-      // Offline at start: try once more, while the user waits.
-      await _retryIfUnavailable().timeout(
-        const Duration(seconds: 10),
-        onTimeout: () {},
-      );
+    final end = clock.now().add(_rewardedWait);
+    if (!_ready) {
+      // Not started yet, still starting, or failed before: the user asked
+      // for an ad, so try now, whatever the last retry was.
+      await start().timeout(_rewardedWait, onTimeout: () {});
+      // Consent on a slow network: that start ended, the next one follows.
+      if (_status == AdStatus.starting) {
+        await _changes.stream
+            .firstWhere((_) => _status != AdStatus.starting, orElse: () {})
+            .timeout(end.difference(clock.now()), onTimeout: () {});
+      }
     }
     if (!_ready) {
       return RewardResult.unavailable;
     }
-    if (_rewarded == null) {
-      await _loadRewarded();
-    }
-    final ad = _rewarded;
-    if (ad == null || !_ready) {
-      return RewardResult.unavailable;
-    }
-    _rewarded = null;
-    final result = Completer<RewardResult>();
-    var earned = false;
-    var done = false;
-    void finish({bool failedToShow = false}) {
-      if (done) {
-        return;
-      }
-      done = true;
-      unawaited(ad.dispose());
-      if (!result.isCompleted) {
-        result.complete(
-          earned
-              ? RewardResult.earned
-              : failedToShow
-              ? RewardResult.unavailable
-              : RewardResult.notEarned,
-        );
-      }
-      unawaited(_loadRewarded());
-    }
+    return _rewarded.show(limit: end.difference(clock.now()));
+  }
 
-    ad.fullScreenContentCallback = FullScreenContentCallback<RewardedAd>(
-      onAdDismissedFullScreenContent: (_) => finish(),
-      onAdFailedToShowFullScreenContent: (_, _) => finish(failedToShow: true),
-    );
+  /// `load` returns once the request is sent; the ad comes in a callback.
+  /// One that comes after the time limit is disposed (it would leak).
+  Future<RewardedHandle?> _loadRewarded() async {
+    final arrived = Completer<RewardedAd?>();
+    var late = false;
     try {
-      await ad.show(onUserEarnedReward: (_, _) => earned = true);
-    } on Object {
-      finish(failedToShow: true);
+      await RewardedAd.load(
+        adUnitId: ids.rewarded,
+        request: const AdRequest(),
+        rewardedAdLoadCallback: RewardedAdLoadCallback(
+          onAdLoaded: (ad) {
+            if (late) {
+              unawaited(ad.dispose());
+            } else {
+              arrived.complete(ad);
+            }
+          },
+          onAdFailedToLoad: (error) {
+            debugPrint('Rewarded ad did not load: ${error.message}');
+            if (!late) {
+              _loadError = noAdReasonOf(
+                error.code,
+                ios: defaultTargetPlatform == TargetPlatform.iOS,
+              );
+              arrived.complete(null);
+            }
+          },
+        ),
+      );
+      final ad = await arrived.future.timeout(
+        _rewardedLoadTimeout,
+        onTimeout: () {
+          late = true;
+          _loadError = NoAdReason.timeout;
+          return null;
+        },
+      );
+      return ad == null ? null : _GoogleRewarded(ad);
+    } on Object catch (error) {
+      late = true;
+      _loadError = NoAdReason.error;
+      debugPrint('Rewarded ad did not load: $error');
+      return null;
     }
-    return result.future;
   }
 
   Future<void> _loadInterstitial() {
@@ -619,23 +655,6 @@ class GoogleAds implements AdService {
       ),
       keep: () => !_removed && _interstitial == null,
     ).whenComplete(() => _interstitialLoad = null);
-  }
-
-  Future<void> _loadRewarded() {
-    if (!_ready || _rewarded != null) {
-      return Future.value();
-    }
-    return _rewardedLoad ??= _loadFullScreen(
-      (callback) => RewardedAd.load(
-        adUnitId: ids.rewarded,
-        request: const AdRequest(),
-        rewardedAdLoadCallback: RewardedAdLoadCallback(
-          onAdLoaded: (ad) => callback(ad, () => _rewarded = ad),
-          onAdFailedToLoad: (_) => callback(null, null),
-        ),
-      ),
-      keep: () => _rewarded == null,
-    ).whenComplete(() => _rewardedLoad = null);
   }
 
   /// `load` returns once the request is sent; the ad comes in a callback.
@@ -673,8 +692,7 @@ class GoogleAds implements AdService {
   void _dropFullScreenAds() {
     unawaited(_interstitial?.dispose());
     _interstitial = null;
-    unawaited(_rewarded?.dispose());
-    _rewarded = null;
+    _rewarded.stop();
   }
 
   @override
@@ -692,4 +710,29 @@ class GoogleAds implements AdService {
     _dropFullScreenAds();
     unawaited(_changes.close());
   }
+}
+
+class _GoogleRewarded implements RewardedHandle {
+  _GoogleRewarded(this._ad);
+
+  final RewardedAd _ad;
+
+  @override
+  Future<void> show({
+    required void Function() onEarned,
+    required void Function() onDismissed,
+    required void Function() onFailed,
+  }) {
+    _ad.fullScreenContentCallback = FullScreenContentCallback<RewardedAd>(
+      onAdDismissedFullScreenContent: (_) => onDismissed(),
+      onAdFailedToShowFullScreenContent: (_, error) {
+        debugPrint('Rewarded ad did not show: ${error.message}');
+        onFailed();
+      },
+    );
+    return _ad.show(onUserEarnedReward: (_, _) => onEarned());
+  }
+
+  @override
+  void dispose() => unawaited(_ad.dispose());
 }
