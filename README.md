@@ -103,8 +103,9 @@ rewards.
 `.env` holds `KEY=value` lines only, with no comments: the iOS release
 build reads it as Xcode build settings for the AdMob app id.
 
-AdMob console steps (one European regulations message can serve every
-app, `landing/app-ads.txt`, test devices): the `admob-ads-launch` skill.
+AdMob console steps (link Android and iOS to Firebase, one European
+regulations message can serve every app, `landing/app-ads.txt`, test
+devices): the `admob-ads-launch` skill.
 
 ## Purchases
 
