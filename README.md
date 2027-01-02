@@ -95,8 +95,9 @@ this JSON. A phone fetches a new value at most every 12 hours and uses it from
 the next launch.
 
 `AdBannerSlot` keeps its room while ads are on, filled or not, so the
-screen never jumps when a banner comes or goes. Pro (or Remove Ads) removes
-banners, native ads and interstitials. Rewarded ads stay and the SDK still
+screen never jumps when a banner comes or goes. One that did not fill is
+asked for once more after 5 seconds, then when the app comes back. Pro (or
+Remove Ads) removes banners, native ads and interstitials. Rewarded ads stay and the SDK still
 starts: a reward always needs the ad, or a paying user gets unlimited
 rewards.
 

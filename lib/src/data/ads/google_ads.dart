@@ -72,6 +72,9 @@ class GoogleAds implements AdService {
   /// Ads loaded before a longer break in the background are replaced.
   static const _backgroundLimit = Duration(seconds: 30);
 
+  /// Google drops a loaded ad after one hour.
+  static const _interstitialMaxAge = Duration(minutes: 55);
+
   final _changes = StreamController<void>.broadcast();
   AdStatus _status = AdStatus.off;
   bool _privacyOptionsRequired = false;
@@ -90,6 +93,7 @@ class GoogleAds implements AdService {
   Completer<void>? _appActive;
 
   InterstitialAd? _interstitial;
+  DateTime? _interstitialLoadedAt;
   Future<void>? _interstitialLoad;
   DateTime? _lastInterstitialAt;
   late final _rewarded = RewardedSlot(_loadRewarded);
@@ -227,6 +231,9 @@ class GoogleAds implements AdService {
     _appActive = null;
     appActive?.complete();
     _replaceAdsKeptInBackground();
+    if (_dropOldInterstitial()) {
+      unawaited(_loadInterstitial());
+    }
     unawaited(_retryIfUnavailable());
     _rewarded.resumed();
   }
@@ -574,6 +581,7 @@ class GoogleAds implements AdService {
     if (last != null && clock.now().difference(last) < interstitialGap) {
       return false;
     }
+    _dropOldInterstitial();
     final ad = _interstitial;
     if (ad == null) {
       // None now: one is ready for the next time.
@@ -681,7 +689,10 @@ class GoogleAds implements AdService {
         adUnitId: ids.interstitial,
         request: const AdRequest(),
         adLoadCallback: InterstitialAdLoadCallback(
-          onAdLoaded: (ad) => callback(ad, () => _interstitial = ad),
+          onAdLoaded: (ad) => callback(ad, () {
+            _interstitial = ad;
+            _interstitialLoadedAt = clock.now();
+          }),
           onAdFailedToLoad: (_) => callback(null, null),
         ),
       ),
@@ -719,6 +730,21 @@ class GoogleAds implements AdService {
     } on Object catch (error) {
       debugPrint('Full-screen ad did not load: $error');
     }
+  }
+
+  /// Drops the loaded interstitial once it is too old to show. True when it
+  /// did.
+  bool _dropOldInterstitial() {
+    final ad = _interstitial;
+    final loadedAt = _interstitialLoadedAt;
+    if (ad == null ||
+        loadedAt == null ||
+        clock.now().difference(loadedAt) < _interstitialMaxAge) {
+      return false;
+    }
+    _interstitial = null;
+    unawaited(ad.dispose());
+    return true;
   }
 
   void _dropFullScreenAds() {
