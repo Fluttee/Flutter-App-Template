@@ -15,6 +15,7 @@ import 'ad_views.dart';
 /// ads start. Takes none (but the bottom inset) once ads are removed or
 /// off. One that did not fill is asked for again when the app comes back,
 /// at most once a minute.
+/// Before that it is asked for once more on its own, after a few seconds.
 class AdBannerSlot extends StatefulWidget {
   const AdBannerSlot(this.placement, {super.key});
 
@@ -36,6 +37,9 @@ class AdBannerSlot extends StatefulWidget {
 class _AdBannerSlotState extends State<AdBannerSlot> {
   static const _retryInterval = Duration(minutes: 1);
 
+  /// The wait before the one retry of a banner that did not fill.
+  static const _retryDelay = Duration(seconds: 5);
+
   late final AdService _ads;
   late final AdViews _views;
 
@@ -47,6 +51,7 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
   bool _loading = false;
   bool _disposed = false;
   DateTime? _lastNoFill;
+  Timer? _retryTimer;
 
   /// The room across, up to [AdBannerSlot.maxWidth].
   double _width = 0;
@@ -104,10 +109,24 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
     }
   }
 
-  void _load() {
+  void _loadAgain() {
+    switch (WidgetsBinding.instance.lifecycleState) {
+      case AppLifecycleState.hidden ||
+          AppLifecycleState.paused ||
+          AppLifecycleState.detached:
+        // No request in the background: [_retry] asks when the app is back.
+        _lastNoFill = null;
+      default:
+        _load(again: true);
+    }
+  }
+
+  /// [again] for the retry, which gets no retry of its own.
+  void _load({bool again = false}) {
     if (_disposed || _loading || _banner != null || !_on) {
       return;
     }
+    _retryTimer?.cancel();
     _loading = true;
     final width = _width;
     unawaited(
@@ -126,6 +145,9 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
           _load();
         } else {
           _lastNoFill = clock.now();
+          if (!again) {
+            _retryTimer = Timer(_retryDelay, _loadAgain);
+          }
         }
       }),
     );
@@ -146,6 +168,7 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
     _disposed = true;
     unawaited(_changes.cancel());
     _lifecycle.dispose();
+    _retryTimer?.cancel();
     _drop();
     super.dispose();
   }
