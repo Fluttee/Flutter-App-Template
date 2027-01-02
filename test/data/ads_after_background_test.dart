@@ -197,4 +197,32 @@ void main() {
       expect(disposed, isNot(contains(interstitials.first)));
     }),
   );
+
+  test(
+    'an interstitial too old to show is replaced when asked for',
+    () => run(() async {
+      await start();
+      now = now.add(const Duration(minutes: 54));
+      await leave(short);
+      expect(interstitials, hasLength(1));
+
+      now = now.add(const Duration(minutes: 1));
+      expect(await ads.showInterstitial(), isFalse);
+      await pumpEventQueue();
+      expect(disposed, contains(interstitials.first));
+      expect(interstitials, hasLength(2));
+      expect(await ads.showInterstitial(), isTrue);
+    }),
+  );
+
+  test(
+    'and when the app is back, on iOS too',
+    () => run(() async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      await start();
+      await leave(const Duration(minutes: 55));
+      expect(disposed, contains(interstitials.first));
+      expect(interstitials, hasLength(2));
+    }),
+  );
 }
