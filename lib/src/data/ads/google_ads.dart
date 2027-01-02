@@ -69,6 +69,9 @@ class GoogleAds implements AdService {
   static const _rewardedLoadTimeout = Duration(minutes: 1);
   static const _retryInterval = Duration(minutes: 1);
 
+  /// Ads loaded before a longer break in the background are replaced.
+  static const _backgroundLimit = Duration(seconds: 30);
+
   final _changes = StreamController<void>.broadcast();
   AdStatus _status = AdStatus.off;
   bool _privacyOptionsRequired = false;
@@ -82,6 +85,7 @@ class GoogleAds implements AdService {
   int? _activeConsentId;
   bool _disposed = false;
   DateTime? _lastRetryAt;
+  DateTime? _backgroundedAt;
   AppLifecycleListener? _lifecycle;
   Completer<void>? _appActive;
 
@@ -148,7 +152,10 @@ class GoogleAds implements AdService {
     }
     _starting = true;
     _setStatus(AdStatus.starting);
-    _lifecycle ??= AppLifecycleListener(onResume: _resumed);
+    _lifecycle ??= AppLifecycleListener(
+      onPause: () => _backgroundedAt ??= clock.now(),
+      onResume: _resumed,
+    );
     try {
       await _waitUntilAppIsActive();
       if (_disposed) {
@@ -219,8 +226,33 @@ class GoogleAds implements AdService {
     final appActive = _appActive;
     _appActive = null;
     appActive?.complete();
+    _replaceAdsKeptInBackground();
     unawaited(_retryIfUnavailable());
     _rewarded.resumed();
+  }
+
+  /// Android can kill the WebView process of a loaded ad while the app is in
+  /// the background. Such an ad shows as a black screen that does not close,
+  /// and nothing reports it, so ads from before a longer break are replaced.
+  void _replaceAdsKeptInBackground() {
+    final backgroundedAt = _backgroundedAt;
+    _backgroundedAt = null;
+    if (backgroundedAt == null ||
+        defaultTargetPlatform != TargetPlatform.android) {
+      return;
+    }
+    final away = clock.now().difference(backgroundedAt);
+    // Negative: the device clock was moved back.
+    if (!away.isNegative && away < _backgroundLimit) {
+      return;
+    }
+    final interstitial = _interstitial;
+    if (interstitial != null) {
+      _interstitial = null;
+      unawaited(interstitial.dispose());
+      unawaited(_loadInterstitial());
+    }
+    _rewarded.replace();
   }
 
   /// A start without network ends unavailable: try again when the app
