@@ -76,6 +76,17 @@ class RewardedSlot {
     unawaited(_preload());
   }
 
+  /// Drops the loaded ad, which may no longer work, and loads another.
+  void replace() {
+    final ad = _ad;
+    if (ad == null) {
+      return;
+    }
+    _ad = null;
+    ad.dispose();
+    unawaited(_preload());
+  }
+
   /// Shows the loaded ad, or waits for one up to [limit]. One that comes
   /// later is kept for the next tap.
   Future<RewardResult> show({required Duration limit}) async {
